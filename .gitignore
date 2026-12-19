@@ -1,0 +1,13 @@
+node_modules/
+runs/
+dist/
+coverage/
+.env*
+!.env.example
+private/
+*.mp4
+*.mp3
+*.wav
+*.pem
+*.key
+*.log

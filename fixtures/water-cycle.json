@@ -1,0 +1,177 @@
+{
+  "schemaVersion": 1,
+  "title": "Water changes form",
+  "objective": "Trace water through evaporation, condensation and rainfall.",
+  "input": {
+    "schemaVersion": 1,
+    "topic": "Water changes form",
+    "notes": "As liquid water evaporates, water vapour enters the air. As moist air cools, water vapour can condense into tiny droplets. When droplets grow large enough, rain falls back to the surface.",
+    "category": "interesting-facts",
+    "audience": "English-speaking beginners",
+    "targetSeconds": 60,
+    "voicePreset": "indian-english-female",
+    "theme": "clean",
+    "captionPreset": "minimal"
+  },
+  "sources": [
+    {
+      "id": "fixture-note",
+      "note": "As liquid water evaporates, water vapour enters the air. As moist air cools, water vapour can condense into tiny droplets. When droplets grow large enough, rain falls back to the surface."
+    }
+  ],
+  "warnings": [
+    "Hand-authored fixture. Durations are illustrative estimates."
+  ],
+  "scenes": [
+    {
+      "id": "scene-water-enters-the-air",
+      "purpose": "Water enters the air",
+      "estimatedSeconds": 4,
+      "narration": [
+        {
+          "id": "line",
+          "text": "As liquid water evaporates, water vapour enters the air."
+        }
+      ],
+      "pronunciation": [],
+      "visual": {
+        "mode": "component",
+        "component": "ProcessFlow",
+        "objects": [
+          {
+            "id": "start",
+            "kind": "label",
+            "text": "Liquid water"
+          },
+          {
+            "id": "end",
+            "kind": "label",
+            "text": "Water vapour"
+          },
+          {
+            "id": "link",
+            "kind": "arrow",
+            "from": "start",
+            "to": "end"
+          }
+        ]
+      },
+      "events": [
+        {
+          "id": "show",
+          "targetId": "link",
+          "action": "reveal",
+          "cue": {
+            "blockId": "line",
+            "phrase": "evaporates",
+            "occurrence": 1
+          },
+          "offsetMs": 0,
+          "durationMs": 400
+        }
+      ],
+      "sourceRefs": [
+        "fixture-note"
+      ]
+    },
+    {
+      "id": "scene-droplets-form",
+      "purpose": "Droplets form",
+      "estimatedSeconds": 5,
+      "narration": [
+        {
+          "id": "line",
+          "text": "As moist air cools, water vapour can condense into tiny droplets."
+        }
+      ],
+      "pronunciation": [],
+      "visual": {
+        "mode": "component",
+        "component": "ProcessFlow",
+        "objects": [
+          {
+            "id": "start",
+            "kind": "label",
+            "text": "Water vapour"
+          },
+          {
+            "id": "end",
+            "kind": "label",
+            "text": "Cloud droplets"
+          },
+          {
+            "id": "link",
+            "kind": "arrow",
+            "from": "start",
+            "to": "end"
+          }
+        ]
+      },
+      "events": [
+        {
+          "id": "show",
+          "targetId": "link",
+          "action": "reveal",
+          "cue": {
+            "blockId": "line",
+            "phrase": "tiny droplets",
+            "occurrence": 1
+          },
+          "offsetMs": 0,
+          "durationMs": 400
+        }
+      ],
+      "sourceRefs": [
+        "fixture-note"
+      ]
+    },
+    {
+      "id": "scene-rain-returns",
+      "purpose": "Rain returns",
+      "estimatedSeconds": 5,
+      "narration": [
+        {
+          "id": "line",
+          "text": "When droplets grow large enough, rain falls back to the surface."
+        }
+      ],
+      "pronunciation": [],
+      "visual": {
+        "mode": "vector",
+        "viewBox": [
+          0,
+          0,
+          1000,
+          1000
+        ],
+        "objects": [
+          {
+            "id": "link",
+            "kind": "circle",
+            "cx": 400,
+            "cy": 350,
+            "r": 12,
+            "fillToken": "secondary"
+          }
+        ]
+      },
+      "events": [
+        {
+          "id": "show",
+          "targetId": "link",
+          "action": "reveal",
+          "cue": {
+            "blockId": "line",
+            "phrase": "rain falls",
+            "occurrence": 1
+          },
+          "offsetMs": 0,
+          "durationMs": 400
+        }
+      ],
+      "sourceRefs": [
+        "fixture-note"
+      ]
+    }
+  ]
+}

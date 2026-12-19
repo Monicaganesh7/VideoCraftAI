@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "title": "A request and its reply",
+  "objective": "Follow one API request from the client to the server and back.",
+  "input": {
+    "schemaVersion": 1,
+    "topic": "A request and its reply",
+    "notes": "The client sends a request to the server. It asks for the next bus departure. The server reads the timetable and returns a response. The client displays the departure time.",
+    "category": "educational",
+    "audience": "English-speaking beginners",
+    "targetSeconds": 30,
+    "voicePreset": "indian-english-female",
+    "theme": "clean",
+    "captionPreset": "minimal"
+  },
+  "sources": [
+    {
+      "id": "fixture-note",
+      "note": "The client sends a request to the server. It asks for the next bus departure. The server reads the timetable and returns a response. The client displays the departure time."
+    }
+  ],
+  "warnings": [
+    "Hand-authored fixture. Durations are illustrative estimates."
+  ],
+  "scenes": [
+    {
+      "id": "scene-send-the-request",
+      "purpose": "Send the request",
+      "estimatedSeconds": 6,
+      "narration": [
+        {
+          "id": "line",
+          "text": "The client sends a request to the server. It asks for the next bus departure."
+        }
+      ],
+      "pronunciation": [],
+      "visual": {
+        "mode": "component",
+        "component": "ProcessFlow",
+        "objects": [
+          {
+            "id": "start",
+            "kind": "label",
+            "text": "Client"
+          },
+          {
+            "id": "end",
+            "kind": "label",
+            "text": "Server"
+          },
+          {
+            "id": "link",
+            "kind": "arrow",
+            "from": "start",
+            "to": "end"
+          }
+        ]
+      },
+      "events": [
+        {
+          "id": "show",
+          "targetId": "link",
+          "action": "reveal",
+          "cue": {
+            "blockId": "line",
+            "phrase": "sends a request",
+            "occurrence": 1
+          },
+          "offsetMs": 0,
+          "durationMs": 400
+        }
+      ],
+      "sourceRefs": [
+        "fixture-note"
+      ]
+    },
+    {
+      "id": "scene-return-the-answer",
+      "purpose": "Return the answer",
+      "estimatedSeconds": 6,
+      "narration": [
+        {
+          "id": "line",
+          "text": "The server reads the timetable and returns a response. The client displays the departure time."
+        }
+      ],
+      "pronunciation": [],
+      "visual": {
+        "mode": "component",
+        "component": "ProcessFlow",
+        "objects": [
+          {
+            "id": "start",
+            "kind": "label",
+            "text": "Server"
+          },
+          {
+            "id": "end",
+            "kind": "label",
+            "text": "Client"
+          },
+          {
+            "id": "link",
+            "kind": "arrow",
+            "from": "start",
+            "to": "end"
+          }
+        ]
+      },
+      "events": [
+        {
+          "id": "show",
+          "targetId": "link",
+          "action": "reveal",
+          "cue": {
+            "blockId": "line",
+            "phrase": "returns a response",
+            "occurrence": 1
+          },
+          "offsetMs": 0,
+          "durationMs": 400
+        }
+      ],
+      "sourceRefs": [
+        "fixture-note"
+      ]
+    }
+  ]
+}
