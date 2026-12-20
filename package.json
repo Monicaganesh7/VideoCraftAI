@@ -7,16 +7,23 @@
     "node": "24.x"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && next typegen && tsc --noEmit -p tsconfig.web.json",
     "test": "node --test tests/*.test.ts",
     "pipeline": "node --env-file-if-exists=.env src/cli/main.ts",
     "preview": "remotion studio src/video/index.tsx --env-file=.env.example",
-    "preview:gemini": "remotion studio src/video/gemini.tsx --env-file=.env.example"
+    "preview:gemini": "remotion studio src/video/gemini.tsx --env-file=.env.example",
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource-variable/space-grotesk": "5.3.1",
     "@remotion/bundler": "4.0.409",
     "@remotion/cli": "4.0.409",
     "@remotion/renderer": "4.0.409",
+    "lucide-react": "1.94.0",
+    "next": "16.5.3",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "remotion": "4.0.409",

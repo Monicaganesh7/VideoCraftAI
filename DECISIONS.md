@@ -126,3 +126,11 @@ Implemented on feature/p0-foundation and pending owner review. Evidence is recor
 |---|---|---|
 | D053 | Add an explicit Groq-only experimental CLI with one immutable request journal and best-effort structured output. | GPT-OSS 120B is listed on the Free Plan and model metadata confirmed active. Reuse identical creative direction, schema and strict validation without SDK or fallback. One POST returned 3,450 tokens; raw response preserved. |
 | D054 | Reject the generated Groq storyboard and preserve the initial quality evidence. | Invalid motion fields and visual discriminator failed strict parsing. Cue phrases/IDs, connector reference and arrangement are also incompatible; person/photon/particle substitutions do not depict headphones or wave interference. Creative repair would invalidate the experiment. No render and no retry; 53 tests and TypeScript passed. |
+
+## F01 application foundation decisions
+
+| ID | Decision | Reason and evidence |
+|---|---|---|
+| D055 | Extend the existing package with a root Next.js App Router application on dev. | Owner selected dev for full-stack milestones. Next 16.5.3 supports the existing React 19.1 and Node 24 baseline. Separate tsconfig.web.json retains the engine's original NodeNext configuration and tests; no second app or engine rewrite. |
+| D056 | Implement Midnight Plum and Citron via shared CSS tokens, local variable fonts and reusable UI elements. | Approved Stitch references specify Inter and Space Grotesk. Fontsource packages keep fonts local and Lucide supplies consistent navigation/control icons. Original artwork is identified as concept art; F21 retains the premium homepage animations. |
+| D057 | Keep F01 route shells explicitly preview-only until persistence and authentication are implemented. | No fake project data, user, saved status, voice availability or provider effects. Preview project ID is isolated and unknown IDs rejected. Future application services/repositories belong in src/server with route handlers under app/api; session ownership and persistence start in later milestones. |

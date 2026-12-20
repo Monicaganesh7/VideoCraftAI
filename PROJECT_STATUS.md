@@ -165,3 +165,45 @@ Command: npm.cmd run pipeline -- groq --topic "How noise-cancelling headphones w
 Actual: one model metadata GET and one successful generation POST. Usage: 1,838 prompt tokens, 1,612 completion tokens (including 235 reasoning tokens), total 3,450. Original response and request records retained in runs/local/groq-topic-a62cae0fa14a048aed75a0a8f73b9204/groq-p23/ (groq-response.json, groq-request.json, groq-model.json, groq-report.json). Three vector scenes of nine seconds each; initial strict validation failed at three motion beats (unsupported fade/direction/distance fields) and scene one's vector visual (extraneous component). Independent inspection also found all three cue block IDs and exact phrases do not match their narration, the final connector references another connector, and final detail arrangement has three semantic subjects. Visual storytelling is limited: person labeled headphones, particle and photon substituted for sound waves; no actual waveforms or depiction of phase cancellation. Narration is brief and imprecise about the microphone converting sound and phase inversion. These are substantive automatic generation failures. No manual creative edits, no approved or validated storyboard, no rendered silent MP4 or screenshots. No further Groq, Gemini or ElevenLabs requests. P2.3 remains blocked on automatic visual plan quality.
 
 Verification: npm.cmd run typecheck exit 0; npm.cmd test 53 passed, 0 failed/skipped (51 existing + 2 Groq adapter/journal tests); git diff --check exit 0 (line-ending notices only). New Groq provider and pipeline files, CLI, manifest/artifact contract, shared Gemini prompt/schema/validation exports, and generalized provider silent-review/stills routing. Existing generated media preserved. Next checkpoint: review the saved failure and agree on a provider/planning strategy before authorizing new generation. No major visual-engine redesign and no commit/push.
+
+## Full-stack feature backlog (dev branch)
+
+F00 preserves the completed local prototype engineering capabilities and historical evidence above. Progression to application development is authorized; fresh automatic premium visual planning, verified Indian English voices, compliant 30/60/90-second production durations, revision/recovery evidence and hosted rendering feasibility remain production acceptance gates.
+
+| Feature | Status |
+|---|---|
+| F00 — Core video generation prototype | Functional local foundation verified; production refinements and acceptance gates pending |
+| F01 — Next.js application foundation and design system | Implemented; pending owner review |
+| F02 — MongoDB configuration and database schemas | Planned |
+| F03 — Better Auth and invitation-based registration backend | Planned |
+| F04 — Authentication UI and protected routes | Planned |
+| F05 — Project management APIs | Planned |
+| F06 — Dashboard and My Videos library | Planned |
+| F07 — Idea draft API and autosave | Planned |
+| F08 — Creation workspace, AI brainstorming and voice previews | Planned |
+| F09 — Storyboard generation and persistence | Planned |
+| F10 — Storyboard review and manual scene editing | Planned |
+| F11 — AI revisions, version management and storyboard approval | Planned |
+| F12 — Private R2 storage and media access | Planned |
+| F13 — Inngest background job orchestration | Planned |
+| F14 — Video production and hosted rendering integration | Planned |
+| F15 — Interactive preview, final approval and MP4 download | Planned |
+| F16 — Caption editing, presets, themes and selective regeneration | Planned |
+| F17 — Profile and settings | Planned |
+| F18 — Instagram connection | Planned |
+| F19 — AI publishing assistant and immediate publishing | Planned |
+| F20 — Automated scheduling and scheduled posts | Planned |
+| F21 — Premium animated homepage and responsive polish | Planned |
+| F22 — Final QA, security testing and deployment | Planned |
+
+### F01 implementation evidence
+
+Implemented on the owner-selected dev branch. Reviewed the finalized product, pipeline, system, database and API design baselines and approved Stitch references. The accessible NamasteVideo tutorial archive's web package, root layout, global stylesheet and Next configuration were inspected for relevant foundation patterns. Adapted local font packaging, shared root layout, route grouping and explicit type-generation scripts to our own design and existing single-package repository.
+
+- Pinned Next.js 16.5.3 (App Router), @fontsource-variable/inter 5.3.2, @fontsource-variable/space-grotesk 5.3.1 and lucide-react 1.94.0; existing React/React DOM 19.1.0, Remotion 4.0.409, Zod 3.25.76, Node 24.13.1 and TypeScript 5.9.3 retained. Updated npm lockfile.
+- Root app/ routes and web/ui/ reusable presentation components; separate tsconfig.web.json for Next bundler settings. Existing src/, fixtures, CLI, and regression tests are unchanged. web/README.md explains future server-only services/repositories and API boundaries.
+- Midnight Plum/Citron tokens, local Space Grotesk/Inter, consistent buttons, input/choice states, cards, empty states, skip link, visible keyboard focus and reduced-motion support. Responsive shared sidebar and four-step project workspace. Base homepage uses approved Stitch concept artwork, with advanced animation and showcase deferred to F21.
+- Initial routes: /, /sign-in, /sign-up, /dashboard, /dashboard/videos, /dashboard/scheduled, /settings, /settings/instagram, /projects/new and /projects/preview/{idea,storyboard,video,publish}. Unknown project IDs return not-found. Workspace inputs are temporary, generation disabled and voice eligibility unverified; auth pages explain upcoming account access. There is no real project data or simulated progress. Dashboard/project/settings responses request private, no-store; session protection belongs to F04.
+- Verification: npm.cmd test 53 passed, 0 failed/skipped; npm.cmd run typecheck covers original pipeline and generated Next types; npm.cmd run build compiled, typechecked and generated static/dynamic routes. Browser smoke tested production Edge at 1440×900 and 390×844: desktop navigation, local radio selection, disabled generation, workspace steps, unknown project path, settings/auth shells, mobile menu and navigation, loaded fonts and no horizontal overflow. Dashboard response Cache-Control: private, no-store. Six representative screenshots in runs/f01-smoke/.
+- Local review: npm.cmd run dev, then http://127.0.0.1:3000/ (dashboard at /dashboard, creation shell at /projects/new). For production, npm.cmd run build then npm.cmd run start. Prototype CLI scripts continue to work independently.
+- No database, authentication, storage, job, publishing or AI integration implemented in F01. No live provider requests, added paid services, commit, push or merge. Application features F02–F22 remain planned. Ready for F02 after owner review; F00 production gates remain open.
