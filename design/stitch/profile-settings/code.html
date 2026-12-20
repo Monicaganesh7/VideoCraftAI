@@ -1,0 +1,507 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profile and Settings — VideoCraft AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'surface': '#14121D',
+            'surface-container-low': '#1A1726',
+            'surface-container': '#211D2D',
+            'surface-container-high': '#2A2538',
+            'surface-container-highest': '#383244',
+            'on-surface': '#F6F3FC',
+            'on-surface-variant': '#AAA5B8',
+            'primary': '#D8F478',
+            'on-primary': '#14121D',
+            'secondary': '#B7A5F3',
+            'on-secondary': '#14121D',
+            'outline': '#383244',
+            'outline-variant': '#4E465E',
+            'error': '#FF897D'
+          },
+          borderRadius: {
+            'sm': '6px',
+            'DEFAULT': '10px',
+            'md': '12px',
+            'lg': '16px',
+            'xl': '24px',
+            'full': '9999px'
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'gutter-2xl': '48px',
+            'page-margin': '24px'
+          },
+          fontFamily: {
+            'display': ['"Space Grotesk"', 'sans-serif'],
+            'headline': ['"Space Grotesk"', 'sans-serif'],
+            'title': ['"Inter"', 'sans-serif'],
+            'body': ['"Inter"', 'sans-serif'],
+            'label': ['"Inter"', 'sans-serif'],
+            'mono': ['"Space Mono"', 'monospace']
+          },
+          fontSize: {
+            'headline-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.8px', fontWeight: '600' }],
+            'headline-lg-mobile': ['26px', { lineHeight: '32px', letterSpacing: '-0.5px', fontWeight: '600' }],
+            'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.25px', fontWeight: '600' }],
+            'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '400' }]
+          },
+          transitionDuration: {
+            'state-change': '150ms'
+          },
+          transitionTimingFunction: {
+            'state-change': 'cubic-bezier(0.22, 1, 0.36, 1)'
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.45); }
+      50% { transform: scaleY(1); }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .wave-bar { transform-origin: center; }
+    .is-playing .wave-bar {
+      animation: wavePulse 0.85s ease-in-out infinite;
+    }
+    .is-playing .wave-bar:nth-child(2) { animation-delay: 0.12s; }
+    .is-playing .wave-bar:nth-child(3) { animation-delay: 0.24s; }
+    .is-playing .wave-bar:nth-child(4) { animation-delay: 0.36s; }
+    .is-playing .wave-bar:nth-child(5) { animation-delay: 0.18s; }
+    .animate-spin-slow {
+      animation: spin 0.9s linear infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .is-playing .wave-bar,
+      .animate-spin-slow {
+        animation: none !important;
+      }
+      * {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex flex-col lg:flex-row" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Mobile Header -->
+    <header class="lg:hidden sticky top-0 z-30 bg-surface border-b border-outline px-gutter-md h-16 flex items-center justify-between gap-gutter-sm">
+      <div class="flex items-center gap-gutter-sm">
+        <button id="mobile-menu-open" type="button" aria-label="Open navigation menu" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container">
+          <span class="material-symbols-outlined text-[22px]">menu</span>
+        </button>
+        <a href="../dashboard/VideoCraftAIDashboard.html" class="flex items-center gap-2.5">
+          <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <rect x="2" y="5" width="20" height="22" rx="4" fill="#211D2D" stroke="#383244" stroke-width="1.5"></rect>
+            <rect x="10" y="3" width="20" height="26" rx="4" fill="#14121D" stroke="#B7A5F3" stroke-width="1.5"></rect>
+            <path d="M17.5 11.5L24 16L17.5 20.5V11.5Z" fill="#D8F478"></path>
+            <circle cx="8" cy="11" r="2" fill="#B7A5F3"></circle>
+          </svg>
+          <span class="font-headline text-headline-sm text-on-surface">VideoCraft AI</span>
+        </a>
+      </div>
+      <a href="../workspace-idea/VideoCraftAICreationWorkspace.html" class="inline-flex items-center gap-1.5 bg-primary text-on-primary font-label text-label-md px-3.5 py-2 rounded-full">
+        <span class="material-symbols-outlined text-[16px]">add</span>
+        <span>Create video</span>
+      </a>
+    </header>
+
+    <div id="mobile-drawer-backdrop" hidden class="lg:hidden fixed inset-0 z-40 bg-surface/80"></div>
+
+    <!-- Shared Sidebar Navigation -->
+    <aside id="studio-sidebar" class="fixed lg:sticky top-0 left-0 z-50 lg:z-20 w-72 lg:w-64 xl:w-72 min-h-[1024px] bg-surface-container-low border-r border-outline flex-col justify-between p-gutter-lg hidden lg:flex shrink-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <div class="flex items-center justify-between">
+          <a href="../dashboard/VideoCraftAIDashboard.html" class="flex items-center gap-3">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="22" rx="4" fill="#211D2D" stroke="#383244" stroke-width="1.5"></rect>
+              <rect x="10" y="3" width="20" height="26" rx="4" fill="#14121D" stroke="#B7A5F3" stroke-width="1.5"></rect>
+              <path d="M17.5 11.5L24 16L17.5 20.5V11.5Z" fill="#D8F478"></path>
+              <circle cx="8" cy="11" r="2" fill="#B7A5F3"></circle>
+            </svg>
+            <span class="font-headline text-headline-sm text-on-surface">VideoCraft AI</span>
+          </a>
+          <button id="mobile-menu-close" type="button" aria-label="Close navigation menu" class="lg:hidden w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <div>
+          <a href="../workspace-idea/VideoCraftAICreationWorkspace.html" class="w-full inline-flex items-center justify-center gap-2 bg-primary text-on-primary font-label text-label-lg px-5 py-3 rounded-full hover:opacity-95">
+            <span class="material-symbols-outlined text-[20px]">movie_edit</span>
+            <span>Create video</span>
+          </a>
+        </div>
+
+        <nav aria-label="Studio navigation" class="flex flex-col gap-1.5">
+          <a href="../dashboard/VideoCraftAIDashboard.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]">space_dashboard</span>
+            <span>Overview</span>
+          </a>
+          <a href="../dashboard/VideoCraftAIDashboard.html#recent-projects" class="flex items-center gap-3 px-3.5 py-2.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]">video_library</span>
+            <span>My videos</span>
+          </a>
+          <a href="../scheduled-posts/VideoCraftAIScheduledPosts.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]">calendar_clock</span>
+            <span>Scheduled posts</span>
+          </a>
+          <a href="../instagram-connection/VideoCraftAIInstagramConnection.html" class="flex items-center gap-3 px-3.5 py-2.5 rounded-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container/60 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px]">photo_camera</span>
+            <span>Instagram connection</span>
+          </a>
+          <a href="./VideoCraftAIProfileSettings.html" aria-current="page" class="flex items-center gap-3 px-3.5 py-2.5 rounded-md bg-surface-container text-on-surface font-label text-label-lg border border-outline">
+            <span class="material-symbols-outlined text-[20px] text-primary" style="font-variation-settings: &#39;FILL&#39; 1;">tune</span>
+            <span>Profile and settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-gutter-lg border-t border-outline">
+        <div class="flex items-center justify-between gap-gutter-sm px-2 py-1.5 rounded-md bg-surface-container border border-outline">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-full bg-secondary/20 border border-secondary/40 flex items-center justify-center shrink-0">
+              <span id="sidebar-initials" class="font-headline text-label-lg text-secondary">AM</span>
+            </div>
+            <div class="min-w-0">
+              <p id="sidebar-name" class="font-label text-label-lg text-on-surface truncate">Aarav Mehta</p>
+              <p class="font-body text-label-md text-on-surface-variant truncate">@aarav.creates</p>
+            </div>
+          </div>
+          <a href="../auth-signin/VideoCraftAISignIn.html" title="Sign out" aria-label="Sign out" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface">
+            <span class="material-symbols-outlined text-[18px]">logout</span>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 min-w-0 px-page-margin py-gutter-lg lg:px-gutter-2xl lg:py-gutter-xl">
+      <div class="max-w-3xl mx-auto flex flex-col gap-gutter-xl">
+
+        <header class="flex flex-col gap-1.5">
+          <h1 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">Profile and settings</h1>
+          <p class="font-body text-body-md text-on-surface-variant">
+            Manage your creator profile, default studio preferences, connected Instagram account, and session.
+          </p>
+        </header>
+
+        <!-- ======================================================= -->
+        <!-- SECTION 1: PERSONAL PROFILE                             -->
+        <!-- ======================================================= -->
+        <section aria-labelledby="profile-heading" class="rounded-xl bg-surface-container border border-outline p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex items-center gap-4">
+            <div class="w-14 h-14 rounded-full bg-secondary/20 border border-secondary/40 flex items-center justify-center shrink-0">
+              <span id="profile-avatar-initials" class="font-headline text-headline-sm text-secondary">AM</span>
+            </div>
+            <div>
+              <h2 id="profile-heading" class="font-headline text-headline-sm text-on-surface">Personal profile</h2>
+              <p class="font-body text-body-sm text-on-surface-variant">Your name appears in your studio greeting and workspace.</p>
+            </div>
+          </div>
+
+          <form id="profile-form" class="flex flex-col gap-gutter-md" novalidate>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="flex flex-col gap-1.5">
+                <label for="full-name-input" class="font-label text-label-md text-on-surface">Full name</label>
+                <input id="full-name-input" type="text" value="Aarav Mehta" required class="rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary focus:ring-0 focus:outline-none px-3.5 py-2.5 font-body text-body-sm text-on-surface transition-colors duration-state-change">
+                <p id="name-error" hidden class="font-body text-label-md text-error">Please enter your full name.</p>
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <label for="email-readonly" class="font-label text-label-md text-on-surface-variant">Registered email address</label>
+                <input id="email-readonly" type="email" value="aarav.mehta@videocraft.studio" readonly class="rounded-lg bg-surface-container-low/60 border border-outline px-3.5 py-2.5 font-body text-body-sm text-on-surface-variant cursor-not-allowed focus:ring-0 focus:outline-none">
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div class="min-h-[20px]">
+                <span id="profile-status-msg" hidden class="inline-flex items-center gap-1.5 font-label text-label-md text-primary">
+                  <span class="material-symbols-outlined text-[16px]">check_circle</span>
+                  <span>Profile saved</span>
+                </span>
+                <span id="profile-error-msg" hidden class="inline-flex items-center gap-1.5 font-label text-label-md text-error">
+                  <span class="material-symbols-outlined text-[16px]">error_outline</span>
+                  <span>Couldn&#39;t save profile. Please try again.</span>
+                </span>
+              </div>
+
+              <button id="save-profile-btn" type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity duration-state-change">
+                <span id="save-profile-spinner" hidden class="material-symbols-outlined text-[17px] animate-spin-slow">progress_activity</span>
+                <span id="save-profile-label">Save profile</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- SECTION 2: CREATIVE PREFERENCES                         -->
+        <!-- ======================================================= -->
+        <section aria-labelledby="prefs-heading" class="rounded-xl bg-surface-container border border-outline p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-1">
+            <h2 id="prefs-heading" class="font-headline text-headline-sm text-on-surface">Creative preferences</h2>
+            <p class="font-body text-body-sm text-on-surface-variant">
+              Default preferences apply to future projects and do not automatically modify existing approved videos or scheduled publications.
+            </p>
+          </div>
+
+          <form id="prefs-form" class="flex flex-col gap-gutter-lg">
+            <!-- Default Indian English Narration Voice -->
+            <div class="flex flex-col gap-2.5">
+              <span class="font-label text-label-md text-on-surface">Default Indian English narration voice</span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md" role="radiogroup" aria-label="Default narration voice">
+
+                <div data-pref-voice="female" class="pref-voice-card rounded-lg bg-primary/10 border border-primary p-4 flex flex-col gap-3 cursor-pointer">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <p class="font-label text-label-lg text-on-surface">Indian English female</p>
+                      <p class="font-body text-label-md text-on-surface-variant">Meera · Clear &amp; expressive</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full bg-surface-container border border-primary/40 font-label text-label-md text-primary">Available</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <button type="button" aria-label="Play female voice sample" class="pref-play-btn w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0">
+                      <span class="material-symbols-outlined text-[17px]">play_arrow</span>
+                    </button>
+                    <div class="pref-wave flex items-center gap-1 h-5 flex-1" aria-hidden="true">
+                      <span class="wave-bar w-1 h-2.5 rounded-full bg-primary/70"></span>
+                      <span class="wave-bar w-1 h-4 rounded-full bg-primary"></span>
+                      <span class="wave-bar w-1 h-3 rounded-full bg-primary/80"></span>
+                      <span class="wave-bar w-1 h-5 rounded-full bg-primary"></span>
+                      <span class="wave-bar w-1 h-3 rounded-full bg-primary/75"></span>
+                    </div>
+                    <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">0:08</span>
+                  </div>
+                </div>
+
+                <div data-pref-voice="male" class="pref-voice-card rounded-lg bg-surface-container-low border border-outline hover:border-outline-variant p-4 flex flex-col gap-3 cursor-pointer">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <p class="font-label text-label-lg text-on-surface">Indian English male</p>
+                      <p class="font-body text-label-md text-on-surface-variant">Rohan · Warm &amp; steady</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full bg-surface-container border border-outline-variant font-label text-label-md text-on-surface-variant">Available</span>
+                  </div>
+                  <div class="flex items-center gap-3">
+                    <button type="button" aria-label="Play male voice sample" class="pref-play-btn w-8 h-8 rounded-full bg-surface-container-high border border-outline-variant text-on-surface flex items-center justify-center shrink-0">
+                      <span class="material-symbols-outlined text-[17px]">play_arrow</span>
+                    </button>
+                    <div class="pref-wave flex items-center gap-1 h-5 flex-1" aria-hidden="true">
+                      <span class="wave-bar w-1 h-2.5 rounded-full bg-secondary/60"></span>
+                      <span class="wave-bar w-1 h-4 rounded-full bg-secondary/80"></span>
+                      <span class="wave-bar w-1 h-5 rounded-full bg-secondary"></span>
+                      <span class="wave-bar w-1 h-3 rounded-full bg-secondary/70"></span>
+                      <span class="wave-bar w-1 h-4 rounded-full bg-secondary/85"></span>
+                    </div>
+                    <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">0:08</span>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- Preferred Timezone -->
+            <div class="flex flex-col gap-1.5 max-w-sm">
+              <label for="pref-timezone" class="font-label text-label-md text-on-surface">Preferred timezone for Instagram scheduling</label>
+              <select id="pref-timezone" class="rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary focus:ring-0 px-3.5 py-2.5 font-body text-body-sm text-on-surface">
+                <option value="Asia/Kolkata (IST)">Asia/Kolkata (IST · UTC+05:30)</option>
+                <option value="America/New_York (EST)">America/New_York (EST · UTC-05:00)</option>
+                <option value="Europe/London (GMT)">Europe/London (GMT · UTC+00:00)</option>
+                <option value="Asia/Singapore (SGT)">Asia/Singapore (SGT · UTC+08:00)</option>
+                <option value="UTC">UTC</option>
+              </select>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div class="min-h-[20px]">
+                <span id="prefs-status-msg" hidden class="inline-flex items-center gap-1.5 font-label text-label-md text-primary">
+                  <span class="material-symbols-outlined text-[16px]">check_circle</span>
+                  <span>Preferences saved for future projects</span>
+                </span>
+              </div>
+              <button id="save-prefs-btn" type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg hover:border-primary transition-colors duration-state-change">
+                <span>Save preferences</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- SECTION 3: CONNECTED ACCOUNTS                           -->
+        <!-- ======================================================= -->
+        <section aria-labelledby="connected-heading" class="rounded-xl bg-surface-container border border-outline p-gutter-lg lg:p-gutter-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-surface-container-high border border-outline-variant flex items-center justify-center shrink-0">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="5" stroke="#D8F478" stroke-width="1.8"></rect>
+                <circle cx="12" cy="12" r="4" stroke="#B7A5F3" stroke-width="1.8"></circle>
+                <circle cx="17.5" cy="6.5" r="1.2" fill="#D8F478"></circle>
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 id="connected-heading" class="font-headline text-headline-sm text-on-surface">Connected accounts</h2>
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary/15 border border-primary/40 font-label text-label-md text-primary">Connected</span>
+              </div>
+              <p class="font-body text-body-sm text-on-surface-variant">Instagram · @aarav.creates (Professional Creator)</p>
+            </div>
+          </div>
+
+          <a href="../instagram-connection/VideoCraftAIInstagramConnection.html" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-surface-container-high border border-outline-variant font-label text-label-md text-on-surface hover:border-secondary self-start sm:self-auto shrink-0">
+            <span>Manage connection</span>
+            <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+          </a>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- SECTION 4: SESSION                                      -->
+        <!-- ======================================================= -->
+        <section aria-labelledby="session-heading" class="rounded-xl bg-surface-container border border-outline p-gutter-lg lg:p-gutter-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <h2 id="session-heading" class="font-headline text-headline-sm text-on-surface">Session</h2>
+            <p class="font-body text-body-sm text-on-surface-variant max-w-prose">
+              Signing out does not cancel accepted background video-generation jobs or scheduled publications.
+            </p>
+          </div>
+          <a href="../auth-signin/VideoCraftAISignIn.html" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-surface-container-low border border-error/40 font-label text-label-lg text-error hover:border-error self-start sm:self-auto shrink-0 transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]">logout</span>
+            <span>Sign out</span>
+          </a>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const sidebar = document.getElementById('studio-sidebar');
+      const backdrop = document.getElementById('mobile-drawer-backdrop');
+      document.getElementById('mobile-menu-open').addEventListener('click', function () {
+        sidebar.classList.remove('hidden'); sidebar.classList.add('flex'); backdrop.hidden = false;
+      });
+      function closeDrawer() {
+        if (window.innerWidth < 1024) { sidebar.classList.add('hidden'); sidebar.classList.remove('flex'); }
+        backdrop.hidden = true;
+      }
+      document.getElementById('mobile-menu-close').addEventListener('click', closeDrawer);
+      backdrop.addEventListener('click', closeDrawer);
+
+      // Personal profile independent save + validation + loading + success
+      const profileForm = document.getElementById('profile-form');
+      const nameInput = document.getElementById('full-name-input');
+      const nameError = document.getElementById('name-error');
+      const profileStatus = document.getElementById('profile-status-msg');
+      const profileSpinner = document.getElementById('save-profile-spinner');
+      const profileLabel = document.getElementById('save-profile-label');
+      const avatarInitials = document.getElementById('profile-avatar-initials');
+      const sidebarInitials = document.getElementById('sidebar-initials');
+      const sidebarName = document.getElementById('sidebar-name');
+
+      function computeInitials(name) {
+        const parts = name.trim().split(/\s+/).filter(Boolean);
+        if (!parts.length) return '?';
+        return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+      }
+
+      profileForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const val = nameInput.value.trim();
+        profileStatus.hidden = true;
+        if (!val) {
+          nameError.hidden = false;
+          nameInput.focus();
+          return;
+        }
+        nameError.hidden = true;
+        profileSpinner.hidden = false;
+        profileLabel.textContent = 'Saving…';
+
+        setTimeout(function () {
+          profileSpinner.hidden = true;
+          profileLabel.textContent = 'Save profile';
+          profileStatus.hidden = false;
+          const ini = computeInitials(val);
+          avatarInitials.textContent = ini;
+          sidebarInitials.textContent = ini;
+          sidebarName.textContent = val;
+        }, 450);
+      });
+
+      // Creative preferences voice selection & sample playback
+      document.querySelectorAll('.pref-voice-card').forEach(function (card) {
+        card.addEventListener('click', function (e) {
+          if (e.target.closest('.pref-play-btn')) return;
+          document.querySelectorAll('.pref-voice-card').forEach(function (c) {
+            const act = c === card;
+            c.className = act
+              ? 'pref-voice-card rounded-lg bg-primary/10 border border-primary p-4 flex flex-col gap-3 cursor-pointer'
+              : 'pref-voice-card rounded-lg bg-surface-container-low border border-outline hover:border-outline-variant p-4 flex flex-col gap-3 cursor-pointer';
+          });
+        });
+      });
+
+      document.querySelectorAll('.pref-play-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const wave = btn.nextElementSibling;
+          const ic = btn.querySelector('.material-symbols-outlined');
+          const was = wave.classList.contains('is-playing');
+          document.querySelectorAll('.pref-wave').forEach(function (w) {
+            w.classList.remove('is-playing');
+            w.previousElementSibling.querySelector('.material-symbols-outlined').textContent = 'play_arrow';
+          });
+          if (!was) {
+            wave.classList.add('is-playing');
+            ic.textContent = 'pause';
+          }
+        });
+      });
+
+      // Independent Preferences save
+      const prefsForm = document.getElementById('prefs-form');
+      const prefsStatus = document.getElementById('prefs-status-msg');
+      prefsForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        prefsStatus.hidden = false;
+      });
+    })();
+  </script>
+
+
+</body></html>

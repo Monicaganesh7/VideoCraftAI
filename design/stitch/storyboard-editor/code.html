@@ -1,0 +1,872 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Storyboard Editor — VideoCraft AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'surface': '#14121D',
+            'surface-container-low': '#1A1726',
+            'surface-container': '#211D2D',
+            'surface-container-high': '#2A2538',
+            'surface-container-highest': '#383244',
+            'on-surface': '#F6F3FC',
+            'on-surface-variant': '#AAA5B8',
+            'primary': '#D8F478',
+            'on-primary': '#14121D',
+            'secondary': '#B7A5F3',
+            'on-secondary': '#14121D',
+            'outline': '#383244',
+            'outline-variant': '#4E465E',
+            'error': '#FF897D',
+            'warning': '#F3C677',
+            'coral-accent': '#FF7E67'
+          },
+          borderRadius: {
+            'sm': '6px',
+            'DEFAULT': '10px',
+            'md': '12px',
+            'lg': '16px',
+            'xl': '24px',
+            'full': '9999px'
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'gutter-2xl': '48px',
+            'page-margin': '24px'
+          },
+          fontFamily: {
+            'display': ['"Space Grotesk"', 'sans-serif'],
+            'headline': ['"Space Grotesk"', 'sans-serif'],
+            'title': ['"Inter"', 'sans-serif'],
+            'body': ['"Inter"', 'sans-serif'],
+            'label': ['"Inter"', 'sans-serif'],
+            'mono': ['"Space Mono"', 'monospace']
+          },
+          fontSize: {
+            'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+            'headline-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+            'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+            'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '400' }]
+          },
+          transitionDuration: {
+            'state-change': '150ms'
+          },
+          transitionTimingFunction: {
+            'state-change': 'cubic-bezier(0.22, 1, 0.36, 1)'
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    @keyframes skeletonPulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.85; }
+    }
+    @keyframes pulseBeat {
+      0%, 100% { transform: scale(1); }
+      35% { transform: scale(1.06); }
+    }
+    .animate-skeleton {
+      animation: skeletonPulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    .animate-beat {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseBeat 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+    .scene-item.is-dragging {
+      opacity: 0.45;
+    }
+    .scene-item.drag-over {
+      border-color: #D8F478;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-skeleton,
+      .animate-beat {
+        animation: none !important;
+      }
+      * {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Workspace Header -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline px-page-margin lg:px-gutter-xl py-3">
+      <div class="max-w-[1400px] mx-auto flex flex-col gap-3">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <!-- Left: Back, Editable Title, Autosave -->
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            <a href="../workspace-idea/VideoCraftAICreationWorkspace.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container border border-outline text-label-md font-label text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-colors duration-state-change shrink-0">
+              <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+              <span class="hidden sm:inline">Back to idea</span>
+              <span class="sm:hidden">Back</span>
+            </a>
+
+            <div class="h-5 w-px bg-outline shrink-0 hidden sm:block"></div>
+
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+              <label for="project-title-input" class="sr-only">Project title</label>
+              <input id="project-title-input" type="text" value="How the Human Heart Works" class="w-full max-w-sm bg-transparent border border-transparent hover:border-outline focus:border-primary focus:bg-surface-container rounded-md px-2.5 py-1 font-headline text-headline-sm text-on-surface focus:ring-0 focus:outline-none truncate transition-colors duration-state-change">
+              <span id="autosave-pill" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container border border-outline font-label text-label-md text-on-surface-variant shrink-0">
+                <span id="autosave-icon" class="material-symbols-outlined text-[14px] text-primary">cloud_done</span>
+                <span id="autosave-label">Saved just now</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Center/Right: Progress Navigation & Durations -->
+          <div class="flex flex-wrap items-center justify-between lg:justify-end gap-3">
+            <!-- 4-Stage Progress Navigation -->
+            <nav aria-label="Creation steps" class="flex items-center gap-1 overflow-x-auto">
+              <a href="../workspace-idea/VideoCraftAICreationWorkspace.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container border border-outline font-label text-label-md text-on-surface hover:border-outline-variant shrink-0">
+                <span class="material-symbols-outlined text-[13px] text-primary">check</span>
+                Idea
+              </a>
+              <span class="material-symbols-outlined text-[14px] text-on-surface-variant shrink-0">chevron_right</span>
+              <span aria-current="step" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/15 border border-primary/40 font-label text-label-md text-primary shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                Storyboard
+              </span>
+              <span class="material-symbols-outlined text-[14px] text-on-surface-variant shrink-0">chevron_right</span>
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-container border border-outline font-label text-label-md text-on-surface-variant shrink-0">Preview</span>
+              <span class="material-symbols-outlined text-[14px] text-on-surface-variant shrink-0">chevron_right</span>
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-container border border-outline font-label text-label-md text-on-surface-variant shrink-0">Publish</span>
+            </nav>
+
+            <div class="h-5 w-px bg-outline hidden xl:block"></div>
+
+            <!-- Target & Estimated Duration -->
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="px-2.5 py-1 rounded-md bg-surface-container border border-outline font-mono text-mono-sm text-on-surface-variant tabular-nums">
+                Target 60s
+              </span>
+              <span id="header-est-duration" class="px-2.5 py-1 rounded-md bg-surface-container-high border border-outline-variant font-mono text-mono-sm text-primary tabular-nums">
+                Est. 58s
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtle State Preview Bar (Studio / Loading / Invalid / Revision Error / Unsaved) -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-outline/60">
+          <p class="font-body text-body-sm text-on-surface-variant">
+            Select a scene to edit its narration or on-screen text, drag to reorder, or request AI revisions.
+          </p>
+          <div role="group" aria-label="Workspace state preview" class="inline-flex items-center gap-1 p-0.5 rounded-full bg-surface-container border border-outline">
+            <button type="button" data-ws-state="studio" class="ws-state-btn px-2.5 py-1 rounded-full font-label text-label-md bg-surface-container-high text-on-surface">Studio</button>
+            <button type="button" data-ws-state="unsaved" class="ws-state-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface">Unsaved</button>
+            <button type="button" data-ws-state="invalid" class="ws-state-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface">Invalid</button>
+            <button type="button" data-ws-state="rev-error" class="ws-state-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface">Rev. Error</button>
+            <button type="button" data-ws-state="loading" class="ws-state-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface">Loading</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Panel Switcher -->
+    <div class="lg:hidden px-page-margin pt-gutter-md">
+      <div role="tablist" aria-label="Storyboard panels" class="grid grid-cols-3 gap-1 p-1 rounded-full bg-surface-container border border-outline">
+        <button type="button" role="tab" aria-selected="false" data-mobile-panel="sequence" class="mob-panel-btn py-2 px-2 rounded-full font-label text-label-md text-on-surface-variant">Sequence</button>
+        <button type="button" role="tab" aria-selected="true" data-mobile-panel="preview" class="mob-panel-btn py-2 px-2 rounded-full font-label text-label-md bg-primary text-on-primary">Preview</button>
+        <button type="button" role="tab" aria-selected="false" data-mobile-panel="editor" class="mob-panel-btn py-2 px-2 rounded-full font-label text-label-md text-on-surface-variant">Editor</button>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MAIN THREE-PANEL WORKSPACE (STUDIO VIEW)                  -->
+    <!-- ========================================================= -->
+    <main id="ws-studio-view" class="flex-1 px-page-margin lg:px-gutter-xl py-gutter-lg">
+      <div class="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+        <!-- ======================================================= -->
+        <!-- LEFT PANEL: STORYBOARD SEQUENCE                         -->
+        <!-- ======================================================= -->
+        <section id="panel-sequence" aria-labelledby="seq-heading" class="hidden lg:flex lg:col-span-3 flex-col rounded-xl bg-surface-container border border-outline overflow-hidden">
+          <div class="p-gutter-md border-b border-outline flex items-center justify-between gap-2 bg-surface-container-low">
+            <div>
+              <h2 id="seq-heading" class="font-headline text-headline-sm text-on-surface">Storyboard sequence</h2>
+              <p id="scene-count-label" class="font-body text-label-md text-on-surface-variant tabular-nums">5 AI-generated scenes</p>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant" title="Drag scenes to reorder">drag_indicator</span>
+          </div>
+
+          <div id="scene-list" class="p-3 flex flex-col gap-2.5 max-h-[720px] overflow-y-auto" role="listbox" aria-label="Storyboard scenes">
+            <!-- Rendered by JS from initial scenes array -->
+          </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- CENTER PANEL: VISUAL STORYBOARD PREVIEW                 -->
+        <!-- ======================================================= -->
+        <section id="panel-preview" aria-labelledby="preview-heading" class="lg:col-span-5 flex flex-col gap-gutter-md">
+          <div class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col items-center gap-gutter-md">
+            <div class="w-full flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h2 id="preview-heading" class="font-headline text-headline-sm text-on-surface">Scene preview</h2>
+                <span id="preview-scene-badge" class="px-2 py-0.5 rounded-full bg-primary/15 border border-primary/40 font-mono text-mono-sm text-primary tabular-nums">Scene 01</span>
+              </div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container-low border border-outline font-label text-label-md text-secondary">
+                <span class="material-symbols-outlined text-[14px]">draw</span>
+                Storyboard visualization
+              </span>
+            </div>
+
+            <!-- 9:16 Portrait Storyboard Frame -->
+            <div class="w-full max-w-[310px] aspect-[9/16] rounded-xl bg-surface border border-outline-variant p-4 flex flex-col justify-between relative overflow-hidden">
+              <!-- Top frame meta -->
+              <div class="relative z-10 flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded bg-surface-container/90 border border-outline font-mono text-mono-sm text-on-surface-variant tabular-nums" id="preview-timing-pill">0:00 – 0:11 · 11s</span>
+                <span class="px-2 py-0.5 rounded bg-surface-container/90 border border-outline font-label text-label-md text-on-surface-variant">9:16 Concept</span>
+              </div>
+
+              <!-- Central Topic-Specific Schematic Illustration -->
+              <div id="preview-illustration" class="relative z-10 flex-1 flex items-center justify-center my-2">
+                <!-- Dynamic SVG injected by JS -->
+              </div>
+
+              <!-- On-screen text overlay preview -->
+              <div class="relative z-10 rounded-lg bg-surface-container-low/95 border border-outline px-3.5 py-3 text-center">
+                <p id="preview-onscreen-text" class="font-headline text-headline-sm text-on-surface text-balance">
+                  100,000 beats every single day.
+                </p>
+              </div>
+            </div>
+
+            <p class="font-body text-label-md text-on-surface-variant text-center">
+              Storyboard visualization for layout and pacing — not a finished rendered video.
+            </p>
+          </div>
+
+          <!-- Scene Visual Description & Motion Blueprint -->
+          <div class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-1">
+              <span class="font-label text-label-md text-secondary">Scene visual description</span>
+              <p id="preview-visual-desc" class="font-body text-body-sm text-on-surface text-pretty">
+                A luminous schematic human heart centered in deep midnight space, with rhythmic concentric pulse rings expanding outward on each beat.
+              </p>
+            </div>
+            <div class="h-px bg-outline"></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="flex flex-col gap-1">
+                <span class="font-label text-label-md text-secondary">Planned motion</span>
+                <p id="preview-motion-desc" class="font-body text-body-sm text-on-surface-variant">
+                  Gentle scale pulse synced to narration cadence; kinetic headline fades upward.
+                </p>
+              </div>
+              <div class="flex flex-col gap-1">
+                <span class="font-label text-label-md text-secondary">Estimated timing</span>
+                <p id="preview-timing-detail" class="font-mono text-mono-sm text-on-surface tabular-nums">
+                  11 seconds (0:00 – 0:11)
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- RIGHT PANEL: SCENE EDITOR & AI REVISION ASSISTANT       -->
+        <!-- ======================================================= -->
+        <section id="panel-editor" aria-labelledby="editor-heading" class="hidden lg:flex lg:col-span-4 flex-col gap-gutter-md">
+
+          <!-- Selected Scene Editor Card -->
+          <div class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span id="editor-scene-meta" class="font-mono text-mono-sm text-primary tabular-nums">Scene 01 · 0:00 – 0:11</span>
+                <h2 id="editor-heading" class="font-headline text-headline-sm text-on-surface">The Relentless Engine</h2>
+              </div>
+              <button id="delete-scene-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-surface-container-low border border-outline text-label-md font-label text-error hover:border-error/60 transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[15px]">delete</span>
+                <span>Delete</span>
+              </button>
+            </div>
+
+            <!-- Delete Confirmation Inline Banner -->
+            <div id="delete-confirm-box" hidden class="rounded-lg bg-surface-container-low border border-error/50 p-3 flex flex-col gap-2.5">
+              <p class="font-body text-body-sm text-on-surface">
+                Remove this scene from the storyboard? Remaining scenes will renumber automatically.
+              </p>
+              <div class="flex items-center gap-2">
+                <button id="confirm-delete-btn" type="button" class="px-3 py-1.5 rounded-full bg-error text-on-primary font-label text-label-md hover:opacity-90">Remove scene</button>
+                <button id="cancel-delete-btn" type="button" class="px-3 py-1.5 rounded-full bg-surface-container-high border border-outline text-on-surface font-label text-label-md">Keep scene</button>
+              </div>
+            </div>
+
+            <!-- Final Scene Protection Notice -->
+            <div id="final-scene-notice" hidden class="rounded-lg bg-surface-container-low border border-outline px-3 py-2 flex items-center gap-2 text-label-md text-on-surface-variant">
+              <span class="material-symbols-outlined text-[15px] text-secondary">info</span>
+              <span>At least one scene is required in a storyboard.</span>
+            </div>
+
+            <!-- Editable Narration Text -->
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between">
+                <label for="narration-input" class="font-label text-label-md text-on-surface">Narration script</label>
+                <span id="readonly-duration" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">Est. 11s · Read-only</span>
+              </div>
+              <textarea id="narration-input" rows="3" class="w-full rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary focus:ring-0 focus:outline-none p-3 font-body text-body-sm text-on-surface resize-none transition-colors duration-state-change"></textarea>
+            </div>
+
+            <!-- Editable Supported On-Screen Text -->
+            <div class="flex flex-col gap-1.5">
+              <label for="onscreen-input" class="font-label text-label-md text-on-surface">On-screen text</label>
+              <input id="onscreen-input" type="text" class="w-full rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary focus:ring-0 focus:outline-none px-3 py-2 font-body text-body-sm text-on-surface transition-colors duration-state-change">
+            </div>
+          </div>
+
+          <!-- Conversational AI Revision Section -->
+          <div class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px] text-secondary">psychology</span>
+                <h3 class="font-headline text-headline-sm text-on-surface">AI scene revisions</h3>
+              </div>
+              <span class="font-label text-label-md text-on-surface-variant">Review before applying</span>
+            </div>
+
+            <!-- Quick Revision Prompts -->
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-rev-prompt="Simplify the explanation" class="rev-chip px-2.5 py-1.5 rounded-full bg-surface-container-low border border-outline hover:border-secondary text-label-md font-label text-on-surface transition-colors duration-state-change">Simplify the explanation</button>
+              <button type="button" data-rev-prompt="Make this narration more engaging" class="rev-chip px-2.5 py-1.5 rounded-full bg-surface-container-low border border-outline hover:border-secondary text-label-md font-label text-on-surface transition-colors duration-state-change">Make narration engaging</button>
+              <button type="button" data-rev-prompt="Improve the visual description" class="rev-chip px-2.5 py-1.5 rounded-full bg-surface-container-low border border-outline hover:border-secondary text-label-md font-label text-on-surface transition-colors duration-state-change">Improve visual description</button>
+              <button type="button" data-rev-prompt="Rewrite the selected scene" class="rev-chip px-2.5 py-1.5 rounded-full bg-surface-container-low border border-outline hover:border-secondary text-label-md font-label text-on-surface transition-colors duration-state-change">Rewrite selected scene</button>
+            </div>
+
+            <!-- Revision Failure Banner (shown in Rev. Error state) -->
+            <div id="rev-error-banner" hidden role="alert" class="rounded-lg bg-surface-container-low border border-error/50 p-3 flex items-start justify-between gap-3">
+              <div class="flex items-start gap-2">
+                <span class="material-symbols-outlined text-[18px] text-error mt-0.5">error_outline</span>
+                <div>
+                  <p class="font-label text-label-md text-on-surface">Revision request failed</p>
+                  <p class="font-body text-label-md text-on-surface-variant">Your working storyboard is untouched. Try requesting the revision again.</p>
+                </div>
+              </div>
+              <button type="button" data-retry-rev class="px-2.5 py-1 rounded-full bg-primary text-on-primary font-label text-label-md shrink-0">Retry</button>
+            </div>
+
+            <!-- Explicit AI Revision Candidate Card -->
+            <div id="revision-candidate-card" class="rounded-lg bg-surface-container-low border border-secondary/50 p-3.5 flex flex-col gap-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-label text-label-md text-secondary">Suggested revision · Explicit review</span>
+                <button id="dismiss-candidate-btn" type="button" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">Dismiss</button>
+              </div>
+              <p id="candidate-narration-preview" class="font-body text-body-sm text-on-surface">
+                “Right now, a muscle the size of your fist is beating 100,000 times a day—pushing blood through 60,000 miles of vessels without a single pause.”
+              </p>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">Est. 10s</span>
+                <button id="apply-candidate-btn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-md hover:opacity-95 transition-opacity duration-state-change">
+                  <span class="material-symbols-outlined text-[14px]">check</span>
+                  <span>Apply to scene</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Custom Revision Input -->
+            <form id="rev-form" class="flex items-center gap-2">
+              <label for="rev-input" class="sr-only">Request a scene revision</label>
+              <input id="rev-input" type="text" placeholder="Ask AI to adjust this scene..." class="flex-1 rounded-full bg-surface-container-low border border-outline focus:border-secondary focus:ring-0 focus:outline-none px-3.5 py-2 font-body text-body-sm text-on-surface placeholder:text-on-surface-variant">
+              <button type="submit" aria-label="Send revision request" class="w-9 h-9 rounded-full bg-secondary text-on-secondary flex items-center justify-center shrink-0 hover:opacity-90">
+                <span class="material-symbols-outlined text-[17px]">send</span>
+              </button>
+            </form>
+
+            <!-- Storyboard Version History & Restore -->
+            <div class="pt-2 border-t border-outline flex flex-col gap-2">
+              <span class="font-label text-label-md text-on-surface-variant">Storyboard versions</span>
+              <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-surface-container-low border border-outline">
+                <div>
+                  <p class="font-label text-label-md text-on-surface">v1 · Initial AI draft</p>
+                  <p class="font-body text-label-md text-on-surface-variant">Saved 12 mins ago</p>
+                </div>
+                <button id="restore-version-btn" type="button" class="px-2.5 py-1 rounded-full bg-surface-container-high border border-outline-variant font-label text-label-md text-on-surface hover:border-secondary transition-colors duration-state-change">
+                  Restore
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- SKELETON LOADING VIEW (TOGGLED VIA STATE BAR)             -->
+    <!-- ========================================================= -->
+    <main id="ws-loading-view" hidden aria-label="Loading storyboard" class="flex-1 px-page-margin lg:px-gutter-xl py-gutter-lg">
+      <div class="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+        <div class="lg:col-span-3 rounded-xl bg-surface-container border border-outline p-4 flex flex-col gap-3">
+          <div class="h-6 w-40 rounded bg-surface-container-highest animate-skeleton"></div>
+          <div class="h-20 w-full rounded-lg bg-surface-container-high animate-skeleton"></div>
+          <div class="h-20 w-full rounded-lg bg-surface-container-high animate-skeleton"></div>
+          <div class="h-20 w-full rounded-lg bg-surface-container-high animate-skeleton"></div>
+        </div>
+        <div class="lg:col-span-5 rounded-xl bg-surface-container border border-outline p-6 flex flex-col items-center gap-4">
+          <div class="w-full max-w-[300px] aspect-[9/16] rounded-xl bg-surface-container-high animate-skeleton"></div>
+        </div>
+        <div class="lg:col-span-4 rounded-xl bg-surface-container border border-outline p-6 flex flex-col gap-4">
+          <div class="h-6 w-44 rounded bg-surface-container-highest animate-skeleton"></div>
+          <div class="h-28 w-full rounded-lg bg-surface-container-high animate-skeleton"></div>
+          <div class="h-12 w-full rounded-lg bg-surface-container-high animate-skeleton"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- BOTTOM ACTION BAR                                         -->
+    <!-- ========================================================= -->
+    <footer class="sticky bottom-0 z-30 bg-surface border-t border-outline px-page-margin lg:px-gutter-xl py-3.5">
+      <div class="max-w-[1400px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- Left: Total Duration & Validation Warning -->
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2">
+            <span class="font-label text-label-md text-on-surface-variant">Total estimated duration:</span>
+            <span id="footer-total-duration" class="font-mono text-mono-sm text-on-surface tabular-nums">58s / 60s target</span>
+          </div>
+
+          <!-- Validation Warning (shown when narration empty or Invalid state active) -->
+          <div id="validation-warning" hidden role="alert" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error/15 border border-error/50 font-label text-label-md text-error">
+            <span class="material-symbols-outlined text-[15px]">warning</span>
+            <span id="validation-warning-text">Scene 02 is missing narration text. Complete all scenes before approving.</span>
+          </div>
+        </div>
+
+        <!-- Right: Back to Idea & Approve & Prepare Preview -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+          <p class="font-body text-label-md text-on-surface-variant">
+            Approval begins narration generation and preview preparation.
+          </p>
+          <div class="flex items-center gap-2.5 shrink-0">
+            <a href="../workspace-idea/VideoCraftAICreationWorkspace.html" class="px-4 py-2.5 rounded-full bg-surface-container border border-outline font-label text-label-lg text-on-surface hover:border-outline-variant transition-colors duration-state-change">
+              Back to idea
+            </a>
+            <button id="approve-btn" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg hover:opacity-95 active:scale-[0.99] transition-transform duration-state-change">
+              <span>Approve &amp; prepare preview</span>
+              <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      // Topic-specific Heart SVG Illustrations (5 distinct scenes)
+      const heartSvgs = {
+        engine: '<svg viewBox="0 0 220 220" class="w-44 h-44" fill="none" aria-hidden="true"><circle cx="110" cy="110" r="88" stroke="#383244" stroke-width="1.5" stroke-dasharray="6 6"/><circle cx="110" cy="110" r="64" stroke="#B7A5F3" stroke-opacity="0.4" stroke-width="1.5"/><path class="animate-beat" d="M110 162C110 162 56 128 56 86C56 66 72 52 90 52C101 52 108 58 110 64C112 58 119 52 130 52C148 52 164 66 164 86C164 128 110 162 110 162Z" fill="#211D2D" stroke="#D8F478" stroke-width="2.5"/><path d="M74 110H94L102 92L114 128L124 104L132 110H148" stroke="#D8F478" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+        chambers: '<svg viewBox="0 0 220 220" class="w-44 h-44" fill="none" aria-hidden="true"><rect x="44" y="40" width="60" height="58" rx="14" fill="#2A2538" stroke="#B7A5F3" stroke-width="2"/><rect x="116" y="40" width="60" height="58" rx="14" fill="#2A2538" stroke="#FF7E67" stroke-width="2"/><rect x="44" y="110" width="60" height="68" rx="16" fill="#211D2D" stroke="#B7A5F3" stroke-width="2"/><rect x="116" y="110" width="60" height="68" rx="16" fill="#211D2D" stroke="#D8F478" stroke-width="2"/><path d="M74 86V122M146 86V122" stroke="#F6F3FC" stroke-width="2" stroke-linecap="round"/><circle cx="74" cy="144" r="7" fill="#B7A5F3"/><circle cx="146" cy="144" r="7" fill="#D8F478"/></svg>',
+        oxygen: '<svg viewBox="0 0 220 220" class="w-44 h-44" fill="none" aria-hidden="true"><path d="M98 48V92M122 48V92" stroke="#AAA5B8" stroke-width="2" stroke-linecap="round"/><path d="M94 86C62 86 44 114 48 150C51 170 74 176 92 164C98 159 98 142 98 118V86H94Z" fill="#211D2D" stroke="#B7A5F3" stroke-width="2"/><path d="M126 86C158 86 176 114 172 150C169 170 146 176 128 164C122 159 122 142 122 118V86H126Z" fill="#211D2D" stroke="#D8F478" stroke-width="2"/><circle cx="72" cy="132" r="8" fill="#B7A5F3" fill-opacity="0.45"/><circle cx="148" cy="132" r="8" fill="#D8F478" fill-opacity="0.6"/></svg>',
+        valves: '<svg viewBox="0 0 220 220" class="w-44 h-44" fill="none" aria-hidden="true"><rect x="52" y="44" width="116" height="132" rx="22" fill="#211D2D" stroke="#383244" stroke-width="2"/><path d="M68 106L110 86L152 106" stroke="#D8F478" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M68 134L110 154L152 134" stroke="#B7A5F3" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M110 56V76M110 162V172" stroke="#F6F3FC" stroke-width="2" stroke-linecap="round"/></svg>',
+        rhythm: '<svg viewBox="0 0 220 220" class="w-44 h-44" fill="none" aria-hidden="true"><circle cx="110" cy="110" r="82" stroke="#B7A5F3" stroke-opacity="0.3" stroke-width="1.5"/><circle cx="110" cy="110" r="54" stroke="#D8F478" stroke-opacity="0.5" stroke-width="1.5"/><circle cx="110" cy="110" r="22" fill="#D8F478" fill-opacity="0.2" stroke="#D8F478" stroke-width="2"/><path d="M40 110H78L92 84L110 138L128 96L140 110H180" stroke="#F6F3FC" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+      };
+
+      const initialScenes = [
+        {
+          id: 's1',
+          title: 'The Relentless Engine',
+          svgKey: 'engine',
+          duration: 11,
+          onScreen: '100,000 beats every single day.',
+          narration: 'Every single day, your heart beats around 100,000 times—pumping blood through 60,000 miles of vessels without taking a break.',
+          visual: 'A luminous schematic human heart centered in deep midnight space, with rhythmic concentric pulse rings expanding outward.',
+          motion: 'Gentle scale pulse synced to narration cadence; kinetic headline rises into frame.'
+        },
+        {
+          id: 's2',
+          title: 'Four Chambers, Two Loops',
+          svgKey: 'chambers',
+          duration: 13,
+          onScreen: 'Two sides. Two distinct journeys.',
+          narration: 'Inside are four chambers working as a double pump. The right side sends blood to your lungs, while the left side powers your entire body.',
+          visual: 'Four clean geometric chambers split by color: cool lavender for oxygen-poor flow and warm citron for oxygen-rich flow.',
+          motion: 'Sequential chamber highlights illuminate left-to-right as each loop is named.'
+        },
+        {
+          id: 's3',
+          title: 'The Oxygen Pickup',
+          svgKey: 'oxygen',
+          duration: 12,
+          onScreen: 'Fresh oxygen in milliseconds.',
+          narration: 'Inside the lungs, blood drops off carbon dioxide and picks up fresh oxygen—turning from deep plum-blue to bright crimson.',
+          visual: 'Paired lung silhouettes with glowing capillary nodes shifting from lavender to vibrant citron-green.',
+          motion: 'Flowing particle dots travel across the pulmonary bridge in a smooth arc.'
+        },
+        {
+          id: 's4',
+          title: 'One-Way Valves',
+          svgKey: 'valves',
+          duration: 11,
+          onScreen: 'Four precision one-way gates.',
+          narration: 'Four paper-thin valves snap open and shut with every beat, ensuring blood moves forward and never slips backward.',
+          visual: 'Minimalist architectural valve gates opening and sealing in crisp synchronized steps.',
+          motion: 'Gate flaps pivot smoothly at 0.4s intervals, creating the classic lub-dub rhythm.'
+        },
+        {
+          id: 's5',
+          title: 'A Lifetime of Rhythm',
+          svgKey: 'rhythm',
+          duration: 11,
+          onScreen: '3 billion beats in a lifetime.',
+          narration: 'By the time you reach eighty, this quiet engine will have beaten nearly three billion times—keeping every cell alive.',
+          visual: 'Expanding circular pulse rings and a continuous ECG waveform stretching across the frame.',
+          motion: 'Waveform draws cleanly from left to right and settles into a calm final hold.'
+        }
+      ];
+
+      let scenes = JSON.parse(JSON.stringify(initialScenes));
+      let selectedId = scenes[0].id;
+      let dragSrcId = null;
+
+      const sceneListEl = document.getElementById('scene-list');
+      const sceneCountLabel = document.getElementById('scene-count-label');
+      const headerEstEl = document.getElementById('header-est-duration');
+      const footerTotalEl = document.getElementById('footer-total-duration');
+
+      const previewSceneBadge = document.getElementById('preview-scene-badge');
+      const previewTimingPill = document.getElementById('preview-timing-pill');
+      const previewIllustration = document.getElementById('preview-illustration');
+      const previewOnScreen = document.getElementById('preview-onscreen-text');
+      const previewVisualDesc = document.getElementById('preview-visual-desc');
+      const previewMotionDesc = document.getElementById('preview-motion-desc');
+      const previewTimingDetail = document.getElementById('preview-timing-detail');
+
+      const editorSceneMeta = document.getElementById('editor-scene-meta');
+      const editorHeading = document.getElementById('editor-heading');
+      const narrationInput = document.getElementById('narration-input');
+      const onscreenInput = document.getElementById('onscreen-input');
+      const readonlyDuration = document.getElementById('readonly-duration');
+
+      const deleteBtn = document.getElementById('delete-scene-btn');
+      const deleteConfirmBox = document.getElementById('delete-confirm-box');
+      const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+      const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+      const finalSceneNotice = document.getElementById('final-scene-notice');
+
+      const autosaveIcon = document.getElementById('autosave-icon');
+      const autosaveLabel = document.getElementById('autosave-label');
+
+      function formatTime(sec) {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return m + ':' + (s < 10 ? '0' + s : s);
+      }
+
+      function setUnsavedState(isUnsaved) {
+        if (!autosaveLabel || !autosaveIcon) return;
+        if (isUnsaved) {
+          autosaveIcon.textContent = 'edit';
+          autosaveIcon.className = 'material-symbols-outlined text-[14px] text-warning';
+          autosaveLabel.textContent = 'Unsaved changes';
+        } else {
+          autosaveIcon.textContent = 'cloud_done';
+          autosaveIcon.className = 'material-symbols-outlined text-[14px] text-primary';
+          autosaveLabel.textContent = 'Saved just now';
+        }
+      }
+
+      function computeRanges() {
+        let cursor = 0;
+        return scenes.map(function (sc, idx) {
+          const start = cursor;
+          const end = cursor + sc.duration;
+          cursor = end;
+          return { scene: sc, index: idx + 1, start: start, end: end, total: cursor };
+        });
+      }
+
+      function renderAll() {
+        const mapped = computeRanges();
+        const totalDur = mapped.length ? mapped[mapped.length - 1].total : 0;
+
+        if (sceneCountLabel) {
+          sceneCountLabel.textContent = scenes.length + (scenes.length === 1 ? ' AI-generated scene' : ' AI-generated scenes');
+        }
+        if (headerEstEl) headerEstEl.textContent = 'Est. ' + totalDur + 's';
+        if (footerTotalEl) footerTotalEl.textContent = totalDur + 's / 60s target';
+
+        // Render left sequence list
+        sceneListEl.innerHTML = '';
+        mapped.forEach(function (item) {
+          const sc = item.scene;
+          const isSelected = sc.id === selectedId;
+          const numStr = item.index < 10 ? '0' + item.index : '' + item.index;
+          const rangeStr = formatTime(item.start) + '–' + formatTime(item.end);
+
+          const el = document.createElement('div');
+          el.setAttribute('role', 'option');
+          el.setAttribute('aria-selected', isSelected ? 'true' : 'false');
+          el.setAttribute('draggable', 'true');
+          el.setAttribute('data-scene-id', sc.id);
+          el.className = isSelected
+            ? 'scene-item flex items-center gap-2.5 p-2.5 rounded-lg bg-primary/10 border border-primary cursor-pointer transition-colors duration-state-change'
+            : 'scene-item flex items-center gap-2.5 p-2.5 rounded-lg bg-surface-container-low border border-outline hover:border-outline-variant cursor-pointer transition-colors duration-state-change';
+
+          el.innerHTML =
+            '<span class="material-symbols-outlined text-[16px] text-on-surface-variant cursor-grab shrink-0">drag_indicator</span>' +
+            '<div class="w-10 h-14 rounded-md bg-surface border border-outline flex items-center justify-center shrink-0 overflow-hidden p-1">' +
+              (heartSvgs[sc.svgKey] || '').replace('w-44 h-44', 'w-8 h-8') +
+            '</div>' +
+            '<div class="min-w-0 flex-1">' +
+              '<div class="flex items-center justify-between gap-1">' +
+                '<span class="font-mono text-mono-sm ' + (isSelected ? 'text-primary' : 'text-on-surface-variant') + ' tabular-nums">Scene ' + numStr + '</span>' +
+                '<span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">' + sc.duration + 's</span>' +
+              '</div>' +
+              '<p class="font-label text-label-md text-on-surface truncate mt-0.5">' + sc.title + '</p>' +
+              '<p class="font-mono text-mono-sm text-on-surface-variant tabular-nums">' + rangeStr + '</p>' +
+            '</div>';
+
+          el.addEventListener('click', function () {
+            selectedId = sc.id;
+            deleteConfirmBox.hidden = true;
+            renderAll();
+          });
+
+          el.addEventListener('dragstart', function (e) {
+            dragSrcId = sc.id;
+            el.classList.add('is-dragging');
+            e.dataTransfer.effectAllowed = 'move';
+          });
+          el.addEventListener('dragend', function () {
+            el.classList.remove('is-dragging');
+            document.querySelectorAll('.scene-item').forEach(function (i) { i.classList.remove('drag-over'); });
+          });
+          el.addEventListener('dragover', function (e) {
+            e.preventDefault();
+            el.classList.add('drag-over');
+          });
+          el.addEventListener('dragleave', function () {
+            el.classList.remove('drag-over');
+          });
+          el.addEventListener('drop', function (e) {
+            e.preventDefault();
+            el.classList.remove('drag-over');
+            if (!dragSrcId || dragSrcId === sc.id) return;
+            const fromIdx = scenes.findIndex(function (s) { return s.id === dragSrcId; });
+            const toIdx = scenes.findIndex(function (s) { return s.id === sc.id; });
+            if (fromIdx === -1 || toIdx === -1) return;
+            const moved = scenes.splice(fromIdx, 1)[0];
+            scenes.splice(toIdx, 0, moved);
+            setUnsavedState(true);
+            renderAll();
+          });
+
+          sceneListEl.appendChild(el);
+        });
+
+        // Update Center & Right panels for selected scene
+        const current = mapped.find(function (m) { return m.scene.id === selectedId; }) || mapped[0];
+        if (!current) return;
+        const sc = current.scene;
+        const numStr = current.index < 10 ? '0' + current.index : '' + current.index;
+        const rangeStr = formatTime(current.start) + ' – ' + formatTime(current.end);
+
+        previewSceneBadge.textContent = 'Scene ' + numStr;
+        previewTimingPill.textContent = rangeStr + ' · ' + sc.duration + 's';
+        previewIllustration.innerHTML = heartSvgs[sc.svgKey] || '';
+        previewOnScreen.textContent = sc.onScreen;
+        previewVisualDesc.textContent = sc.visual;
+        previewMotionDesc.textContent = sc.motion;
+        previewTimingDetail.textContent = sc.duration + ' seconds (' + rangeStr + ')';
+
+        editorSceneMeta.textContent = 'Scene ' + numStr + ' · ' + rangeStr;
+        editorHeading.textContent = sc.title;
+        narrationInput.value = sc.narration;
+        onscreenInput.value = sc.onScreen;
+        readonlyDuration.textContent = 'Est. ' + sc.duration + 's · Read-only';
+
+        // Final remaining scene delete protection
+        const onlyOneLeft = scenes.length <= 1;
+        deleteBtn.disabled = onlyOneLeft;
+        deleteBtn.classList.toggle('opacity-40', onlyOneLeft);
+        deleteBtn.classList.toggle('cursor-not-allowed', onlyOneLeft);
+        finalSceneNotice.hidden = !onlyOneLeft;
+      }
+
+      // Live editing in Right Panel
+      narrationInput.addEventListener('input', function () {
+        const sc = scenes.find(function (s) { return s.id === selectedId; });
+        if (!sc) return;
+        sc.narration = narrationInput.value;
+        const words = sc.narration.trim() ? sc.narration.trim().split(/\s+/).length : 0;
+        sc.duration = Math.max(4, Math.round(words / 2.4));
+        setUnsavedState(true);
+        readonlyDuration.textContent = 'Est. ' + sc.duration + 's · Read-only';
+        const mapped = computeRanges();
+        const totalDur = mapped.length ? mapped[mapped.length - 1].total : 0;
+        if (headerEstEl) headerEstEl.textContent = 'Est. ' + totalDur + 's';
+        if (footerTotalEl) footerTotalEl.textContent = totalDur + 's / 60s target';
+      });
+
+      onscreenInput.addEventListener('input', function () {
+        const sc = scenes.find(function (s) { return s.id === selectedId; });
+        if (!sc) return;
+        sc.onScreen = onscreenInput.value;
+        previewOnScreen.textContent = sc.onScreen || '—';
+        setUnsavedState(true);
+      });
+
+      // Delete confirmation flow
+      deleteBtn.addEventListener('click', function () {
+        if (scenes.length <= 1) return;
+        deleteConfirmBox.hidden = false;
+      });
+      cancelDeleteBtn.addEventListener('click', function () {
+        deleteConfirmBox.hidden = true;
+      });
+      confirmDeleteBtn.addEventListener('click', function () {
+        if (scenes.length <= 1) return;
+        scenes = scenes.filter(function (s) { return s.id !== selectedId; });
+        selectedId = scenes[0].id;
+        deleteConfirmBox.hidden = true;
+        setUnsavedState(true);
+        renderAll();
+      });
+
+      // AI Revision Candidate explicit review & apply
+      const candidateCard = document.getElementById('revision-candidate-card');
+      const candidatePreview = document.getElementById('candidate-narration-preview');
+      const applyCandidateBtn = document.getElementById('apply-candidate-btn');
+      const dismissCandidateBtn = document.getElementById('dismiss-candidate-btn');
+
+      document.querySelectorAll('.rev-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          const prompt = chip.getAttribute('data-rev-prompt');
+          candidatePreview.textContent = '“[' + prompt + '] Right now, a muscle the size of your fist is beating 100,000 times a day—moving life-giving blood without a single pause.”';
+          candidateCard.hidden = false;
+        });
+      });
+
+      if (applyCandidateBtn) {
+        applyCandidateBtn.addEventListener('click', function () {
+          const sc = scenes.find(function (s) { return s.id === selectedId; });
+          if (!sc) return;
+          sc.narration = candidatePreview.textContent.replace(/^“|”$/g, '');
+          setUnsavedState(true);
+          renderAll();
+        });
+      }
+      if (dismissCandidateBtn) {
+        dismissCandidateBtn.addEventListener('click', function () {
+          candidateCard.hidden = true;
+        });
+      }
+
+      // Restore previous version
+      const restoreBtn = document.getElementById('restore-version-btn');
+      if (restoreBtn) {
+        restoreBtn.addEventListener('click', function () {
+          scenes = JSON.parse(JSON.stringify(initialScenes));
+          selectedId = scenes[0].id;
+          setUnsavedState(false);
+          renderAll();
+        });
+      }
+
+      // Mobile 3-panel switcher
+      const mobBtns = document.querySelectorAll('.mob-panel-btn');
+      const panels = {
+        sequence: document.getElementById('panel-sequence'),
+        preview: document.getElementById('panel-preview'),
+        editor: document.getElementById('panel-editor')
+      };
+
+      mobBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const target = btn.getAttribute('data-mobile-panel');
+          mobBtns.forEach(function (b) {
+            const active = b === btn;
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+            b.className = active
+              ? 'mob-panel-btn py-2 px-2 rounded-full font-label text-label-md bg-primary text-on-primary'
+              : 'mob-panel-btn py-2 px-2 rounded-full font-label text-label-md text-on-surface-variant';
+          });
+          Object.keys(panels).forEach(function (k) {
+            if (k === target) {
+              panels[k].classList.remove('hidden');
+              panels[k].classList.add('flex');
+            } else {
+              panels[k].classList.add('hidden');
+              panels[k].classList.remove('flex');
+            }
+          });
+        });
+      });
+
+      // Workspace state preview switcher (Studio / Unsaved / Invalid / Rev. Error / Loading)
+      const wsStateBtns = document.querySelectorAll('.ws-state-btn');
+      const studioView = document.getElementById('ws-studio-view');
+      const loadingView = document.getElementById('ws-loading-view');
+      const validationWarning = document.getElementById('validation-warning');
+      const revErrorBanner = document.getElementById('rev-error-banner');
+
+      function setWorkspaceState(state) {
+        wsStateBtns.forEach(function (b) {
+          const active = b.getAttribute('data-ws-state') === state;
+          b.className = active
+            ? 'ws-state-btn px-2.5 py-1 rounded-full font-label text-label-md bg-surface-container-high text-on-surface'
+            : 'ws-state-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface';
+        });
+
+        studioView.hidden = state === 'loading';
+        loadingView.hidden = state !== 'loading';
+        validationWarning.hidden = state !== 'invalid';
+        revErrorBanner.hidden = state !== 'rev-error';
+        setUnsavedState(state === 'unsaved');
+      }
+
+      wsStateBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setWorkspaceState(btn.getAttribute('data-ws-state'));
+        });
+      });
+      document.querySelectorAll('[data-retry-rev]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setWorkspaceState('studio');
+        });
+      });
+
+      renderAll();
+    })();
+  </script>
+
+
+</body></html>

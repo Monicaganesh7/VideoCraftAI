@@ -1,0 +1,417 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Final Render Ready — VideoCraft AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'surface': '#14121D',
+            'surface-container-low': '#1A1726',
+            'surface-container': '#211D2D',
+            'surface-container-high': '#2A2538',
+            'surface-container-highest': '#383244',
+            'on-surface': '#F6F3FC',
+            'on-surface-variant': '#AAA5B8',
+            'primary': '#D8F478',
+            'on-primary': '#14121D',
+            'secondary': '#B7A5F3',
+            'on-secondary': '#14121D',
+            'outline': '#383244',
+            'outline-variant': '#4E465E',
+            'error': '#FF897D'
+          },
+          borderRadius: {
+            'sm': '6px',
+            'DEFAULT': '10px',
+            'md': '12px',
+            'lg': '16px',
+            'xl': '24px',
+            'full': '9999px'
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'gutter-2xl': '48px',
+            'page-margin': '24px'
+          },
+          fontFamily: {
+            'display': ['"Space Grotesk"', 'sans-serif'],
+            'headline': ['"Space Grotesk"', 'sans-serif'],
+            'title': ['"Inter"', 'sans-serif'],
+            'body': ['"Inter"', 'sans-serif'],
+            'label': ['"Inter"', 'sans-serif'],
+            'mono': ['"Space Mono"', 'monospace']
+          },
+          fontSize: {
+            'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+            'headline-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+            'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+            'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '400' }]
+          },
+          transitionDuration: {
+            'state-change': '150ms'
+          },
+          transitionTimingFunction: {
+            'state-change': 'cubic-bezier(0.22, 1, 0.36, 1)'
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    @keyframes pulseBeat {
+      0%, 100% { transform: scale(1); }
+      35% { transform: scale(1.06); }
+    }
+    .animate-beat {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseBeat 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-beat { animation: none !important; }
+      * { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Workspace Header -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline px-page-margin lg:px-gutter-xl py-3">
+      <div class="max-w-[1400px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <!-- Left: Back to storyboard, Project Title, Status -->
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <a href="../workspace-storyboard/VideoCraftAIStoryboardEditor.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container border border-outline text-label-md font-label text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-colors duration-state-change shrink-0">
+            <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+            <span class="hidden sm:inline">Back to storyboard</span>
+            <span class="sm:hidden">Storyboard</span>
+          </a>
+
+          <div class="h-5 w-px bg-outline shrink-0 hidden sm:block"></div>
+
+          <div class="flex items-center gap-2.5 min-w-0">
+            <h1 class="font-headline text-headline-sm text-on-surface truncate">How the Human Heart Works</h1>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/15 border border-primary/40 font-label text-label-md text-primary shrink-0">
+              <span class="material-symbols-outlined text-[14px]">check_circle</span>
+              <span>Final video ready</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Right: Progress Navigation -->
+        <nav aria-label="Creation steps" class="flex items-center gap-1 overflow-x-auto shrink-0">
+          <a href="../workspace-idea/VideoCraftAICreationWorkspace.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container border border-outline font-label text-label-md text-on-surface shrink-0">
+            <span class="material-symbols-outlined text-[13px] text-primary">check</span>
+            Idea
+          </a>
+          <span class="material-symbols-outlined text-[14px] text-on-surface-variant shrink-0">chevron_right</span>
+          <a href="../workspace-storyboard/VideoCraftAIStoryboardEditor.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container border border-outline font-label text-label-md text-on-surface shrink-0">
+            <span class="material-symbols-outlined text-[13px] text-primary">check</span>
+            Storyboard
+          </a>
+          <span class="material-symbols-outlined text-[14px] text-on-surface-variant shrink-0">chevron_right</span>
+          <span aria-current="step" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/15 border border-primary/40 font-label text-label-md text-primary shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+            Preview
+          </span>
+          <span class="material-symbols-outlined text-[14px] text-on-surface-variant shrink-0">chevron_right</span>
+          <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-container border border-outline font-label text-label-md text-on-surface-variant shrink-0">Publish</span>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Three-Panel Final Review Workspace -->
+    <main class="flex-1 px-page-margin lg:px-gutter-xl py-gutter-lg">
+      <div class="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+        <!-- ======================================================= -->
+        <!-- LEFT PANEL: SCENE NAVIGATION                            -->
+        <!-- ======================================================= -->
+        <aside aria-labelledby="final-scenes-heading" class="lg:col-span-3 flex flex-col rounded-xl bg-surface-container border border-outline overflow-hidden order-2 lg:order-1">
+          <div class="p-gutter-md border-b border-outline bg-surface-container-low">
+            <h2 id="final-scenes-heading" class="font-headline text-headline-sm text-on-surface">Final MP4 chapters</h2>
+            <p class="font-body text-label-md text-on-surface-variant">Select a scene to jump in the MP4</p>
+          </div>
+          <div id="final-scene-list" class="p-3 flex flex-col gap-2">
+            <!-- Populated by JS -->
+          </div>
+        </aside>
+
+        <!-- ======================================================= -->
+        <!-- CENTER PANEL: FINAL MP4 9:16 PLAYER                     -->
+        <!-- ======================================================= -->
+        <section aria-label="Final rendered MP4 player" class="lg:col-span-5 flex flex-col items-center gap-gutter-md order-1 lg:order-2">
+          <div class="w-full max-w-[360px] rounded-xl bg-surface-container border border-outline p-3.5 flex flex-col gap-3">
+            <div class="relative w-full aspect-[9/16] rounded-lg bg-surface border border-outline-variant overflow-hidden flex flex-col justify-between p-4">
+              <div class="relative z-10 flex items-center justify-between">
+                <span id="final-scene-tag" class="px-2.5 py-0.5 rounded-full bg-surface-container/90 border border-outline font-mono text-mono-sm text-on-surface-variant tabular-nums">01 · The Relentless Engine</span>
+                <span class="px-2 py-0.5 rounded bg-primary/15 border border-primary/40 font-mono text-mono-sm text-primary">MP4 · v2</span>
+              </div>
+
+              <div id="final-graphic" class="relative z-10 flex-1 flex items-center justify-center"></div>
+
+              <div class="relative z-10 flex items-center justify-center text-center min-h-[56px] px-2">
+                <p id="final-caption" class="font-headline text-headline-sm text-on-surface leading-snug">
+                  Every day, your <span class="px-1.5 py-0.5 rounded bg-primary text-on-primary">heart</span> beats 100,000 times.
+                </p>
+              </div>
+            </div>
+
+            <!-- MP4 Playback Controls -->
+            <div class="flex flex-col gap-2.5 px-1">
+              <div class="flex items-center gap-2.5">
+                <span id="final-time" class="font-mono text-mono-sm text-on-surface tabular-nums w-9">0:00</span>
+                <div id="final-seek-track" role="slider" aria-label="MP4 playback progress" aria-valuemin="0" aria-valuemax="58" aria-valuenow="0" tabindex="0" class="relative flex-1 h-2 rounded-full bg-surface-container-highest cursor-pointer">
+                  <div id="final-seek-fill" class="h-full rounded-full bg-primary" style="width: 0%;"></div>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums w-9 text-right">0:58</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <button id="final-play-btn" type="button" aria-label="Play or pause final MP4" class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center hover:opacity-95">
+                    <span id="final-play-icon" class="material-symbols-outlined text-[22px]">play_arrow</span>
+                  </button>
+                  <button id="final-mute-btn" type="button" aria-label="Mute or unmute final MP4" class="w-9 h-9 rounded-full bg-surface-container-low border border-outline text-on-surface-variant hover:text-on-surface flex items-center justify-center">
+                    <span id="final-mute-icon" class="material-symbols-outlined text-[18px]">volume_up</span>
+                  </button>
+                </div>
+                <button type="button" aria-label="Fullscreen MP4 player" class="w-9 h-9 rounded-full bg-surface-container-low border border-outline text-on-surface-variant hover:text-on-surface flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[18px]">fullscreen</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- RIGHT PANEL: FINAL VIDEO REVIEW & EXPORT                -->
+        <!-- ======================================================= -->
+        <aside aria-labelledby="export-heading" class="lg:col-span-4 flex flex-col gap-gutter-md order-3">
+
+          <!-- Rendered File Metadata -->
+          <div class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <h2 id="export-heading" class="font-headline text-headline-sm text-on-surface">Final video review</h2>
+              <span class="font-mono text-mono-sm text-primary">Ready</span>
+            </div>
+
+            <dl class="grid grid-cols-2 gap-y-3 gap-x-4 p-3.5 rounded-lg bg-surface-container-low border border-outline">
+              <div>
+                <dt class="font-label text-label-md text-on-surface-variant">File size</dt>
+                <dd id="spec-filesize" class="font-mono text-mono-sm text-on-surface tabular-nums">18.4 MB</dd>
+              </div>
+              <div>
+                <dt class="font-label text-label-md text-on-surface-variant">Actual duration</dt>
+                <dd class="font-mono text-mono-sm text-on-surface tabular-nums">0:58</dd>
+              </div>
+              <div>
+                <dt class="font-label text-label-md text-on-surface-variant">Resolution</dt>
+                <dd class="font-mono text-mono-sm text-on-surface tabular-nums">1080 × 1920</dd>
+              </div>
+              <div>
+                <dt class="font-label text-label-md text-on-surface-variant">Format &amp; rate</dt>
+                <dd class="font-mono text-mono-sm text-on-surface tabular-nums">MP4 · 30 FPS</dd>
+              </div>
+            </dl>
+
+            <!-- Version Selection (preserves previous successful versions) -->
+            <div class="flex flex-col gap-2">
+              <span class="font-label text-label-md text-on-surface-variant">Rendered versions</span>
+              <div class="flex flex-col gap-2" role="radiogroup" aria-label="Select rendered video version">
+                <button type="button" role="radio" aria-checked="true" data-ver="v2" data-size="18.4 MB" class="ver-btn text-left p-3 rounded-lg bg-primary/10 border border-primary flex items-center justify-between gap-2">
+                  <div>
+                    <p class="font-label text-label-lg text-on-surface">v2 · Dark · Highlighted</p>
+                    <p class="font-body text-label-md text-on-surface-variant">Current render · 2 mins ago</p>
+                  </div>
+                  <span class="font-mono text-mono-sm text-primary tabular-nums">18.4 MB</span>
+                </button>
+                <button type="button" role="radio" aria-checked="false" data-ver="v1" data-size="17.9 MB" class="ver-btn text-left p-3 rounded-lg bg-surface-container-low border border-outline hover:border-outline-variant flex items-center justify-between gap-2">
+                  <div>
+                    <p class="font-label text-label-lg text-on-surface">v1 · Clean · Minimal</p>
+                    <p class="font-body text-label-md text-on-surface-variant">Previous version · 18 mins ago</p>
+                  </div>
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">17.9 MB</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Download MP4 (independent of Instagram connection) -->
+            <button id="download-mp4-btn" type="button" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg hover:border-primary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]">download</span>
+              <span>Download MP4 (18.4 MB)</span>
+            </button>
+            <p class="font-body text-label-md text-on-surface-variant text-center">
+              Download is always available, independent of Instagram connection.
+            </p>
+          </div>
+
+          <!-- Explicit Approval & Continue to Publishing -->
+          <div class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+            <label class="flex items-start gap-3 cursor-pointer">
+              <input id="approval-checkbox" type="checkbox" class="mt-0.5 rounded border-outline-variant bg-surface-container-low text-primary focus:ring-primary">
+              <span class="font-body text-body-sm text-on-surface">
+                I have reviewed the final MP4 and explicitly approve this version for Instagram publishing.
+              </span>
+            </label>
+
+            <button id="continue-publish-btn" type="button" disabled class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-full bg-primary text-on-primary font-label text-label-lg opacity-45 cursor-not-allowed transition-opacity duration-state-change">
+              <span>Continue to publishing</span>
+              <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+            </button>
+
+            <a href="../workspace-preview/VideoCraftAIPreviewReady.html" class="text-center font-label text-label-md text-on-surface-variant hover:text-on-surface">
+              Adjust theme or captions in preview
+            </a>
+          </div>
+
+        </aside>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const scenes = [
+        { num: '01', title: 'The Relentless Engine', time: '0:00', sec: 0, caption: 'Every day, your heart beats 100,000 times.', svg: '<svg viewBox="0 0 220 220" class="w-44 h-44" fill="none" aria-hidden="true"><circle cx="110" cy="110" r="82" stroke="#B7A5F3" stroke-opacity="0.35" stroke-width="1.5"/><path class="animate-beat" d="M110 162C110 162 56 128 56 86C56 66 72 52 90 52C101 52 108 58 110 64C112 58 119 52 130 52C148 52 164 66 164 86C164 128 110 162 110 162Z" fill="#211D2D" stroke="#D8F478" stroke-width="2.5"/><path d="M74 110H94L102 92L114 128L124 104L132 110H148" stroke="#D8F478" stroke-width="2.5" stroke-linecap="round"/></svg>' },
+        { num: '02', title: 'Four Chambers, Two Loops', time: '0:11', sec: 11, caption: 'Four chambers working as a double pump.', svg: '<svg viewBox="0 0 220 220" class="w-44 h-44" fill="none" aria-hidden="true"><rect x="44" y="40" width="60" height="58" rx="14" fill="#2A2538" stroke="#B7A5F3" stroke-width="2"/><rect x="116" y="40" width="60" height="58" rx="14" fill="#2A2538" stroke="#FF7E67" stroke-width="2"/><rect x="44" y="110" width="60" height="68" rx="16" fill="#211D2D" stroke="#B7A5F3" stroke-width="2"/><rect x="116" y="110" width="60" height="68" rx="16" fill="#211D2D" stroke="#D8F478" stroke-width="2"/></svg>' },
+        { num: '03', title: 'The Oxygen Pickup', time: '0:24', sec: 24, caption: 'Inside the lungs, blood picks up fresh oxygen.', svg: '<svg viewBox="0 0 220 220" class="w-44 h-44" fill="none" aria-hidden="true"><path d="M94 86C62 86 44 114 48 150C51 170 74 176 92 164C98 159 98 142 98 118V86H94Z" fill="#211D2D" stroke="#B7A5F3" stroke-width="2"/><path d="M126 86C158 86 176 114 172 150C169 170 146 176 128 164C122 159 122 142 122 118V86H126Z" fill="#211D2D" stroke="#D8F478" stroke-width="2"/></svg>' },
+        { num: '04', title: 'One-Way Valves', time: '0:36', sec: 36, caption: 'Four precision valves keep blood moving forward.', svg: '<svg viewBox="0 0 220 220" class="w-44 h-44" fill="none" aria-hidden="true"><rect x="52" y="44" width="116" height="132" rx="22" fill="#211D2D" stroke="#383244" stroke-width="2"/><path d="M68 106L110 86L152 106" stroke="#D8F478" stroke-width="3" stroke-linecap="round"/><path d="M68 134L110 154L152 134" stroke="#B7A5F3" stroke-width="2.5" stroke-linecap="round"/></svg>' },
+        { num: '05', title: 'A Lifetime of Rhythm', time: '0:47', sec: 47, caption: 'Nearly 3 billion beats in a lifetime.', svg: '<svg viewBox="0 0 220 220" class="w-44 h-44" fill="none" aria-hidden="true"><circle cx="110" cy="110" r="78" stroke="#B7A5F3" stroke-opacity="0.35" stroke-width="1.5"/><circle cx="110" cy="110" r="46" stroke="#D8F478" stroke-opacity="0.6" stroke-width="2"/><path d="M40 110H78L92 84L110 138L128 96L140 110H180" stroke="#F6F3FC" stroke-width="2.2" stroke-linecap="round"/></svg>' }
+      ];
+
+      let activeIdx = 0;
+      let curSec = 0;
+      let playing = false;
+      let timer = null;
+
+      const listEl = document.getElementById('final-scene-list');
+      const tagEl = document.getElementById('final-scene-tag');
+      const graphicEl = document.getElementById('final-graphic');
+      const capEl = document.getElementById('final-caption');
+      const timeEl = document.getElementById('final-time');
+      const fillEl = document.getElementById('final-seek-fill');
+
+      function fmt(s) {
+        return '0:' + (s < 10 ? '0' + s : s);
+      }
+
+      function render() {
+        listEl.innerHTML = '';
+        scenes.forEach(function (sc, i) {
+          const act = i === activeIdx;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = act
+            ? 'w-full text-left flex items-center gap-2.5 p-2.5 rounded-lg bg-primary/10 border border-primary'
+            : 'w-full text-left flex items-center gap-2.5 p-2.5 rounded-lg bg-surface-container-low border border-outline hover:border-outline-variant';
+          b.innerHTML =
+            '<div class="w-9 h-12 rounded bg-surface border border-outline flex items-center justify-center shrink-0 p-1">' +
+              sc.svg.replace('w-44 h-44', 'w-7 h-7') +
+            '</div>' +
+            '<div class="min-w-0 flex-1">' +
+              '<span class="font-mono text-mono-sm ' + (act ? 'text-primary' : 'text-on-surface-variant') + ' tabular-nums">' + sc.time + '</span>' +
+              '<p class="font-label text-label-md text-on-surface truncate">' + sc.title + '</p>' +
+            '</div>';
+          b.addEventListener('click', function () {
+            activeIdx = i;
+            curSec = sc.sec;
+            render();
+          });
+          listEl.appendChild(b);
+        });
+
+        const cur = scenes[activeIdx];
+        tagEl.textContent = cur.num + ' · ' + cur.title;
+        graphicEl.innerHTML = cur.svg;
+        capEl.textContent = cur.caption;
+        timeEl.textContent = fmt(curSec);
+        fillEl.style.width = ((curSec / 58) * 100).toFixed(1) + '%';
+      }
+
+      const playBtn = document.getElementById('final-play-btn');
+      const playIcon = document.getElementById('final-play-icon');
+      playBtn.addEventListener('click', function () {
+        playing = !playing;
+        playIcon.textContent = playing ? 'pause' : 'play_arrow';
+        if (playing) {
+          timer = setInterval(function () {
+            curSec = curSec >= 58 ? 0 : curSec + 1;
+            for (let i = scenes.length - 1; i >= 0; i--) {
+              if (curSec >= scenes[i].sec) { activeIdx = i; break; }
+            }
+            render();
+          }, 1000);
+        } else {
+          clearInterval(timer);
+        }
+      });
+
+      document.getElementById('final-mute-btn').addEventListener('click', function () {
+        const ic = document.getElementById('final-mute-icon');
+        ic.textContent = ic.textContent === 'volume_up' ? 'volume_off' : 'volume_up';
+      });
+
+      // Version selection
+      const specFilesize = document.getElementById('spec-filesize');
+      const dlBtn = document.getElementById('download-mp4-btn');
+      document.querySelectorAll('.ver-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const sz = btn.getAttribute('data-size');
+          document.querySelectorAll('.ver-btn').forEach(function (b) {
+            const act = b === btn;
+            b.setAttribute('aria-checked', act ? 'true' : 'false');
+            b.className = act
+              ? 'ver-btn text-left p-3 rounded-lg bg-primary/10 border border-primary flex items-center justify-between gap-2'
+              : 'ver-btn text-left p-3 rounded-lg bg-surface-container-low border border-outline hover:border-outline-variant flex items-center justify-between gap-2';
+          });
+          if (specFilesize) specFilesize.textContent = sz;
+          if (dlBtn) dlBtn.querySelector('span:last-child').textContent = 'Download MP4 (' + sz + ')';
+        });
+      });
+
+      // Explicit approval gate for Continue to publishing
+      const approveChk = document.getElementById('approval-checkbox');
+      const pubBtn = document.getElementById('continue-publish-btn');
+      approveChk.addEventListener('change', function () {
+        const ok = approveChk.checked;
+        pubBtn.disabled = !ok;
+        pubBtn.classList.toggle('opacity-45', !ok);
+        pubBtn.classList.toggle('cursor-not-allowed', !ok);
+      });
+
+      render();
+    })();
+  </script>
+
+
+</body></html>

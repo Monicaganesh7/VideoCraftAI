@@ -1,0 +1,549 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Publish Video — VideoCraft AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'surface': '#14121D',
+            'surface-container-low': '#1A1726',
+            'surface-container': '#211D2D',
+            'surface-container-high': '#2A2538',
+            'surface-container-highest': '#383244',
+            'on-surface': '#F6F3FC',
+            'on-surface-variant': '#AAA5B8',
+            'primary': '#D8F478',
+            'on-primary': '#14121D',
+            'secondary': '#B7A5F3',
+            'on-secondary': '#14121D',
+            'outline': '#383244',
+            'outline-variant': '#4E465E',
+            'error': '#FF897D',
+            'warning': '#F3C677'
+          },
+          borderRadius: {
+            'sm': '6px',
+            'DEFAULT': '10px',
+            'md': '12px',
+            'lg': '16px',
+            'xl': '24px',
+            'full': '9999px'
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'gutter-2xl': '48px',
+            'page-margin': '24px'
+          },
+          fontFamily: {
+            'display': ['"Space Grotesk"', 'sans-serif'],
+            'headline': ['"Space Grotesk"', 'sans-serif'],
+            'title': ['"Inter"', 'sans-serif'],
+            'body': ['"Inter"', 'sans-serif'],
+            'label': ['"Inter"', 'sans-serif'],
+            'mono': ['"Space Mono"', 'monospace']
+          },
+          fontSize: {
+            'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+            'headline-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+            'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+            'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '400' }]
+          },
+          transitionDuration: {
+            'state-change': '150ms'
+          },
+          transitionTimingFunction: {
+            'state-change': 'cubic-bezier(0.22, 1, 0.36, 1)'
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    @keyframes skeletonPulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.85; }
+    }
+    .animate-skeleton {
+      animation: skeletonPulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-skeleton { animation: none !important; }
+      * { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Workspace Header -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline px-page-margin lg:px-gutter-xl py-3">
+      <div class="max-w-7xl mx-auto flex flex-col gap-3">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            <a href="../workspace-preview-final/VideoCraftAIFinalRender.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container border border-outline text-label-md font-label text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-colors duration-state-change shrink-0">
+              <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+              <span class="hidden sm:inline">Back to final video</span>
+              <span class="sm:hidden">Back</span>
+            </a>
+            <div class="h-5 w-px bg-outline shrink-0 hidden sm:block"></div>
+            <h1 class="font-headline text-headline-sm text-on-surface truncate">How the Human Heart Works</h1>
+          </div>
+
+          <!-- 4-Stage Progress Navigation -->
+          <nav aria-label="Creation steps" class="flex items-center gap-1 overflow-x-auto shrink-0">
+            <a href="../workspace-idea/VideoCraftAICreationWorkspace.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container border border-outline font-label text-label-md text-on-surface shrink-0">
+              <span class="material-symbols-outlined text-[13px] text-primary">check</span>
+              Idea
+            </a>
+            <span class="material-symbols-outlined text-[14px] text-on-surface-variant shrink-0">chevron_right</span>
+            <a href="../workspace-storyboard/VideoCraftAIStoryboardEditor.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container border border-outline font-label text-label-md text-on-surface shrink-0">
+              <span class="material-symbols-outlined text-[13px] text-primary">check</span>
+              Storyboard
+            </a>
+            <span class="material-symbols-outlined text-[14px] text-on-surface-variant shrink-0">chevron_right</span>
+            <a href="../workspace-preview-final/VideoCraftAIFinalRender.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container border border-outline font-label text-label-md text-on-surface shrink-0">
+              <span class="material-symbols-outlined text-[13px] text-primary">check</span>
+              Preview
+            </a>
+            <span class="material-symbols-outlined text-[14px] text-on-surface-variant shrink-0">chevron_right</span>
+            <span aria-current="step" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/15 border border-primary/40 font-label text-label-md text-primary shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+              Publish
+            </span>
+          </nav>
+        </div>
+
+        <!-- State Preview Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-outline/60">
+          <p class="font-body text-body-sm text-on-surface-variant">
+            Prepare your Instagram caption and choose when to publish. Nothing is published until you confirm.
+          </p>
+          <div role="group" aria-label="Publish workspace state" class="inline-flex items-center gap-1 p-0.5 rounded-full bg-surface-container border border-outline">
+            <button type="button" data-pub-state="connected" class="pub-state-btn px-2.5 py-1 rounded-full font-label text-label-md bg-surface-container-high text-on-surface">Connected</button>
+            <button type="button" data-pub-state="disconnected" class="pub-state-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface">Disconnected</button>
+            <button type="button" data-pub-state="loading" class="pub-state-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface">Loading</button>
+            <button type="button" data-pub-state="error" class="pub-state-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface">Error</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Two-Panel Workspace -->
+    <main id="pub-main-view" class="flex-1 px-page-margin lg:px-gutter-xl py-gutter-lg">
+      <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+        <!-- ======================================================= -->
+        <!-- LEFT PANEL: APPROVED FINAL MP4 PREVIEW                  -->
+        <!-- ======================================================= -->
+        <section aria-label="Approved final video preview" class="lg:col-span-5 flex flex-col gap-gutter-md lg:sticky lg:top-28">
+          <div class="rounded-xl bg-surface-container border border-outline p-gutter-md flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/15 border border-primary/40 font-label text-label-md text-primary">
+                <span class="material-symbols-outlined text-[14px]">verified</span>
+                Approved · v2 (Dark · Highlighted)
+              </span>
+              <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">0:58 · 1080×1920</span>
+            </div>
+
+            <!-- 9:16 Portrait MP4 Preview -->
+            <div class="w-full max-w-[300px] mx-auto aspect-[9/16] rounded-lg bg-surface border border-outline-variant overflow-hidden flex flex-col justify-between p-4 relative">
+              <img src="images/image_1.png" alt="Approved 9:16 vertical video preview" class="absolute inset-0 w-full h-full object-cover opacity-35">
+              <div class="relative z-10 flex items-center justify-between">
+                <span class="px-2 py-0.5 rounded bg-surface-container/90 border border-outline font-mono text-mono-sm text-on-surface tabular-nums">MP4 · 30 FPS</span>
+              </div>
+              <div class="relative z-10 flex items-center justify-center">
+                <button id="pub-play-btn" type="button" aria-label="Play or pause approved MP4" class="w-14 h-14 rounded-full bg-primary text-on-primary flex items-center justify-center hover:opacity-95 transition-opacity duration-state-change">
+                  <span id="pub-play-icon" class="material-symbols-outlined text-[28px]">play_arrow</span>
+                </button>
+              </div>
+              <div class="relative z-10 rounded-lg bg-surface-container/95 border border-outline px-3 py-2 text-center">
+                <p class="font-headline text-label-lg text-on-surface">100,000 beats every single day.</p>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1 pt-1 border-t border-outline">
+              <h2 class="font-headline text-headline-sm text-on-surface">How the Human Heart Works</h2>
+              <p class="font-body text-body-sm text-on-surface-variant">Final approved MP4 ready for Instagram Reels.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- RIGHT PANEL: AI PUBLISHING ASSISTANT, IG & SCHEDULE     -->
+        <!-- ======================================================= -->
+        <section aria-label="Publishing configuration" class="lg:col-span-7 flex flex-col gap-gutter-lg">
+
+          <!-- Recoverable Error Banner (hidden by default) -->
+          <div id="pub-error-banner" hidden role="alert" class="rounded-xl bg-surface-container border border-error/50 p-gutter-md flex items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <span class="material-symbols-outlined text-[20px] text-error mt-0.5">error_outline</span>
+              <div>
+                <p class="font-label text-label-lg text-on-surface">Couldn&#39;t reach Instagram publishing service</p>
+                <p class="font-body text-body-sm text-on-surface-variant">Your approved MP4 and caption draft are saved. Check your connection and try again.</p>
+              </div>
+            </div>
+            <button type="button" data-pub-retry class="px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md shrink-0">Retry</button>
+          </div>
+
+          <!-- 1. AI Publishing Assistant (Optional Copy) -->
+          <div class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 class="font-headline text-headline-sm text-on-surface">Post copy &amp; AI publishing assistant</h2>
+                <p class="font-body text-body-sm text-on-surface-variant">Write your own copy or generate optional suggestions.</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button id="gen-alt-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-container-high border border-outline-variant font-label text-label-md text-secondary hover:border-secondary transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[16px]">auto_awesome</span>
+                  <span>Generate alternatives</span>
+                </button>
+                <button id="copy-caption-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-container-low border border-outline font-label text-label-md text-on-surface hover:border-outline-variant transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[15px]">content_copy</span>
+                  <span id="copy-btn-label">Copy text</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Suggested Title (Internal / Reference) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <label for="post-title-input" class="font-label text-label-md text-on-surface-variant">Suggested post title (reference)</label>
+                  <button type="button" data-gen-field="title" class="font-label text-label-md text-secondary hover:underline">Suggest</button>
+                </div>
+                <input id="post-title-input" type="text" value="100,000 Beats a Day: How Your Heart Works" class="w-full rounded-lg bg-surface-container-low border border-outline focus:border-primary focus:ring-0 px-3 py-2 font-body text-body-sm text-on-surface">
+              </div>
+
+              <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <label for="post-cta-input" class="font-label text-label-md text-on-surface-variant">Suggested call to action</label>
+                  <button type="button" data-gen-field="cta" class="font-label text-label-md text-secondary hover:underline">Suggest</button>
+                </div>
+                <input id="post-cta-input" type="text" value="Save this reel for your next biology study break." class="w-full rounded-lg bg-surface-container-low border border-outline focus:border-primary focus:ring-0 px-3 py-2 font-body text-body-sm text-on-surface">
+              </div>
+            </div>
+
+            <!-- Instagram Caption (Editable) -->
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center justify-between">
+                <label for="ig-caption-input" class="font-label text-label-lg text-on-surface">Instagram caption</label>
+                <button type="button" data-gen-field="caption" class="font-label text-label-md text-secondary hover:underline">Regenerate caption</button>
+              </div>
+              <textarea id="ig-caption-input" rows="3" class="w-full rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary focus:ring-0 p-3 font-body text-body-sm text-on-surface resize-none">Right now, a muscle the size of your fist is beating 100,000 times a day—pushing blood through 60,000 miles of vessels without a single pause. Here is how the four chambers and one-way valves keep every cell alive.</textarea>
+            </div>
+
+            <!-- Relevant Hashtags -->
+            <div class="flex flex-col gap-1.5">
+              <label for="hashtags-input" class="font-label text-label-md text-on-surface-variant">Relevant hashtags</label>
+              <input id="hashtags-input" type="text" value="#HumanHeart #ScienceExplained #BiologyReels #EducationalVideo #Anatomy" class="w-full rounded-lg bg-surface-container-low border border-outline focus:border-primary focus:ring-0 px-3 py-2 font-mono text-mono-sm text-secondary">
+            </div>
+
+            <!-- Exact Outgoing Caption Preview -->
+            <div class="rounded-lg bg-surface-container-low border border-secondary/40 p-3.5 flex flex-col gap-1.5">
+              <span class="font-label text-label-md text-secondary">Exact outgoing Instagram caption</span>
+              <p id="outgoing-caption-preview" class="font-body text-body-sm text-on-surface whitespace-pre-line">Right now, a muscle the size of your fist is beating 100,000 times a day—pushing blood through 60,000 miles of vessels without a single pause. Here is how the four chambers and one-way valves keep every cell alive.
+
+Save this reel for your next biology study break.
+
+#HumanHeart #ScienceExplained #BiologyReels #EducationalVideo #Anatomy</p>
+            </div>
+          </div>
+
+          <!-- 2. Instagram Connection Card -->
+          <div class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-headline text-headline-sm text-on-surface">Destination account</h2>
+              <span id="ig-conn-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/15 border border-primary/40 font-label text-label-md text-primary">
+                <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                Connected
+              </span>
+            </div>
+
+            <!-- Connected View -->
+            <div id="ig-connected-box" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg bg-surface-container-low border border-outline">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-secondary/20 border border-secondary/40 flex items-center justify-center shrink-0">
+                  <span class="font-headline text-label-lg text-secondary">AM</span>
+                </div>
+                <div>
+                  <p class="font-label text-label-lg text-on-surface">@aarav.creates</p>
+                  <p class="font-body text-label-md text-on-surface-variant">Aarav Mehta · Instagram Creator Account</p>
+                </div>
+              </div>
+              <a href="../instagram-connection/VideoCraftAIInstagramConnection.html" class="px-3.5 py-2 rounded-full bg-surface-container-high border border-outline-variant font-label text-label-md text-on-surface hover:border-secondary self-start sm:self-auto">
+                Manage connection
+              </a>
+            </div>
+
+            <!-- Disconnected View -->
+            <div id="ig-disconnected-box" hidden class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-lg bg-surface-container-low border border-error/40">
+              <div>
+                <p class="font-label text-label-lg text-on-surface">No Instagram account connected</p>
+                <p class="font-body text-body-sm text-on-surface-variant">Connect a Professional Instagram account to publish or schedule directly. You can still download your MP4.</p>
+              </div>
+              <a href="../instagram-connection/VideoCraftAIInstagramConnection.html" class="px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md shrink-0 self-start sm:self-auto">
+                Connect Instagram
+              </a>
+            </div>
+          </div>
+
+          <!-- 3. Publishing Options -->
+          <div class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+            <h2 class="font-headline text-headline-sm text-on-surface">Publishing options</h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Publishing timing">
+              <button type="button" role="radio" aria-checked="true" data-pub-mode="now" class="pub-mode-btn text-left p-3.5 rounded-lg bg-primary/10 border border-primary flex items-start gap-3">
+                <span class="material-symbols-outlined text-[20px] text-primary mt-0.5">send</span>
+                <div>
+                  <p class="font-label text-label-lg text-on-surface">Publish now</p>
+                  <p class="font-body text-label-md text-on-surface-variant">Send to Instagram right after confirmation</p>
+                </div>
+              </button>
+
+              <button type="button" role="radio" aria-checked="false" data-pub-mode="schedule" class="pub-mode-btn text-left p-3.5 rounded-lg bg-surface-container-low border border-outline hover:border-outline-variant flex items-start gap-3">
+                <span class="material-symbols-outlined text-[20px] text-secondary mt-0.5">calendar_clock</span>
+                <div>
+                  <p class="font-label text-label-lg text-on-surface">Schedule for later</p>
+                  <p class="font-body text-label-md text-on-surface-variant">Pick a date, time, and timezone</p>
+                </div>
+              </button>
+            </div>
+
+            <!-- Schedule Fields -->
+            <div id="schedule-fields" hidden class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-lg bg-surface-container-low border border-outline">
+              <div class="flex flex-col gap-1">
+                <label for="sched-date" class="font-label text-label-md text-on-surface-variant">Date</label>
+                <input id="sched-date" type="date" value="2026-12-22" class="rounded-lg bg-surface-container border border-outline focus:border-primary focus:ring-0 px-3 py-2 font-mono text-mono-sm text-on-surface">
+              </div>
+              <div class="flex flex-col gap-1">
+                <label for="sched-time" class="font-label text-label-md text-on-surface-variant">Time</label>
+                <input id="sched-time" type="time" value="18:30" class="rounded-lg bg-surface-container border border-outline focus:border-primary focus:ring-0 px-3 py-2 font-mono text-mono-sm text-on-surface">
+              </div>
+              <div class="flex flex-col gap-1">
+                <label for="sched-tz" class="font-label text-label-md text-on-surface-variant">Timezone</label>
+                <select id="sched-tz" class="rounded-lg bg-surface-container border border-outline focus:border-primary focus:ring-0 px-3 py-2 font-body text-body-sm text-on-surface">
+                  <option value="Asia/Kolkata (IST)">Asia/Kolkata (IST)</option>
+                  <option value="America/New_York (EST)">America/New_York (EST)</option>
+                  <option value="Europe/London (GMT)">Europe/London (GMT)</option>
+                  <option value="UTC">UTC</option>
+                </select>
+              </div>
+              <p id="sched-validation" class="sm:col-span-3 font-body text-label-md text-primary">
+                Scheduled for Tue, Dec 22, 2026 at 6:30 PM (Asia/Kolkata (IST)).
+              </p>
+            </div>
+
+            <!-- Review & Publish / Schedule CTA -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-outline">
+              <p class="font-body text-label-md text-on-surface-variant">
+                You will review every detail in a final confirmation dialog.
+              </p>
+              <button id="review-action-btn" type="button" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-primary text-on-primary font-label text-label-lg hover:opacity-95 shrink-0">
+                <span id="review-action-label">Review &amp; publish</span>
+                <span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+              </button>
+            </div>
+          </div>
+
+        </section>
+      </div>
+    </main>
+
+    <!-- Loading Skeleton View -->
+    <main id="pub-loading-view" hidden class="flex-1 px-page-margin lg:px-gutter-xl py-gutter-lg">
+      <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+        <div class="lg:col-span-5 rounded-xl bg-surface-container border border-outline p-4">
+          <div class="w-full max-w-[300px] mx-auto aspect-[9/16] rounded-lg bg-surface-container-high animate-skeleton"></div>
+        </div>
+        <div class="lg:col-span-7 flex flex-col gap-4">
+          <div class="h-64 rounded-xl bg-surface-container border border-outline animate-skeleton"></div>
+          <div class="h-36 rounded-xl bg-surface-container border border-outline animate-skeleton"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Final Confirmation Dialog -->
+    <div id="confirm-modal" hidden role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" class="fixed inset-0 z-50 bg-surface/85 flex items-center justify-center p-gutter-md">
+      <div class="w-full max-w-lg rounded-xl bg-surface-container border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-2xl">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="confirm-modal-title" class="font-headline text-headline-sm text-on-surface">Confirm Instagram publication</h2>
+          <button id="close-modal-btn" type="button" aria-label="Close confirmation dialog" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">
+            <span class="material-symbols-outlined text-[18px]">close</span>
+          </button>
+        </div>
+
+        <dl class="flex flex-col gap-3 p-3.5 rounded-lg bg-surface-container-low border border-outline text-body-sm">
+          <div class="flex justify-between gap-2">
+            <dt class="text-on-surface-variant">Approved video</dt>
+            <dd class="font-label text-on-surface">v2 (Dark · Highlighted · 0:58)</dd>
+          </div>
+          <div class="flex justify-between gap-2">
+            <dt class="text-on-surface-variant">Destination account</dt>
+            <dd class="font-label text-primary">@aarav.creates</dd>
+          </div>
+          <div class="flex justify-between gap-2">
+            <dt class="text-on-surface-variant">Publication time</dt>
+            <dd id="modal-pub-time" class="font-mono text-mono-sm text-on-surface">Publish immediately</dd>
+          </div>
+          <div class="pt-2 border-t border-outline flex flex-col gap-1">
+            <dt class="text-on-surface-variant">Exact outgoing caption</dt>
+            <dd id="modal-caption-preview" class="text-on-surface whitespace-pre-line text-label-md"></dd>
+          </div>
+        </dl>
+
+        <div class="flex items-center justify-end gap-2.5">
+          <button id="cancel-modal-btn" type="button" class="px-4 py-2.5 rounded-full bg-surface-container-high border border-outline-variant font-label text-label-lg text-on-surface">Back</button>
+          <a href="../scheduled-posts/VideoCraftAIScheduledPosts.html" id="final-confirm-btn" class="px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg hover:opacity-95">
+            Confirm &amp; publish
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const captionInput = document.getElementById('ig-caption-input');
+      const ctaInput = document.getElementById('post-cta-input');
+      const hashInput = document.getElementById('hashtags-input');
+      const outgoingPreview = document.getElementById('outgoing-caption-preview');
+      const copyBtn = document.getElementById('copy-caption-btn');
+      const copyLabel = document.getElementById('copy-btn-label');
+
+      function syncOutgoing() {
+        const cap = captionInput.value.trim();
+        const cta = ctaInput.value.trim();
+        const hash = hashInput.value.trim();
+        outgoingPreview.textContent = [cap, cta, hash].filter(Boolean).join('\n\n');
+      }
+      [captionInput, ctaInput, hashInput].forEach(function (el) {
+        el.addEventListener('input', syncOutgoing);
+      });
+
+      document.getElementById('gen-alt-btn').addEventListener('click', function () {
+        captionInput.value = 'Did you know 60,000 miles of blood vessels depend on a muscle the size of your fist? Here is the 60-second story of how your heart never misses a beat.';
+        syncOutgoing();
+      });
+
+      copyBtn.addEventListener('click', function () {
+        copyLabel.textContent = 'Copied!';
+        setTimeout(function () { copyLabel.textContent = 'Copy text'; }, 1500);
+      });
+
+      // Publish mode (Now vs Schedule)
+      let pubMode = 'now';
+      const schedFields = document.getElementById('schedule-fields');
+      const reviewLabel = document.getElementById('review-action-label');
+      const schedDate = document.getElementById('sched-date');
+      const schedTime = document.getElementById('sched-time');
+      const schedTz = document.getElementById('sched-tz');
+      const schedVal = document.getElementById('sched-validation');
+
+      function updateSchedValidation() {
+        schedVal.textContent = 'Scheduled for ' + schedDate.value + ' at ' + schedTime.value + ' (' + schedTz.value + ').';
+      }
+      [schedDate, schedTime, schedTz].forEach(function (el) {
+        el.addEventListener('change', updateSchedValidation);
+      });
+
+      document.querySelectorAll('.pub-mode-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          pubMode = btn.getAttribute('data-pub-mode');
+          document.querySelectorAll('.pub-mode-btn').forEach(function (b) {
+            const act = b === btn;
+            b.setAttribute('aria-checked', act ? 'true' : 'false');
+            b.className = act
+              ? 'pub-mode-btn text-left p-3.5 rounded-lg bg-primary/10 border border-primary flex items-start gap-3'
+              : 'pub-mode-btn text-left p-3.5 rounded-lg bg-surface-container-low border border-outline hover:border-outline-variant flex items-start gap-3';
+          });
+          schedFields.hidden = pubMode !== 'schedule';
+          reviewLabel.textContent = pubMode === 'schedule' ? 'Review & schedule' : 'Review & publish';
+        });
+      });
+
+      // Modal confirmation
+      const modal = document.getElementById('confirm-modal');
+      const modalTime = document.getElementById('modal-pub-time');
+      const modalCap = document.getElementById('modal-caption-preview');
+      const finalConfirmBtn = document.getElementById('final-confirm-btn');
+
+      document.getElementById('review-action-btn').addEventListener('click', function () {
+        modalCap.textContent = outgoingPreview.textContent;
+        modalTime.textContent = pubMode === 'schedule'
+          ? schedDate.value + ' · ' + schedTime.value + ' (' + schedTz.value + ')'
+          : 'Publish immediately';
+        finalConfirmBtn.textContent = pubMode === 'schedule' ? 'Confirm & schedule' : 'Confirm & publish';
+        modal.hidden = false;
+      });
+
+      function closeModal() { modal.hidden = true; }
+      document.getElementById('close-modal-btn').addEventListener('click', closeModal);
+      document.getElementById('cancel-modal-btn').addEventListener('click', closeModal);
+
+      // State switcher
+      const mainView = document.getElementById('pub-main-view');
+      const loadingView = document.getElementById('pub-loading-view');
+      const errorBanner = document.getElementById('pub-error-banner');
+      const igConnBox = document.getElementById('ig-connected-box');
+      const igDisconnBox = document.getElementById('ig-disconnected-box');
+      const igBadge = document.getElementById('ig-conn-badge');
+
+      document.querySelectorAll('.pub-state-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const st = btn.getAttribute('data-pub-state');
+          document.querySelectorAll('.pub-state-btn').forEach(function (b) {
+            const act = b === btn;
+            b.className = act
+              ? 'pub-state-btn px-2.5 py-1 rounded-full font-label text-label-md bg-surface-container-high text-on-surface'
+              : 'pub-state-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface';
+          });
+          mainView.hidden = st === 'loading';
+          loadingView.hidden = st !== 'loading';
+          errorBanner.hidden = st !== 'error';
+          igConnBox.hidden = st === 'disconnected';
+          igDisconnBox.hidden = st !== 'disconnected';
+          igBadge.textContent = st === 'disconnected' ? 'Disconnected' : 'Connected';
+        });
+      });
+
+      document.querySelectorAll('[data-pub-retry]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          document.querySelector('[data-pub-state="connected"]').click();
+        });
+      });
+
+      syncOutgoing();
+    })();
+  </script>
+
+
+</body></html>

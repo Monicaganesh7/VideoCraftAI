@@ -1,0 +1,671 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Preview Ready — VideoCraft AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'surface': '#14121D',
+            'surface-container-low': '#1A1726',
+            'surface-container': '#211D2D',
+            'surface-container-high': '#2A2538',
+            'surface-container-highest': '#383244',
+            'on-surface': '#F6F3FC',
+            'on-surface-variant': '#AAA5B8',
+            'primary': '#D8F478',
+            'on-primary': '#14121D',
+            'secondary': '#B7A5F3',
+            'on-secondary': '#14121D',
+            'outline': '#383244',
+            'outline-variant': '#4E465E',
+            'error': '#FF897D',
+            'light-canvas': '#F6F3FC',
+            'light-ink': '#1A1726',
+            'vibrant-teal': '#133C40',
+            'vibrant-coral': '#FF7E67'
+          },
+          borderRadius: {
+            'sm': '6px',
+            'DEFAULT': '10px',
+            'md': '12px',
+            'lg': '16px',
+            'xl': '24px',
+            'full': '9999px'
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'gutter-2xl': '48px',
+            'page-margin': '24px'
+          },
+          fontFamily: {
+            'display': ['"Space Grotesk"', 'sans-serif'],
+            'headline': ['"Space Grotesk"', 'sans-serif'],
+            'title': ['"Inter"', 'sans-serif'],
+            'body': ['"Inter"', 'sans-serif'],
+            'label': ['"Inter"', 'sans-serif'],
+            'mono': ['"Space Mono"', 'monospace']
+          },
+          fontSize: {
+            'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+            'headline-lg-mobile': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+            'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+            'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '400' }]
+          },
+          transitionDuration: {
+            'state-change': '150ms'
+          },
+          transitionTimingFunction: {
+            'state-change': 'cubic-bezier(0.22, 1, 0.36, 1)'
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    @keyframes pulseBeat {
+      0%, 100% { transform: scale(1); }
+      35% { transform: scale(1.06); }
+    }
+    @keyframes stageSweep {
+      0% { transform: translateX(-60%); }
+      100% { transform: translateX(160%); }
+    }
+    .animate-beat {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseBeat 2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+    .animate-stage-sweep {
+      animation: stageSweep 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-beat,
+      .animate-stage-sweep {
+        animation: none !important;
+      }
+      * {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Workspace Header -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline px-page-margin lg:px-gutter-xl py-3">
+      <div class="max-w-[1400px] mx-auto flex flex-col gap-3">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <!-- Left: Back to storyboard, Project Title, Current Status -->
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            <a href="../workspace-storyboard/VideoCraftAIStoryboardEditor.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container border border-outline text-label-md font-label text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-colors duration-state-change shrink-0">
+              <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+              <span class="hidden sm:inline">Back to storyboard</span>
+              <span class="sm:hidden">Storyboard</span>
+            </a>
+
+            <div class="h-5 w-px bg-outline shrink-0 hidden sm:block"></div>
+
+            <div class="flex items-center gap-2.5 min-w-0">
+              <h1 class="font-headline text-headline-sm text-on-surface truncate">How the Human Heart Works</h1>
+              <span id="header-status-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/15 border border-primary/40 font-label text-label-md text-primary shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                <span id="header-status-text">Preview ready</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Right: 4-Stage Progress Navigation -->
+          <nav aria-label="Creation steps" class="flex items-center gap-1 overflow-x-auto shrink-0">
+            <a href="../workspace-idea/VideoCraftAICreationWorkspace.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container border border-outline font-label text-label-md text-on-surface hover:border-outline-variant shrink-0">
+              <span class="material-symbols-outlined text-[13px] text-primary">check</span>
+              Idea
+            </a>
+            <span class="material-symbols-outlined text-[14px] text-on-surface-variant shrink-0">chevron_right</span>
+            <a href="../workspace-storyboard/VideoCraftAIStoryboardEditor.html" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container border border-outline font-label text-label-md text-on-surface hover:border-outline-variant shrink-0">
+              <span class="material-symbols-outlined text-[13px] text-primary">check</span>
+              Storyboard
+            </a>
+            <span class="material-symbols-outlined text-[14px] text-on-surface-variant shrink-0">chevron_right</span>
+            <span aria-current="step" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/15 border border-primary/40 font-label text-label-md text-primary shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+              Preview
+            </span>
+            <span class="material-symbols-outlined text-[14px] text-on-surface-variant shrink-0">chevron_right</span>
+            <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-container border border-outline font-label text-label-md text-on-surface-variant shrink-0">Publish</span>
+          </nav>
+        </div>
+
+        <!-- Generation & Rendering Stage Switcher -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-outline/60">
+          <span class="font-label text-label-md text-on-surface-variant">Stage preview:</span>
+          <div role="group" aria-label="Generation and rendering stages" class="flex flex-wrap items-center gap-1">
+            <button type="button" data-stage="preview-ready" class="stage-btn px-2.5 py-1 rounded-full font-label text-label-md bg-surface-container-high text-on-surface">Preview ready</button>
+            <button type="button" data-stage="gen-narration" class="stage-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface">Generating narration</button>
+            <button type="button" data-stage="sync-captions" class="stage-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface">Syncing captions</button>
+            <button type="button" data-stage="prep-preview" class="stage-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface">Preparing preview</button>
+            <button type="button" data-stage="rendering-final" class="stage-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface">Rendering final</button>
+            <button type="button" data-stage="validating" class="stage-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface">Validating output</button>
+            <button type="button" data-stage="render-failed" class="stage-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface">Render failed</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Mobile Panel Switcher -->
+    <div class="lg:hidden px-page-margin pt-gutter-md">
+      <div role="tablist" aria-label="Preview workspace panels" class="grid grid-cols-3 gap-1 p-1 rounded-full bg-surface-container border border-outline">
+        <button type="button" role="tab" aria-selected="false" data-mob-tab="scenes" class="mob-tab-btn py-2 px-2 rounded-full font-label text-label-md text-on-surface-variant">Scenes</button>
+        <button type="button" role="tab" aria-selected="true" data-mob-tab="player" class="mob-tab-btn py-2 px-2 rounded-full font-label text-label-md bg-primary text-on-primary">Player</button>
+        <button type="button" role="tab" aria-selected="false" data-mob-tab="appearance" class="mob-tab-btn py-2 px-2 rounded-full font-label text-label-md text-on-surface-variant">Appearance</button>
+      </div>
+    </div>
+
+    <!-- Main Three-Panel Workspace -->
+    <main class="flex-1 px-page-margin lg:px-gutter-xl py-gutter-lg">
+      <div class="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+        <!-- ======================================================= -->
+        <!-- LEFT PANEL: SCENE NAVIGATION                            -->
+        <!-- ======================================================= -->
+        <aside id="panel-scenes" aria-labelledby="scenes-nav-heading" class="hidden lg:flex lg:col-span-3 flex-col rounded-xl bg-surface-container border border-outline overflow-hidden">
+          <div class="p-gutter-md border-b border-outline bg-surface-container-low">
+            <h2 id="scenes-nav-heading" class="font-headline text-headline-sm text-on-surface">Scene navigation</h2>
+            <p class="font-body text-label-md text-on-surface-variant">Click a scene to seek playback</p>
+          </div>
+          <div id="scene-nav-list" class="p-3 flex flex-col gap-2" role="list">
+            <!-- Populated by JS -->
+          </div>
+        </aside>
+
+        <!-- ======================================================= -->
+        <!-- CENTER PANEL: 9:16 PORTRAIT VIDEO PREVIEW               -->
+        <!-- ======================================================= -->
+        <section id="panel-player" aria-label="Video preview player" class="lg:col-span-5 flex flex-col items-center gap-gutter-md">
+
+          <!-- Stage Progress / Error Overlay Card (when not preview-ready) -->
+          <div id="stage-status-card" hidden class="w-full max-w-[360px] aspect-[9/16] rounded-xl bg-surface-container border border-outline p-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-lg">
+            <div id="stage-icon-wrap" class="w-14 h-14 rounded-full bg-secondary/15 border border-secondary/40 flex items-center justify-center">
+              <span id="stage-icon" class="material-symbols-outlined text-[28px] text-secondary">graphic_eq</span>
+            </div>
+            <div class="flex flex-col gap-2">
+              <h2 id="stage-title" class="font-headline text-headline-sm text-on-surface">Generating narration</h2>
+              <p id="stage-desc" class="font-body text-body-sm text-on-surface-variant text-pretty">
+                Recording Meera&#39;s Indian English voiceover across your five storyboard scenes.
+              </p>
+            </div>
+            <!-- Indeterminate sweep bar (no fabricated percentages) -->
+            <div id="stage-progress-track" class="w-full max-w-[220px] h-1.5 rounded-full bg-surface-container-highest overflow-hidden">
+              <div class="h-full w-2/5 rounded-full bg-primary animate-stage-sweep"></div>
+            </div>
+            <button id="stage-retry-btn" type="button" hidden class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg hover:opacity-95">
+              <span class="material-symbols-outlined text-[18px]">refresh</span>
+              <span>Retry render</span>
+            </button>
+          </div>
+
+          <!-- Active 9:16 Video Player -->
+          <div id="active-player-card" class="w-full max-w-[360px] rounded-xl bg-surface-container border border-outline p-3.5 flex flex-col gap-3">
+            <!-- 9:16 Viewport -->
+            <div id="player-stage" class="relative w-full aspect-[9/16] rounded-lg bg-surface border border-outline-variant overflow-hidden flex flex-col justify-between p-4 transition-colors duration-state-change">
+              <!-- Top Subtle Scene Tag -->
+              <div class="relative z-10 flex items-center justify-between">
+                <span id="player-scene-tag" class="px-2.5 py-0.5 rounded-full bg-surface-container/90 border border-outline font-mono text-mono-sm text-on-surface-variant tabular-nums">01 · The Relentless Engine</span>
+                <span class="px-2 py-0.5 rounded bg-surface-container/90 border border-outline font-label text-label-md text-secondary">Preview</span>
+              </div>
+
+              <!-- Animated Educational Motion Graphics -->
+              <div id="player-graphic" class="relative z-10 flex-1 flex items-center justify-center">
+                <!-- Injected SVG -->
+              </div>
+
+              <!-- Synchronized Captions -->
+              <div id="player-caption-box" class="relative z-10 flex items-center justify-center text-center min-h-[56px] px-2">
+                <p id="player-caption-text" class="font-headline text-headline-sm text-on-surface leading-snug">
+                  Every day, your <span class="px-1.5 py-0.5 rounded bg-primary text-on-primary">heart</span> beats 100,000 times.
+                </p>
+              </div>
+            </div>
+
+            <!-- Player Controls -->
+            <div class="flex flex-col gap-2.5 px-1">
+              <!-- Seek Progress Bar -->
+              <div class="flex items-center gap-2.5">
+                <span id="player-current-time" class="font-mono text-mono-sm text-on-surface tabular-nums w-9">0:04</span>
+                <div id="seek-bar-track" role="slider" aria-label="Playback progress" aria-valuemin="0" aria-valuemax="58" aria-valuenow="4" tabindex="0" class="relative flex-1 h-2 rounded-full bg-surface-container-highest cursor-pointer group">
+                  <div id="seek-bar-fill" class="h-full rounded-full bg-primary" style="width: 7%;"></div>
+                </div>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums w-9 text-right">0:58</span>
+              </div>
+
+              <!-- Play/Pause, Volume/Mute, Fullscreen -->
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <button id="play-pause-btn" type="button" aria-label="Play or pause preview" class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center hover:opacity-95 transition-opacity duration-state-change">
+                    <span id="play-pause-icon" class="material-symbols-outlined text-[22px]">play_arrow</span>
+                  </button>
+                  <button id="mute-btn" type="button" aria-label="Mute or unmute audio" class="w-9 h-9 rounded-full bg-surface-container-low border border-outline text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors duration-state-change">
+                    <span id="mute-icon" class="material-symbols-outlined text-[18px]">volume_up</span>
+                  </button>
+                </div>
+
+                <button id="fullscreen-btn" type="button" aria-label="Toggle fullscreen preview" class="w-9 h-9 rounded-full bg-surface-container-low border border-outline text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px]">fullscreen</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- RIGHT PANEL: APPEARANCE CONTROLS & ACTIONS              -->
+        <!-- ======================================================= -->
+        <aside id="panel-appearance" aria-labelledby="appearance-heading" class="hidden lg:flex lg:col-span-4 flex-col gap-gutter-md">
+
+          <!-- Theme & Caption Appearance Card -->
+          <div class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+            <h2 id="appearance-heading" class="font-headline text-headline-sm text-on-surface">Appearance controls</h2>
+
+            <!-- Visual Themes -->
+            <div class="flex flex-col gap-2">
+              <span class="font-label text-label-md text-on-surface-variant">Visual theme</span>
+              <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Visual theme">
+                <button type="button" role="radio" aria-checked="false" data-preview-theme="Clean" class="p-theme-btn rounded-lg bg-surface-container-low border border-outline p-2 text-left flex flex-col gap-1.5 hover:border-outline-variant transition-colors duration-state-change">
+                  <div class="w-full h-8 rounded bg-light-canvas border border-outline-variant flex items-center justify-center">
+                    <span class="w-3 h-3 rounded-full bg-light-ink"></span>
+                  </div>
+                  <span class="font-label text-label-md text-on-surface">Clean</span>
+                </button>
+                <button type="button" role="radio" aria-checked="true" data-preview-theme="Dark" class="p-theme-btn rounded-lg bg-primary/10 border border-primary p-2 text-left flex flex-col gap-1.5 transition-colors duration-state-change">
+                  <div class="w-full h-8 rounded bg-surface border border-outline flex items-center justify-center">
+                    <span class="w-3 h-3 rounded-full bg-primary"></span>
+                  </div>
+                  <span class="font-label text-label-md text-primary">Dark</span>
+                </button>
+                <button type="button" role="radio" aria-checked="false" data-preview-theme="Vibrant" class="p-theme-btn rounded-lg bg-surface-container-low border border-outline p-2 text-left flex flex-col gap-1.5 hover:border-outline-variant transition-colors duration-state-change">
+                  <div class="w-full h-8 rounded bg-vibrant-teal border border-outline flex items-center justify-center">
+                    <span class="w-3 h-3 rounded-full bg-vibrant-coral"></span>
+                  </div>
+                  <span class="font-label text-label-md text-on-surface">Vibrant</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Caption Presets -->
+            <div class="flex flex-col gap-2">
+              <span class="font-label text-label-md text-on-surface-variant">Caption preset</span>
+              <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Caption preset">
+                <button type="button" role="radio" aria-checked="false" data-preview-caption="Minimal" class="p-cap-btn rounded-lg bg-surface-container-low border border-outline p-2 text-left flex flex-col gap-1 hover:border-outline-variant">
+                  <span class="font-body text-label-md text-on-surface">Abc</span>
+                  <span class="font-label text-label-md text-on-surface-variant">Minimal</span>
+                </button>
+                <button type="button" role="radio" aria-checked="false" data-preview-caption="Bold" class="p-cap-btn rounded-lg bg-surface-container-low border border-outline p-2 text-left flex flex-col gap-1 hover:border-outline-variant">
+                  <span class="font-headline text-label-md text-on-surface uppercase">ABC</span>
+                  <span class="font-label text-label-md text-on-surface-variant">Bold</span>
+                </button>
+                <button type="button" role="radio" aria-checked="true" data-preview-caption="Highlighted" class="p-cap-btn rounded-lg bg-primary/10 border border-primary p-2 text-left flex flex-col gap-1">
+                  <span class="px-1.5 py-0.5 rounded bg-primary text-on-primary font-headline text-label-md self-start">Abc</span>
+                  <span class="font-label text-label-md text-primary">Highlighted</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Limited Caption-Display Correction -->
+            <div class="flex flex-col gap-1.5 pt-1">
+              <label for="caption-fix-input" class="font-label text-label-md text-on-surface-variant">
+                Caption display fix (does not alter voiceover)
+              </label>
+              <input id="caption-fix-input" type="text" value="Every day, your heart beats 100,000 times." class="w-full rounded-lg bg-surface-container-low border border-outline focus:border-primary focus:ring-0 focus:outline-none px-3 py-2 font-body text-body-sm text-on-surface">
+            </div>
+
+            <button id="update-preview-btn" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-surface-container-high border border-outline-variant text-on-surface font-label text-label-lg hover:border-secondary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px] text-secondary">sync</span>
+              <span>Update preview</span>
+            </button>
+            <p id="update-preview-note" class="font-body text-label-md text-on-surface-variant text-center">
+              Reuses existing narration audio and timing where compatible.
+            </p>
+          </div>
+
+          <!-- Resolved Video Specifications -->
+          <div class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-3">
+            <h3 class="font-headline text-headline-sm text-on-surface">Resolved specifications</h3>
+            <dl class="grid grid-cols-2 gap-y-2.5 gap-x-4 text-body-sm">
+              <div>
+                <dt class="font-label text-label-md text-on-surface-variant">Voice</dt>
+                <dd class="font-body text-body-sm text-on-surface">Indian English female (Meera)</dd>
+              </div>
+              <div>
+                <dt class="font-label text-label-md text-on-surface-variant">Actual duration</dt>
+                <dd class="font-mono text-mono-sm text-on-surface tabular-nums">0:58</dd>
+              </div>
+              <div>
+                <dt class="font-label text-label-md text-on-surface-variant">Resolution</dt>
+                <dd class="font-mono text-mono-sm text-on-surface tabular-nums">1080 × 1920 (9:16)</dd>
+              </div>
+              <div>
+                <dt class="font-label text-label-md text-on-surface-variant">Frame rate</dt>
+                <dd class="font-mono text-mono-sm text-on-surface tabular-nums">30 FPS</dd>
+              </div>
+            </dl>
+            <div class="pt-2 border-t border-outline flex items-center gap-2 text-label-md text-on-surface-variant">
+              <span class="material-symbols-outlined text-[16px] text-secondary">info</span>
+              <span>To change narration or scene order, return to the storyboard editor.</span>
+            </div>
+          </div>
+
+          <!-- Preview-Ready Actions -->
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <a href="../workspace-storyboard/VideoCraftAIStoryboardEditor.html" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-full bg-surface-container border border-outline font-label text-label-lg text-on-surface hover:border-outline-variant transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[18px]">edit</span>
+              <span>Edit storyboard</span>
+            </a>
+            <a href="../workspace-preview-final/VideoCraftAIFinalRender.html" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-full bg-primary text-on-primary font-label text-label-lg hover:opacity-95 transition-opacity duration-state-change">
+              <span class="material-symbols-outlined text-[18px]">movie</span>
+              <span>Render final video</span>
+            </a>
+          </div>
+
+        </aside>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const scenes = [
+        { id: 's1', num: '01', title: 'The Relentless Engine', time: '0:00', sec: 0, caption: 'Every day, your heart beats 100,000 times.', svg: '<svg viewBox="0 0 220 220" class="w-44 h-44" fill="none" aria-hidden="true"><circle cx="110" cy="110" r="82" stroke="#B7A5F3" stroke-opacity="0.35" stroke-width="1.5"/><path class="animate-beat" d="M110 162C110 162 56 128 56 86C56 66 72 52 90 52C101 52 108 58 110 64C112 58 119 52 130 52C148 52 164 66 164 86C164 128 110 162 110 162Z" fill="#211D2D" stroke="#D8F478" stroke-width="2.5"/><path d="M74 110H94L102 92L114 128L124 104L132 110H148" stroke="#D8F478" stroke-width="2.5" stroke-linecap="round"/></svg>' },
+        { id: 's2', num: '02', title: 'Four Chambers, Two Loops', time: '0:11', sec: 11, caption: 'Four chambers working as a double pump.', svg: '<svg viewBox="0 0 220 220" class="w-44 h-44" fill="none" aria-hidden="true"><rect x="44" y="40" width="60" height="58" rx="14" fill="#2A2538" stroke="#B7A5F3" stroke-width="2"/><rect x="116" y="40" width="60" height="58" rx="14" fill="#2A2538" stroke="#FF7E67" stroke-width="2"/><rect x="44" y="110" width="60" height="68" rx="16" fill="#211D2D" stroke="#B7A5F3" stroke-width="2"/><rect x="116" y="110" width="60" height="68" rx="16" fill="#211D2D" stroke="#D8F478" stroke-width="2"/></svg>' },
+        { id: 's3', num: '03', title: 'The Oxygen Pickup', time: '0:24', sec: 24, caption: 'Inside the lungs, blood picks up fresh oxygen.', svg: '<svg viewBox="0 0 220 220" class="w-44 h-44" fill="none" aria-hidden="true"><path d="M94 86C62 86 44 114 48 150C51 170 74 176 92 164C98 159 98 142 98 118V86H94Z" fill="#211D2D" stroke="#B7A5F3" stroke-width="2"/><path d="M126 86C158 86 176 114 172 150C169 170 146 176 128 164C122 159 122 142 122 118V86H126Z" fill="#211D2D" stroke="#D8F478" stroke-width="2"/></svg>' },
+        { id: 's4', num: '04', title: 'One-Way Valves', time: '0:36', sec: 36, caption: 'Four precision valves keep blood moving forward.', svg: '<svg viewBox="0 0 220 220" class="w-44 h-44" fill="none" aria-hidden="true"><rect x="52" y="44" width="116" height="132" rx="22" fill="#211D2D" stroke="#383244" stroke-width="2"/><path d="M68 106L110 86L152 106" stroke="#D8F478" stroke-width="3" stroke-linecap="round"/><path d="M68 134L110 154L152 134" stroke="#B7A5F3" stroke-width="2.5" stroke-linecap="round"/></svg>' },
+        { id: 's5', num: '05', title: 'A Lifetime of Rhythm', time: '0:47', sec: 47, caption: 'Nearly 3 billion beats in a lifetime.', svg: '<svg viewBox="0 0 220 220" class="w-44 h-44" fill="none" aria-hidden="true"><circle cx="110" cy="110" r="78" stroke="#B7A5F3" stroke-opacity="0.35" stroke-width="1.5"/><circle cx="110" cy="110" r="46" stroke="#D8F478" stroke-opacity="0.6" stroke-width="2"/><path d="M40 110H78L92 84L110 138L128 96L140 110H180" stroke="#F6F3FC" stroke-width="2.2" stroke-linecap="round"/></svg>' }
+      ];
+
+      let activeSceneIdx = 0;
+      let currentSec = 4;
+      let isPlaying = false;
+      let playTimer = null;
+      let activeTheme = 'Dark';
+      let activeCaption = 'Highlighted';
+
+      const sceneNavList = document.getElementById('scene-nav-list');
+      const playerSceneTag = document.getElementById('player-scene-tag');
+      const playerGraphic = document.getElementById('player-graphic');
+      const playerCaptionText = document.getElementById('player-caption-text');
+      const playerStage = document.getElementById('player-stage');
+      const currentTimeEl = document.getElementById('player-current-time');
+      const seekFill = document.getElementById('seek-bar-fill');
+      const seekTrack = document.getElementById('seek-bar-track');
+      const captionFixInput = document.getElementById('caption-fix-input');
+
+      function formatSec(s) {
+        const sec = Math.max(0, Math.min(58, Math.floor(s)));
+        return '0:' + (sec < 10 ? '0' + sec : sec);
+      }
+
+      function renderSceneList() {
+        sceneNavList.innerHTML = '';
+        scenes.forEach(function (sc, idx) {
+          const active = idx === activeSceneIdx;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = active
+            ? 'w-full text-left flex items-center gap-2.5 p-2.5 rounded-lg bg-primary/10 border border-primary transition-colors duration-state-change'
+            : 'w-full text-left flex items-center gap-2.5 p-2.5 rounded-lg bg-surface-container-low border border-outline hover:border-outline-variant transition-colors duration-state-change';
+
+          btn.innerHTML =
+            '<div class="w-9 h-12 rounded bg-surface border border-outline flex items-center justify-center shrink-0 p-1">' +
+              sc.svg.replace('w-44 h-44', 'w-7 h-7') +
+            '</div>' +
+            '<div class="min-w-0 flex-1">' +
+              '<div class="flex items-center justify-between gap-1">' +
+                '<span class="font-mono text-mono-sm ' + (active ? 'text-primary' : 'text-on-surface-variant') + ' tabular-nums">' + sc.time + '</span>' +
+                (active ? '<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>' : '') +
+              '</div>' +
+              '<p class="font-label text-label-md text-on-surface truncate">' + sc.title + '</p>' +
+            '</div>';
+
+          btn.addEventListener('click', function () {
+            activeSceneIdx = idx;
+            currentSec = sc.sec;
+            if (captionFixInput) captionFixInput.value = sc.caption;
+            updatePlayerDisplay();
+          });
+
+          sceneNavList.appendChild(btn);
+        });
+      }
+
+      function updatePlayerDisplay() {
+        const sc = scenes[activeSceneIdx];
+        playerSceneTag.textContent = sc.num + ' · ' + sc.title;
+        playerGraphic.innerHTML = sc.svg;
+        currentTimeEl.textContent = formatSec(currentSec);
+        seekFill.style.width = ((currentSec / 58) * 100).toFixed(1) + '%';
+
+        // Theme styling
+        playerStage.classList.remove('bg-surface', 'bg-light-canvas', 'bg-vibrant-teal', 'text-on-surface', 'text-light-ink');
+        if (activeTheme === 'Clean') {
+          playerStage.classList.add('bg-light-canvas', 'text-light-ink');
+        } else if (activeTheme === 'Vibrant') {
+          playerStage.classList.add('bg-vibrant-teal', 'text-on-surface');
+        } else {
+          playerStage.classList.add('bg-surface', 'text-on-surface');
+        }
+
+        // Caption styling
+        const txt = sc.caption;
+        if (activeCaption === 'Minimal') {
+          playerCaptionText.className = 'font-body text-body-md ' + (activeTheme === 'Clean' ? 'text-light-ink' : 'text-on-surface');
+          playerCaptionText.textContent = txt;
+        } else if (activeCaption === 'Bold') {
+          playerCaptionText.className = 'font-headline text-headline-sm uppercase tracking-tight ' + (activeTheme === 'Clean' ? 'text-light-ink' : 'text-on-surface');
+          playerCaptionText.textContent = txt;
+        } else {
+          playerCaptionText.className = 'font-headline text-headline-sm leading-snug ' + (activeTheme === 'Clean' ? 'text-light-ink' : 'text-on-surface');
+          const words = txt.split(' ');
+          const hiIdx = Math.min(3, words.length - 1);
+          playerCaptionText.innerHTML = words.map(function (w, i) {
+            return i === hiIdx ? '<span class="px-1.5 py-0.5 rounded bg-primary text-on-primary">' + w + '</span>' : w;
+          }).join(' ');
+        }
+
+        renderSceneList();
+      }
+
+      // Play / Pause simulation
+      const playPauseBtn = document.getElementById('play-pause-btn');
+      const playPauseIcon = document.getElementById('play-pause-icon');
+      playPauseBtn.addEventListener('click', function () {
+        isPlaying = !isPlaying;
+        playPauseIcon.textContent = isPlaying ? 'pause' : 'play_arrow';
+        if (isPlaying) {
+          playTimer = setInterval(function () {
+            currentSec = currentSec >= 58 ? 0 : currentSec + 1;
+            for (let i = scenes.length - 1; i >= 0; i--) {
+              if (currentSec >= scenes[i].sec) {
+                activeSceneIdx = i;
+                break;
+              }
+            }
+            updatePlayerDisplay();
+          }, 1000);
+        } else {
+          clearInterval(playTimer);
+        }
+      });
+
+      // Seek bar click
+      seekTrack.addEventListener('click', function (e) {
+        const rect = seekTrack.getBoundingClientRect();
+        const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        currentSec = Math.round(pct * 58);
+        for (let i = scenes.length - 1; i >= 0; i--) {
+          if (currentSec >= scenes[i].sec) {
+            activeSceneIdx = i;
+            break;
+          }
+        }
+        updatePlayerDisplay();
+      });
+
+      // Mute toggle
+      const muteBtn = document.getElementById('mute-btn');
+      const muteIcon = document.getElementById('mute-icon');
+      muteBtn.addEventListener('click', function () {
+        muteIcon.textContent = muteIcon.textContent === 'volume_up' ? 'volume_off' : 'volume_up';
+      });
+
+      // Theme & Caption buttons
+      document.querySelectorAll('.p-theme-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeTheme = btn.getAttribute('data-preview-theme');
+          document.querySelectorAll('.p-theme-btn').forEach(function (b) {
+            const act = b === btn;
+            b.setAttribute('aria-checked', act ? 'true' : 'false');
+            b.className = act
+              ? 'p-theme-btn rounded-lg bg-primary/10 border border-primary p-2 text-left flex flex-col gap-1.5'
+              : 'p-theme-btn rounded-lg bg-surface-container-low border border-outline p-2 text-left flex flex-col gap-1.5 hover:border-outline-variant';
+          });
+          updatePlayerDisplay();
+        });
+      });
+
+      document.querySelectorAll('.p-cap-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeCaption = btn.getAttribute('data-preview-caption');
+          document.querySelectorAll('.p-cap-btn').forEach(function (b) {
+            const act = b === btn;
+            b.setAttribute('aria-checked', act ? 'true' : 'false');
+            b.className = act
+              ? 'p-cap-btn rounded-lg bg-primary/10 border border-primary p-2 text-left flex flex-col gap-1'
+              : 'p-cap-btn rounded-lg bg-surface-container-low border border-outline p-2 text-left flex flex-col gap-1 hover:border-outline-variant';
+          });
+          updatePlayerDisplay();
+        });
+      });
+
+      // Update preview with caption display fix
+      document.getElementById('update-preview-btn').addEventListener('click', function () {
+        if (captionFixInput && captionFixInput.value.trim()) {
+          scenes[activeSceneIdx].caption = captionFixInput.value.trim();
+          updatePlayerDisplay();
+        }
+      });
+
+      // Generation & Rendering Stage Switcher
+      const stageMeta = {
+        'gen-narration': { label: 'Generating narration', icon: 'graphic_eq', title: 'Generating narration', desc: 'Recording Meera\'s Indian English voiceover across your five storyboard scenes.', err: false },
+        'sync-captions': { label: 'Synchronizing captions', icon: 'subtitles', title: 'Synchronizing captions and motion', desc: 'Aligning word-level caption timing with your scene transitions.', err: false },
+        'prep-preview': { label: 'Preparing preview', icon: 'slideshow', title: 'Preparing preview', desc: 'Assembling your interactive 9:16 preview player.', err: false },
+        'rendering-final': { label: 'Rendering final video', icon: 'movie', title: 'Rendering final video', desc: 'Encoding your 1080 × 1920 MP4 at 30 FPS with synchronized audio.', err: false },
+        'validating': { label: 'Validating output', icon: 'verified', title: 'Validating output', desc: 'Checking MP4 playback integrity, audio levels, and caption alignment.', err: false },
+        'render-failed': { label: 'Render failed', icon: 'error_outline', title: 'Render failed', desc: 'Something interrupted the video export. Your storyboard and audio are saved—retry when ready.', err: true }
+      };
+
+      const stageStatusCard = document.getElementById('stage-status-card');
+      const activePlayerCard = document.getElementById('active-player-card');
+      const headerStatusText = document.getElementById('header-status-text');
+      const stageIcon = document.getElementById('stage-icon');
+      const stageTitle = document.getElementById('stage-title');
+      const stageDesc = document.getElementById('stage-desc');
+      const stageTrack = document.getElementById('stage-progress-track');
+      const stageRetry = document.getElementById('stage-retry-btn');
+
+      document.querySelectorAll('.stage-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const key = btn.getAttribute('data-stage');
+          document.querySelectorAll('.stage-btn').forEach(function (b) {
+            const act = b === btn;
+            b.className = act
+              ? 'stage-btn px-2.5 py-1 rounded-full font-label text-label-md bg-surface-container-high text-on-surface'
+              : 'stage-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface';
+          });
+          if (key === 'preview-ready') {
+            stageStatusCard.hidden = true;
+            activePlayerCard.hidden = false;
+            headerStatusText.textContent = 'Preview ready';
+          } else {
+            const info = stageMeta[key];
+            stageStatusCard.hidden = false;
+            activePlayerCard.hidden = true;
+            headerStatusText.textContent = info.label;
+            stageIcon.textContent = info.icon;
+            stageIcon.className = 'material-symbols-outlined text-[28px] ' + (info.err ? 'text-error' : 'text-secondary');
+            stageTitle.textContent = info.title;
+            stageDesc.textContent = info.desc;
+            stageTrack.hidden = info.err;
+            stageRetry.hidden = !info.err;
+          }
+        });
+      });
+
+      stageRetry.addEventListener('click', function () {
+        document.querySelector('[data-stage="preview-ready"]').click();
+      });
+
+      // Mobile tab switcher
+      const mobPanels = {
+        scenes: document.getElementById('panel-scenes'),
+        player: document.getElementById('panel-player'),
+        appearance: document.getElementById('panel-appearance')
+      };
+      document.querySelectorAll('.mob-tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const target = btn.getAttribute('data-mob-tab');
+          document.querySelectorAll('.mob-tab-btn').forEach(function (b) {
+            const act = b === btn;
+            b.setAttribute('aria-selected', act ? 'true' : 'false');
+            b.className = act
+              ? 'mob-tab-btn py-2 px-2 rounded-full font-label text-label-md bg-primary text-on-primary'
+              : 'mob-tab-btn py-2 px-2 rounded-full font-label text-label-md text-on-surface-variant';
+          });
+          Object.keys(mobPanels).forEach(function (k) {
+            if (k === target) {
+              mobPanels[k].classList.remove('hidden');
+              mobPanels[k].classList.add('flex');
+            } else {
+              mobPanels[k].classList.add('hidden');
+              mobPanels[k].classList.remove('flex');
+            }
+          });
+        });
+      });
+
+      updatePlayerDisplay();
+    })();
+  </script>
+
+
+</body></html>

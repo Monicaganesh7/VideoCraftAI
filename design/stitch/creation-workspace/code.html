@@ -1,0 +1,887 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Video — VideoCraft AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'surface': '#14121D',
+            'surface-container-low': '#1A1726',
+            'surface-container': '#211D2D',
+            'surface-container-high': '#2A2538',
+            'surface-container-highest': '#383244',
+            'on-surface': '#F6F3FC',
+            'on-surface-variant': '#AAA5B8',
+            'primary': '#D8F478',
+            'on-primary': '#14121D',
+            'secondary': '#B7A5F3',
+            'on-secondary': '#14121D',
+            'outline': '#383244',
+            'outline-variant': '#4E465E',
+            'error': '#FF897D',
+            'light-canvas': '#F6F3FC',
+            'light-ink': '#1A1726',
+            'vibrant-teal': '#133C40',
+            'vibrant-coral': '#FF7E67'
+          },
+          borderRadius: {
+            'sm': '6px',
+            'DEFAULT': '10px',
+            'md': '12px',
+            'lg': '16px',
+            'xl': '24px',
+            'full': '9999px'
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'gutter-2xl': '48px',
+            'page-margin': '24px'
+          },
+          fontFamily: {
+            'display': ['"Space Grotesk"', 'sans-serif'],
+            'headline': ['"Space Grotesk"', 'sans-serif'],
+            'title': ['"Inter"', 'sans-serif'],
+            'body': ['"Inter"', 'sans-serif'],
+            'label': ['"Inter"', 'sans-serif'],
+            'mono': ['"Space Mono"', 'monospace']
+          },
+          fontSize: {
+            'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.6px', fontWeight: '600' }],
+            'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '600' }],
+            'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+            'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '400' }]
+          },
+          transitionDuration: {
+            'state-change': '150ms'
+          },
+          transitionTimingFunction: {
+            'state-change': 'cubic-bezier(0.22, 1, 0.36, 1)'
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.45); }
+      50% { transform: scaleY(1); }
+    }
+    @keyframes skeletonPulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.85; }
+    }
+    @keyframes dotBounce {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+
+    .wave-bar {
+      transform-origin: center;
+    }
+    .is-playing .wave-bar {
+      animation: wavePulse 0.85s ease-in-out infinite;
+    }
+    .is-playing .wave-bar:nth-child(2) { animation-delay: 0.12s; }
+    .is-playing .wave-bar:nth-child(3) { animation-delay: 0.24s; }
+    .is-playing .wave-bar:nth-child(4) { animation-delay: 0.36s; }
+    .is-playing .wave-bar:nth-child(5) { animation-delay: 0.18s; }
+    .is-playing .wave-bar:nth-child(6) { animation-delay: 0.30s; }
+    .is-playing .wave-bar:nth-child(7) { animation-delay: 0.08s; }
+
+    .animate-skeleton {
+      animation: skeletonPulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    .thinking-dot {
+      animation: dotBounce 1.2s ease-in-out infinite;
+    }
+    .thinking-dot:nth-child(2) { animation-delay: 0.15s; }
+    .thinking-dot:nth-child(3) { animation-delay: 0.3s; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .is-playing .wave-bar,
+      .animate-skeleton,
+      .thinking-dot {
+        animation: none !important;
+      }
+      * {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Workspace Header -->
+    <header class="sticky top-0 z-30 bg-surface border-b border-outline px-page-margin lg:px-gutter-xl py-3">
+      <div class="max-w-7xl mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+
+        <!-- Left: Back to Dashboard, Editable Title & Autosave -->
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <a href="../dashboard/VideoCraftAIDashboard.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container border border-outline text-label-md font-label text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-colors duration-state-change shrink-0">
+            <span class="material-symbols-outlined text-[16px]">arrow_back</span>
+            <span class="hidden sm:inline">Back to dashboard</span>
+            <span class="sm:hidden">Dashboard</span>
+          </a>
+
+          <div class="h-5 w-px bg-outline shrink-0 hidden sm:block"></div>
+
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <label for="project-title-input" class="sr-only">Project title</label>
+            <input id="project-title-input" type="text" value="How Bioluminescence Works in Deep Oceans" class="w-full max-w-md bg-transparent border border-transparent hover:border-outline focus:border-primary focus:bg-surface-container rounded-md px-2.5 py-1 font-headline text-headline-sm text-on-surface focus:ring-0 focus:outline-none truncate transition-colors duration-state-change">
+            <span id="autosave-status" class="hidden sm:inline-flex items-center gap-1.5 font-label text-label-md text-on-surface-variant shrink-0">
+              <span class="material-symbols-outlined text-[15px] text-primary">cloud_done</span>
+              <span id="autosave-text">Saved just now</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Right: 4-Stage Progress Navigation -->
+        <nav aria-label="Creation steps" class="flex items-center gap-1.5 overflow-x-auto pb-0.5 lg:pb-0 shrink-0">
+          <span aria-current="step" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/15 border border-primary/40 font-label text-label-md text-primary shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+            Idea
+          </span>
+          <span class="material-symbols-outlined text-[14px] text-on-surface-variant shrink-0">chevron_right</span>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container border border-outline font-label text-label-md text-on-surface-variant shrink-0">
+            Storyboard
+          </span>
+          <span class="material-symbols-outlined text-[14px] text-on-surface-variant shrink-0">chevron_right</span>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container border border-outline font-label text-label-md text-on-surface-variant shrink-0">
+            Preview
+          </span>
+          <span class="material-symbols-outlined text-[14px] text-on-surface-variant shrink-0">chevron_right</span>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container border border-outline font-label text-label-md text-on-surface-variant shrink-0">
+            Publish
+          </span>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Mobile Tab Switcher (Configure vs AI Assistant) -->
+    <div class="lg:hidden px-page-margin pt-gutter-md">
+      <div role="tablist" aria-label="Workspace panels" class="grid grid-cols-2 gap-1 p-1 rounded-full bg-surface-container border border-outline">
+        <button type="button" role="tab" aria-selected="true" data-mobile-tab="config" class="mobile-tab-btn py-2 px-4 rounded-full font-label text-label-lg bg-primary text-on-primary transition-colors duration-state-change">
+          Video setup
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-mobile-tab="assistant" class="mobile-tab-btn py-2 px-4 rounded-full font-label text-label-lg text-on-surface-variant transition-colors duration-state-change">
+          AI assistant
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Two-Panel Studio Layout -->
+    <main class="flex-1 px-page-margin lg:px-gutter-xl py-gutter-lg">
+      <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+        <!-- ========================================================= -->
+        <!-- LEFT PANEL: VIDEO CONFIGURATION                           -->
+        <!-- ========================================================= -->
+        <section id="panel-config" aria-labelledby="config-heading" class="lg:col-span-7 flex flex-col gap-gutter-xl">
+          <div class="flex flex-col gap-1">
+            <h1 id="config-heading" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
+              Shape your video concept
+            </h1>
+            <p class="font-body text-body-md text-on-surface-variant text-pretty">
+              Set your topic, narration voice, visual theme, and caption style — or brainstorm angles with the assistant first.
+            </p>
+          </div>
+
+          <!-- 1. Source Input -->
+          <div class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-headline text-headline-sm text-on-surface">Source input</h2>
+              <span class="font-label text-label-md text-on-surface-variant">Topic required</span>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="topic-idea" class="font-label text-label-lg text-on-surface">Video topic or idea</label>
+              <textarea id="topic-idea" rows="3" placeholder="Describe what your video is about, or paste a question you want to answer..." class="w-full rounded-lg bg-surface-container-low border border-outline-variant focus:border-primary focus:ring-0 focus:outline-none p-3.5 font-body text-body-md text-on-surface placeholder:text-on-surface-variant resize-none transition-colors duration-state-change">How deep-sea creatures create their own light through bioluminescence, and why 76% of ocean animals use it to survive.</textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="flex flex-col gap-1.5">
+                <label for="supporting-notes" class="font-label text-label-md text-on-surface-variant">Supporting notes (optional)</label>
+                <input id="supporting-notes" type="text" value="Mention luciferin + luciferase reaction simply" placeholder="Key facts or points to include..." class="w-full rounded-lg bg-surface-container-low border border-outline focus:border-primary focus:ring-0 focus:outline-none px-3.5 py-2.5 font-body text-body-sm text-on-surface placeholder:text-on-surface-variant transition-colors duration-state-change">
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="target-audience" class="font-label text-label-md text-on-surface-variant">Target audience (optional)</label>
+                <input id="target-audience" type="text" value="Curious young adults &amp; science learners" placeholder="e.g. Students, founders, beginners..." class="w-full rounded-lg bg-surface-container-low border border-outline focus:border-primary focus:ring-0 focus:outline-none px-3.5 py-2.5 font-body text-body-sm text-on-surface placeholder:text-on-surface-variant transition-colors duration-state-change">
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <label for="existing-script" class="font-label text-label-md text-on-surface-variant">Existing script (optional)</label>
+              <textarea id="existing-script" rows="2" placeholder="Paste a draft script if you already have one — otherwise AI will write it for you." class="w-full rounded-lg bg-surface-container-low border border-outline focus:border-primary focus:ring-0 focus:outline-none px-3.5 py-2.5 font-body text-body-sm text-on-surface placeholder:text-on-surface-variant resize-none transition-colors duration-state-change"></textarea>
+            </div>
+          </div>
+
+          <!-- 2. Content Category & Video Duration -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-lg">
+            <!-- Content Categories -->
+            <div class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+              <h2 class="font-headline text-headline-sm text-on-surface">Content category</h2>
+              <div class="grid grid-cols-2 gap-2.5" role="radiogroup" aria-label="Content category">
+                <button type="button" role="radio" aria-checked="true" data-category="Educational" class="cat-btn flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-primary/15 border border-primary text-on-surface font-label text-label-md text-left transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px] text-primary">school</span>
+                  <span>Educational</span>
+                </button>
+                <button type="button" role="radio" aria-checked="false" data-category="Interesting facts" class="cat-btn flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline text-on-surface-variant hover:text-on-surface font-label text-label-md text-left transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px]">lightbulb</span>
+                  <span>Interesting facts</span>
+                </button>
+                <button type="button" role="radio" aria-checked="false" data-category="Motivational" class="cat-btn flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline text-on-surface-variant hover:text-on-surface font-label text-label-md text-left transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px]">bolt</span>
+                  <span>Motivational</span>
+                </button>
+                <button type="button" role="radio" aria-checked="false" data-category="Storytelling" class="cat-btn flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline text-on-surface-variant hover:text-on-surface font-label text-label-md text-left transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-[18px]">auto_stories</span>
+                  <span>Storytelling</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Video Duration -->
+            <div class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+              <h2 class="font-headline text-headline-sm text-on-surface">Video duration</h2>
+              <div class="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="Video duration">
+                <button type="button" role="radio" aria-checked="false" data-duration="30" class="dur-btn flex flex-col items-start gap-1 p-3 rounded-lg bg-surface-container-low border border-outline text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                  <span class="font-headline text-headline-sm tabular-nums">30s</span>
+                  <span class="font-label text-label-md">Quick hook</span>
+                </button>
+                <button type="button" role="radio" aria-checked="true" data-duration="60" class="dur-btn flex flex-col items-start gap-1 p-3 rounded-lg bg-primary/15 border border-primary text-on-surface transition-colors duration-state-change">
+                  <span class="font-headline text-headline-sm text-primary tabular-nums">60s</span>
+                  <span class="font-label text-label-md text-on-surface">Balanced</span>
+                </button>
+                <button type="button" role="radio" aria-checked="false" data-duration="90" class="dur-btn flex flex-col items-start gap-1 p-3 rounded-lg bg-surface-container-low border border-outline text-on-surface-variant hover:text-on-surface transition-colors duration-state-change">
+                  <span class="font-headline text-headline-sm tabular-nums">90s</span>
+                  <span class="font-label text-label-md">Deep dive</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. Voice Narration -->
+          <div class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="font-headline text-headline-sm text-on-surface">Voice narration</h2>
+              <span class="font-label text-label-md text-secondary">Indian English</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md" role="radiogroup" aria-label="Voice narration">
+              <!-- Indian English Female -->
+              <div data-voice="female" class="voice-card rounded-lg bg-primary/10 border border-primary p-4 flex flex-col gap-3 cursor-pointer transition-colors duration-state-change">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <p class="font-label text-label-lg text-on-surface">Indian English female</p>
+                    <p class="font-body text-body-sm text-on-surface-variant">Meera · Clear &amp; expressive</p>
+                  </div>
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container border border-primary/40 font-label text-label-md text-primary shrink-0">
+                    Available
+                  </span>
+                </div>
+                <div class="flex items-center gap-3 pt-1">
+                  <button type="button" data-sample="female" aria-label="Play Indian English female voice sample" class="sample-play-btn w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 hover:opacity-90 transition-opacity duration-state-change">
+                    <span class="material-symbols-outlined text-[18px]">play_arrow</span>
+                  </button>
+                  <div class="voice-wave flex items-center gap-1 h-6 flex-1" aria-hidden="true">
+                    <span class="wave-bar w-1 h-3 rounded-full bg-primary/70"></span>
+                    <span class="wave-bar w-1 h-5 rounded-full bg-primary"></span>
+                    <span class="wave-bar w-1 h-4 rounded-full bg-primary/80"></span>
+                    <span class="wave-bar w-1 h-6 rounded-full bg-primary"></span>
+                    <span class="wave-bar w-1 h-3.5 rounded-full bg-primary/75"></span>
+                    <span class="wave-bar w-1 h-5 rounded-full bg-primary/90"></span>
+                    <span class="wave-bar w-1 h-2.5 rounded-full bg-primary/60"></span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">0:08</span>
+                </div>
+              </div>
+
+              <!-- Indian English Male -->
+              <div data-voice="male" class="voice-card rounded-lg bg-surface-container-low border border-outline hover:border-outline-variant p-4 flex flex-col gap-3 cursor-pointer transition-colors duration-state-change">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <p class="font-label text-label-lg text-on-surface">Indian English male</p>
+                    <p class="font-body text-body-sm text-on-surface-variant">Rohan · Warm &amp; steady</p>
+                  </div>
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container border border-outline-variant font-label text-label-md text-on-surface-variant shrink-0">
+                    Available
+                  </span>
+                </div>
+                <div class="flex items-center gap-3 pt-1">
+                  <button type="button" data-sample="male" aria-label="Play Indian English male voice sample" class="sample-play-btn w-9 h-9 rounded-full bg-surface-container-high border border-outline-variant text-on-surface flex items-center justify-center shrink-0 hover:border-secondary transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[18px]">play_arrow</span>
+                  </button>
+                  <div class="voice-wave flex items-center gap-1 h-6 flex-1" aria-hidden="true">
+                    <span class="wave-bar w-1 h-2.5 rounded-full bg-secondary/60"></span>
+                    <span class="wave-bar w-1 h-4 rounded-full bg-secondary/80"></span>
+                    <span class="wave-bar w-1 h-5 rounded-full bg-secondary"></span>
+                    <span class="wave-bar w-1 h-3 rounded-full bg-secondary/70"></span>
+                    <span class="wave-bar w-1 h-5.5 rounded-full bg-secondary/90"></span>
+                    <span class="wave-bar w-1 h-4 rounded-full bg-secondary/75"></span>
+                    <span class="wave-bar w-1 h-3 rounded-full bg-secondary/60"></span>
+                  </div>
+                  <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">0:08</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Visual Themes (with miniature illustrations) -->
+          <div class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+            <h2 class="font-headline text-headline-sm text-on-surface">Visual theme</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md" role="radiogroup" aria-label="Visual theme">
+
+              <!-- Clean Theme -->
+              <button type="button" role="radio" aria-checked="false" data-theme="Clean" class="theme-card text-left rounded-lg bg-surface-container-low border border-outline hover:border-outline-variant p-3 flex flex-col gap-2.5 transition-colors duration-state-change">
+                <div class="w-full aspect-[16/10] rounded-md bg-light-canvas p-2.5 flex flex-col justify-between border border-outline-variant overflow-hidden">
+                  <div class="flex items-center justify-between">
+                    <span class="w-8 h-1.5 rounded-full bg-light-ink/25"></span>
+                    <span class="w-3 h-3 rounded-full bg-secondary"></span>
+                  </div>
+                  <div class="flex items-end justify-between gap-2">
+                    <div class="flex flex-col gap-1">
+                      <span class="w-16 h-2 rounded-full bg-light-ink"></span>
+                      <span class="w-11 h-1.5 rounded-full bg-light-ink/40"></span>
+                    </div>
+                    <svg width="36" height="28" viewBox="0 0 36 28" fill="none" aria-hidden="true">
+                      <circle cx="18" cy="14" r="10" fill="#B7A5F3" fill-opacity="0.35"></circle>
+                      <path d="M12 18L18 9L24 18H12Z" fill="#1A1726"></path>
+                    </svg>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between">
+                  <div>
+                    <p class="font-label text-label-lg text-on-surface">Clean</p>
+                    <p class="font-body text-label-md text-on-surface-variant">Crisp editorial light</p>
+                  </div>
+                </div>
+              </button>
+
+              <!-- Dark Theme -->
+              <button type="button" role="radio" aria-checked="true" data-theme="Dark" class="theme-card text-left rounded-lg bg-primary/10 border border-primary p-3 flex flex-col gap-2.5 transition-colors duration-state-change">
+                <div class="w-full aspect-[16/10] rounded-md bg-surface p-2.5 flex flex-col justify-between border border-outline overflow-hidden">
+                  <div class="flex items-center justify-between">
+                    <span class="w-8 h-1.5 rounded-full bg-on-surface/30"></span>
+                    <span class="w-3 h-3 rounded-full bg-primary"></span>
+                  </div>
+                  <div class="flex items-end justify-between gap-2">
+                    <div class="flex flex-col gap-1">
+                      <span class="w-16 h-2 rounded-full bg-on-surface"></span>
+                      <span class="w-11 h-1.5 rounded-full bg-secondary/70"></span>
+                    </div>
+                    <svg width="36" height="28" viewBox="0 0 36 28" fill="none" aria-hidden="true">
+                      <circle cx="18" cy="14" r="10" fill="#B7A5F3" fill-opacity="0.25" stroke="#B7A5F3" stroke-width="1"></circle>
+                      <circle cx="22" cy="11" r="3" fill="#D8F478"></circle>
+                    </svg>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between">
+                  <div>
+                    <p class="font-label text-label-lg text-on-surface">Dark</p>
+                    <p class="font-body text-label-md text-on-surface-variant">Cinematic midnight</p>
+                  </div>
+                  <span class="material-symbols-outlined text-[18px] text-primary">check_circle</span>
+                </div>
+              </button>
+
+              <!-- Vibrant Theme -->
+              <button type="button" role="radio" aria-checked="false" data-theme="Vibrant" class="theme-card text-left rounded-lg bg-surface-container-low border border-outline hover:border-outline-variant p-3 flex flex-col gap-2.5 transition-colors duration-state-change">
+                <div class="w-full aspect-[16/10] rounded-md bg-vibrant-teal p-2.5 flex flex-col justify-between border border-outline overflow-hidden">
+                  <div class="flex items-center justify-between">
+                    <span class="w-8 h-1.5 rounded-full bg-primary/60"></span>
+                    <span class="w-3 h-3 rounded-full bg-vibrant-coral"></span>
+                  </div>
+                  <div class="flex items-end justify-between gap-2">
+                    <div class="flex flex-col gap-1">
+                      <span class="w-16 h-2 rounded-full bg-on-surface"></span>
+                      <span class="w-11 h-1.5 rounded-full bg-primary"></span>
+                    </div>
+                    <svg width="36" height="28" viewBox="0 0 36 28" fill="none" aria-hidden="true">
+                      <rect x="7" y="6" width="14" height="14" rx="4" fill="#FF7E67"></rect>
+                      <circle cx="23" cy="16" r="7" fill="#D8F478"></circle>
+                    </svg>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between">
+                  <div>
+                    <p class="font-label text-label-lg text-on-surface">Vibrant</p>
+                    <p class="font-body text-label-md text-on-surface-variant">Bold color contrast</p>
+                  </div>
+                </div>
+              </button>
+
+            </div>
+          </div>
+
+          <!-- 5. Caption Presets (with miniature caption previews) -->
+          <div class="rounded-xl bg-surface-container border border-outline p-gutter-lg flex flex-col gap-gutter-md">
+            <h2 class="font-headline text-headline-sm text-on-surface">Caption preset</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md" role="radiogroup" aria-label="Caption preset">
+
+              <!-- Minimal -->
+              <button type="button" role="radio" aria-checked="false" data-caption="Minimal" class="caption-card text-left rounded-lg bg-surface-container-low border border-outline hover:border-outline-variant p-3 flex flex-col gap-2.5 transition-colors duration-state-change">
+                <div class="w-full h-16 rounded-md bg-surface border border-outline flex items-end justify-center p-2">
+                  <span class="font-body text-label-md text-on-surface/90">Deep oceans glow</span>
+                </div>
+                <div>
+                  <p class="font-label text-label-lg text-on-surface">Minimal</p>
+                  <p class="font-body text-label-md text-on-surface-variant">Subtle lower subtitle</p>
+                </div>
+              </button>
+
+              <!-- Bold -->
+              <button type="button" role="radio" aria-checked="false" data-caption="Bold" class="caption-card text-left rounded-lg bg-surface-container-low border border-outline hover:border-outline-variant p-3 flex flex-col gap-2.5 transition-colors duration-state-change">
+                <div class="w-full h-16 rounded-md bg-surface border border-outline flex items-center justify-center p-2">
+                  <span class="font-headline text-label-lg text-on-surface tracking-tight uppercase">DEEP OCEANS GLOW</span>
+                </div>
+                <div>
+                  <p class="font-label text-label-lg text-on-surface">Bold</p>
+                  <p class="font-body text-label-md text-on-surface-variant">Punchy center kinetic</p>
+                </div>
+              </button>
+
+              <!-- Highlighted -->
+              <button type="button" role="radio" aria-checked="true" data-caption="Highlighted" class="caption-card text-left rounded-lg bg-primary/10 border border-primary p-3 flex flex-col gap-2.5 transition-colors duration-state-change">
+                <div class="w-full h-16 rounded-md bg-surface border border-outline flex items-center justify-center gap-1 p-2">
+                  <span class="font-headline text-label-md text-on-surface">Deep</span>
+                  <span class="px-1.5 py-0.5 rounded bg-primary text-on-primary font-headline text-label-md">oceans</span>
+                  <span class="font-headline text-label-md text-on-surface">glow</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <div>
+                    <p class="font-label text-label-lg text-on-surface">Highlighted</p>
+                    <p class="font-body text-label-md text-on-surface-variant">Word-by-word sync</p>
+                  </div>
+                  <span class="material-symbols-outlined text-[18px] text-primary">check_circle</span>
+                </div>
+              </button>
+
+            </div>
+          </div>
+
+          <!-- Primary Action: Generate Storyboard -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md pt-1">
+            <p class="font-body text-body-sm text-on-surface-variant">
+              Ready whenever you are — you can refine every scene on the storyboard next.
+            </p>
+            <button id="generate-storyboard-btn" type="button" class="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-primary text-on-primary font-label text-label-lg hover:opacity-95 active:scale-[0.99] transition-transform duration-state-change shrink-0">
+              <span class="material-symbols-outlined text-[20px]">auto_awesome_motion</span>
+              <span>Generate storyboard</span>
+            </button>
+          </div>
+          <div id="storyboard-feedback" hidden class="rounded-lg bg-surface-container border border-primary/40 px-4 py-3 flex items-center gap-3 text-body-sm text-on-surface">
+            <span class="material-symbols-outlined text-[18px] text-primary">check_circle</span>
+            <span id="storyboard-feedback-text">Preparing your 60-second Dark storyboard with Meera&#39;s narration…</span>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- RIGHT PANEL: AI CREATIVE ASSISTANT                        -->
+        <!-- ========================================================= -->
+        <aside id="panel-assistant" aria-labelledby="assistant-heading" class="hidden lg:flex lg:col-span-5 flex-col rounded-xl bg-surface-container border border-outline overflow-hidden lg:sticky lg:top-20">
+          <!-- Assistant Header & State Switcher -->
+          <div class="p-gutter-md lg:p-gutter-lg border-b border-outline flex flex-col gap-3 bg-surface-container-low">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-secondary/20 border border-secondary/40 flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[18px] text-secondary">psychology</span>
+                </div>
+                <div>
+                  <h2 id="assistant-heading" class="font-headline text-headline-sm text-on-surface">Creative assistant</h2>
+                  <p class="font-body text-label-md text-on-surface-variant">Optional brainstorming &amp; hooks</p>
+                </div>
+              </div>
+
+              <!-- Assistant State Preview Switcher -->
+              <div role="group" aria-label="Assistant state" class="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-surface-container border border-outline">
+                <button type="button" data-ai-state="chat" class="ai-state-btn px-2.5 py-1 rounded-full font-label text-label-md bg-surface-container-high text-on-surface">Chat</button>
+                <button type="button" data-ai-state="generating" class="ai-state-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface">Thinking</button>
+                <button type="button" data-ai-state="loading" class="ai-state-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface">Loading</button>
+                <button type="button" data-ai-state="error" class="ai-state-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface">Error</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Assistant Body: Active Chat -->
+          <div id="ai-view-chat" class="flex flex-col">
+            <div id="chat-messages" class="p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-md max-h-[640px] overflow-y-auto">
+
+              <!-- User Message -->
+              <div class="self-end max-w-[88%] rounded-xl rounded-tr-sm bg-surface-container-high border border-outline-variant px-4 py-3">
+                <p class="font-body text-body-sm text-on-surface">
+                  I want to explain bioluminescence in 60 seconds without sounding like a textbook. Any strong hooks or angles?
+                </p>
+              </div>
+
+              <!-- Assistant Reply with Directions, Hooks, Explanations & Use This Idea -->
+              <div class="self-start w-full flex flex-col gap-3">
+                <div class="rounded-xl rounded-tl-sm bg-surface-container-low border border-outline px-4 py-3 flex flex-col gap-2">
+                  <p class="font-body text-body-sm text-on-surface">
+                    Here are three ways to open with visual wonder and keep the science effortless:
+                  </p>
+                </div>
+
+                <!-- Suggested Storytelling Hook -->
+                <div class="rounded-lg bg-surface-container-low border border-outline hover:border-secondary/60 p-3.5 flex flex-col gap-2 transition-colors duration-state-change">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-label text-label-md text-secondary">Storytelling hook</span>
+                    <button type="button" data-use-idea="Imagine swimming through pitch-black ocean water—and every wave you touch erupts into electric blue light. That is bioluminescence, and 76% of deep-sea life relies on it." class="use-idea-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/15 border border-primary/40 font-label text-label-md text-primary hover:bg-primary hover:text-on-primary transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-[14px]">north_west</span>
+                      <span>Use this idea</span>
+                    </button>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface">
+                    “Imagine swimming through pitch-black ocean water—and every wave you touch erupts into electric blue light.”
+                  </p>
+                </div>
+
+                <!-- Suggested Creative Direction -->
+                <div class="rounded-lg bg-surface-container-low border border-outline hover:border-secondary/60 p-3.5 flex flex-col gap-2 transition-colors duration-state-change">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-label text-label-md text-secondary">Creative direction</span>
+                    <button type="button" data-use-idea="The hidden language of the midnight zone: how deep-sea creatures use living light as a flashlight, a disguise, and an alarm." class="use-idea-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/15 border border-primary/40 font-label text-label-md text-primary hover:bg-primary hover:text-on-primary transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-[14px]">north_west</span>
+                      <span>Use this idea</span>
+                    </button>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface">
+                    Frame living light as three tools in the dark: a flashlight to hunt, a disguise to vanish, and an alarm to call for backup.
+                  </p>
+                </div>
+
+                <!-- Recommended Explanation Angle -->
+                <div class="rounded-lg bg-surface-container-low border border-outline hover:border-secondary/60 p-3.5 flex flex-col gap-2 transition-colors duration-state-change">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-label text-label-md text-secondary">Simple explanation</span>
+                    <button type="button" data-use-idea="Inside glowing ocean animals, two tiny molecules—luciferin and luciferase—meet oxygen and spark cold light with almost zero wasted heat." class="use-idea-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary/15 border border-primary/40 font-label text-label-md text-primary hover:bg-primary hover:text-on-primary transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-[14px]">north_west</span>
+                      <span>Use this idea</span>
+                    </button>
+                  </div>
+                  <p class="font-body text-body-sm text-on-surface">
+                    Compare luciferin + oxygen to a biological glowstick that produces 100% cold light without burning energy as heat.
+                  </p>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Message Input -->
+            <form id="assistant-form" class="p-gutter-md border-t border-outline bg-surface-container-low flex items-center gap-2">
+              <label for="assistant-input" class="sr-only">Ask the creative assistant</label>
+              <input id="assistant-input" type="text" placeholder="Ask for a hook, analogy, or pacing tip..." class="flex-1 rounded-full bg-surface-container border border-outline focus:border-secondary focus:ring-0 focus:outline-none px-4 py-2.5 font-body text-body-sm text-on-surface placeholder:text-on-surface-variant transition-colors duration-state-change">
+              <button type="submit" aria-label="Send message" class="w-10 h-10 rounded-full bg-secondary text-on-secondary flex items-center justify-center shrink-0 hover:opacity-90 transition-opacity duration-state-change">
+                <span class="material-symbols-outlined text-[18px]">send</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Assistant Body: Generating / Thinking State -->
+          <div id="ai-view-generating" hidden class="p-gutter-lg flex flex-col gap-gutter-md min-h-[360px]">
+            <div class="self-end max-w-[85%] rounded-xl rounded-tr-sm bg-surface-container-high border border-outline-variant px-4 py-3">
+              <p class="font-body text-body-sm text-on-surface">
+                Give me a curiosity-gap opening for a 60-second educational reel.
+              </p>
+            </div>
+            <div class="self-start rounded-xl rounded-tl-sm bg-surface-container-low border border-secondary/40 px-4 py-3.5 flex items-center gap-3">
+              <div class="flex items-center gap-1" aria-hidden="true">
+                <span class="thinking-dot w-2 h-2 rounded-full bg-secondary"></span>
+                <span class="thinking-dot w-2 h-2 rounded-full bg-secondary"></span>
+                <span class="thinking-dot w-2 h-2 rounded-full bg-secondary"></span>
+              </div>
+              <span class="font-body text-body-sm text-secondary">Shaping storytelling hooks and angles…</span>
+            </div>
+          </div>
+
+          <!-- Assistant Body: Skeleton Loading State -->
+          <div id="ai-view-loading" hidden class="p-gutter-lg flex flex-col gap-gutter-md min-h-[360px]">
+            <div class="h-14 w-3/4 self-end rounded-xl bg-surface-container-high animate-skeleton"></div>
+            <div class="h-24 w-full rounded-xl bg-surface-container-low border border-outline animate-skeleton"></div>
+            <div class="h-24 w-full rounded-xl bg-surface-container-low border border-outline animate-skeleton"></div>
+          </div>
+
+          <!-- Assistant Body: Recoverable Error State -->
+          <div id="ai-view-error" hidden role="alert" class="p-gutter-lg flex flex-col items-start gap-gutter-md min-h-[360px] justify-center">
+            <div class="w-10 h-10 rounded-full bg-error/15 border border-error/40 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[20px] text-error">wifi_off</span>
+            </div>
+            <div class="flex flex-col gap-1">
+              <h3 class="font-headline text-headline-sm text-on-surface">Assistant couldn&#39;t respond</h3>
+              <p class="font-body text-body-sm text-on-surface-variant">
+                Your topic and video configuration are saved. You can retry the assistant or generate your storyboard directly.
+              </p>
+            </div>
+            <button type="button" data-ai-retry class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-md hover:opacity-95 transition-opacity duration-state-change">
+              <span class="material-symbols-outlined text-[16px]">refresh</span>
+              <span>Retry assistant</span>
+            </button>
+          </div>
+        </aside>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      // Autosave indicator on title/topic edits
+      const titleInput = document.getElementById('project-title-input');
+      const topicInput = document.getElementById('topic-idea');
+      const autosaveText = document.getElementById('autosave-text');
+      let saveTimer = null;
+
+      function triggerAutosave() {
+        if (!autosaveText) return;
+        autosaveText.textContent = 'Saving…';
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(function () {
+          autosaveText.textContent = 'Saved just now';
+        }, 550);
+      }
+      if (titleInput) titleInput.addEventListener('input', triggerAutosave);
+      if (topicInput) topicInput.addEventListener('input', triggerAutosave);
+
+      // Mobile tab switcher (Video setup vs AI assistant)
+      const mobileTabBtns = document.querySelectorAll('.mobile-tab-btn');
+      const panelConfig = document.getElementById('panel-config');
+      const panelAssistant = document.getElementById('panel-assistant');
+
+      mobileTabBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const target = btn.getAttribute('data-mobile-tab');
+          mobileTabBtns.forEach(function (b) {
+            const active = b === btn;
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+            b.className = active
+              ? 'mobile-tab-btn py-2 px-4 rounded-full font-label text-label-lg bg-primary text-on-primary transition-colors duration-state-change'
+              : 'mobile-tab-btn py-2 px-4 rounded-full font-label text-label-lg text-on-surface-variant transition-colors duration-state-change';
+          });
+          if (target === 'config') {
+            panelConfig.classList.remove('hidden');
+            panelAssistant.classList.add('hidden');
+          } else {
+            panelConfig.classList.add('hidden');
+            panelAssistant.classList.remove('hidden');
+            panelAssistant.classList.add('flex');
+          }
+        });
+      });
+
+      // Content category selection
+      const catBtns = document.querySelectorAll('.cat-btn');
+      catBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          catBtns.forEach(function (b) {
+            const active = b === btn;
+            b.setAttribute('aria-checked', active ? 'true' : 'false');
+            const icon = b.querySelector('.material-symbols-outlined');
+            if (active) {
+              b.className = 'cat-btn flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-primary/15 border border-primary text-on-surface font-label text-label-md text-left transition-colors duration-state-change';
+              if (icon) icon.classList.add('text-primary');
+            } else {
+              b.className = 'cat-btn flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-surface-container-low border border-outline text-on-surface-variant hover:text-on-surface font-label text-label-md text-left transition-colors duration-state-change';
+              if (icon) icon.classList.remove('text-primary');
+            }
+          });
+          triggerAutosave();
+        });
+      });
+
+      // Duration selection
+      const durBtns = document.querySelectorAll('.dur-btn');
+      durBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          durBtns.forEach(function (b) {
+            const active = b === btn;
+            b.setAttribute('aria-checked', active ? 'true' : 'false');
+            const num = b.querySelector('.font-headline');
+            const sub = b.querySelector('.font-label');
+            if (active) {
+              b.className = 'dur-btn flex flex-col items-start gap-1 p-3 rounded-lg bg-primary/15 border border-primary text-on-surface transition-colors duration-state-change';
+              if (num) num.classList.add('text-primary');
+              if (sub) sub.classList.add('text-on-surface');
+            } else {
+              b.className = 'dur-btn flex flex-col items-start gap-1 p-3 rounded-lg bg-surface-container-low border border-outline text-on-surface-variant hover:text-on-surface transition-colors duration-state-change';
+              if (num) num.classList.remove('text-primary');
+              if (sub) sub.classList.remove('text-on-surface');
+            }
+          });
+          triggerAutosave();
+        });
+      });
+
+      // Voice selection & sample playback
+      const voiceCards = document.querySelectorAll('.voice-card');
+      voiceCards.forEach(function (card) {
+        card.addEventListener('click', function (e) {
+          if (e.target.closest('.sample-play-btn')) return;
+          voiceCards.forEach(function (c) {
+            const active = c === card;
+            c.className = active
+              ? 'voice-card rounded-lg bg-primary/10 border border-primary p-4 flex flex-col gap-3 cursor-pointer transition-colors duration-state-change'
+              : 'voice-card rounded-lg bg-surface-container-low border border-outline hover:border-outline-variant p-4 flex flex-col gap-3 cursor-pointer transition-colors duration-state-change';
+          });
+          triggerAutosave();
+        });
+      });
+
+      document.querySelectorAll('.sample-play-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const wave = btn.nextElementSibling;
+          const icon = btn.querySelector('.material-symbols-outlined');
+          const wasPlaying = wave.classList.contains('is-playing');
+          document.querySelectorAll('.voice-wave').forEach(function (w) {
+            w.classList.remove('is-playing');
+            const pBtn = w.previousElementSibling;
+            if (pBtn) pBtn.querySelector('.material-symbols-outlined').textContent = 'play_arrow';
+          });
+          if (!wasPlaying) {
+            wave.classList.add('is-playing');
+            icon.textContent = 'pause';
+          }
+        });
+      });
+
+      // Visual theme selection
+      const themeCards = document.querySelectorAll('.theme-card');
+      themeCards.forEach(function (card) {
+        card.addEventListener('click', function () {
+          themeCards.forEach(function (c) {
+            const active = c === card;
+            c.setAttribute('aria-checked', active ? 'true' : 'false');
+            c.className = active
+              ? 'theme-card text-left rounded-lg bg-primary/10 border border-primary p-3 flex flex-col gap-2.5 transition-colors duration-state-change'
+              : 'theme-card text-left rounded-lg bg-surface-container-low border border-outline hover:border-outline-variant p-3 flex flex-col gap-2.5 transition-colors duration-state-change';
+          });
+          triggerAutosave();
+        });
+      });
+
+      // Caption preset selection
+      const captionCards = document.querySelectorAll('.caption-card');
+      captionCards.forEach(function (card) {
+        card.addEventListener('click', function () {
+          captionCards.forEach(function (c) {
+            const active = c === card;
+            c.setAttribute('aria-checked', active ? 'true' : 'false');
+            c.className = active
+              ? 'caption-card text-left rounded-lg bg-primary/10 border border-primary p-3 flex flex-col gap-2.5 transition-colors duration-state-change'
+              : 'caption-card text-left rounded-lg bg-surface-container-low border border-outline hover:border-outline-variant p-3 flex flex-col gap-2.5 transition-colors duration-state-change';
+          });
+          triggerAutosave();
+        });
+      });
+
+      // Generate storyboard button
+      const genBtn = document.getElementById('generate-storyboard-btn');
+      const genFeedback = document.getElementById('storyboard-feedback');
+      if (genBtn && genFeedback) {
+        genBtn.addEventListener('click', function () {
+          genFeedback.hidden = false;
+        });
+      }
+
+      // AI Assistant state switcher
+      const aiStateBtns = document.querySelectorAll('.ai-state-btn');
+      const aiViews = {
+        chat: document.getElementById('ai-view-chat'),
+        generating: document.getElementById('ai-view-generating'),
+        loading: document.getElementById('ai-view-loading'),
+        error: document.getElementById('ai-view-error')
+      };
+
+      function setAiState(target) {
+        Object.keys(aiViews).forEach(function (key) {
+          if (aiViews[key]) aiViews[key].hidden = key !== target;
+        });
+        aiStateBtns.forEach(function (btn) {
+          const active = btn.getAttribute('data-ai-state') === target;
+          btn.className = active
+            ? 'ai-state-btn px-2.5 py-1 rounded-full font-label text-label-md bg-surface-container-high text-on-surface'
+            : 'ai-state-btn px-2.5 py-1 rounded-full font-label text-label-md text-on-surface-variant hover:text-on-surface';
+        });
+      }
+
+      aiStateBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setAiState(btn.getAttribute('data-ai-state'));
+        });
+      });
+      document.querySelectorAll('[data-ai-retry]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setAiState('chat');
+        });
+      });
+
+      // Use this idea buttons
+      document.querySelectorAll('.use-idea-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const idea = btn.getAttribute('data-use-idea');
+          if (topicInput && idea) {
+            topicInput.value = idea;
+            triggerAutosave();
+          }
+        });
+      });
+
+      // Interactive assistant chat submit
+      const assistantForm = document.getElementById('assistant-form');
+      const assistantInput = document.getElementById('assistant-input');
+      const chatMessages = document.getElementById('chat-messages');
+
+      if (assistantForm) {
+        assistantForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          const msg = assistantInput.value.trim();
+          if (!msg) return;
+
+          const userBubble = document.createElement('div');
+          userBubble.className = 'self-end max-w-[88%] rounded-xl rounded-tr-sm bg-surface-container-high border border-outline-variant px-4 py-3';
+          userBubble.innerHTML = '<p class="font-body text-body-sm text-on-surface"></p>';
+          userBubble.querySelector('p').textContent = msg;
+          chatMessages.appendChild(userBubble);
+
+          const replyBubble = document.createElement('div');
+          replyBubble.className = 'self-start max-w-[92%] rounded-xl rounded-tl-sm bg-surface-container-low border border-outline px-4 py-3';
+          replyBubble.innerHTML = '<p class="font-body text-body-sm text-on-surface">Great angle. Try opening with a 3-second visual contrast, then reveal the core mechanism in one clear metaphor before wrapping with a memorable takeaway.</p>';
+          chatMessages.appendChild(replyBubble);
+
+          assistantInput.value = '';
+          chatMessages.scrollTop = chatMessages.scrollHeight;
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
