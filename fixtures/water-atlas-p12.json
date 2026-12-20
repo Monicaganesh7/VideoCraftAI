@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 1,
+  "title": "The water cycle",
+  "objective": "The water cycle",
+  "input": {
+    "schemaVersion": 1,
+    "topic": "The water cycle",
+    "category": "educational",
+    "targetSeconds": 30,
+    "voicePreset": "indian-english-female",
+    "theme": "clean",
+    "captionPreset": "minimal"
+  },
+  "sources": [],
+  "scenes": [
+    {
+      "id": "scene-1",
+      "purpose": "Evaporation",
+      "artDirection": "coastal",
+      "estimatedSeconds": 6,
+      "narration": [
+        {
+          "id": "line",
+          "text": "Sunlight warms the lake. Liquid water becomes vapour and rises into the air."
+        }
+      ],
+      "pronunciation": [],
+      "visual": {
+        "mode": "vector",
+        "viewBox": [
+          0,
+          0,
+          1000,
+          1000
+        ],
+        "objects": [
+          {"id":"sky","kind":"group","plane":"far"},
+          {"id":"sun-halo","kind":"circle","cx":656,"cy":287,"r":194,"fillToken":"secondary","parentId":"sky","opacity":0.17},
+          {"id":"sun","kind":"group"},
+          {"id":"solar-disc","kind":"circle","cx":656,"cy":287,"r":165,"fillToken":"light","shade":"secondary","parentId":"sun"},
+          {"id":"solar-band","kind":"path","d":"M 500 332 Q 656 268 813 312 Q 796 393 704 437 Q 553 464 500 332 Z","fillToken":"secondary","shade":"warm","parentId":"sun","opacity":0.62},
+          {"id":"land-far","kind":"path","d":"M 0 568 Q 96 505 172 518 Q 260 388 320 417 Q 380 423 440 514 Q 542 474 613 527 Q 705 491 788 435 Q 887 373 1000 487 L 1000 741 L 0 741 Z","fillToken":"mist","shade":"deep","parentId":"sky"},
+          {"id":"land-dark","kind":"path","d":"M 0 618 Q 101 601 191 513 Q 247 464 312 540 Q 376 595 484 606 Q 639 543 785 548 Q 898 513 1000 547 L 1000 780 L 0 780 Z","fillToken":"accent","shade":"deep"},
+          {"id":"land-cut","kind":"path","d":"M 0 632 Q 86 605 171 611 Q 263 618 328 675 Q 415 705 539 655 Q 708 589 835 614 Q 910 639 1000 611 L 1000 931 L 0 931 Z","fillToken":"deep","shade":"ink"},
+          {"id":"lake","kind":"path","d":"M 0 706 C 166 663 234 734 397 719 C 535 696 606 637 746 666 C 849 692 942 653 1000 649 L 1000 1000 L 0 1000 Z","fillToken":"mist","shade":"deep"},
+          {"id":"light-patch","kind":"path","d":"M 398 752 Q 613 681 794 697 Q 739 721 621 741 Q 502 769 398 752 Z","fillToken":"warm","shade":"accent","opacity":0.8},
+          {"id":"lake-current","kind":"path","d":"M 0 818 Q 155 838 285 807 Q 522 762 670 790 Q 817 813 1000 753 L 1000 1000 L 0 1000 Z","fillToken":"accent","shade":"ink"},
+          {"id":"silhouette","kind":"path","d":"M 0 874 Q 108 827 239 889 Q 304 917 417 920 Q 587 912 700 961 Q 816 976 1000 933 L 1000 1000 L 0 1000 Z","fillToken":"deep","shade":"ink"},
+          {"id":"foreground","kind":"group","plane":"near"},
+          {"id":"near-shore","kind":"path","d":"M 0 885 Q 85 853 212 916 Q 395 985 504 970 Q 622 953 710 1000 L 0 1000 Z","fillToken":"ink","shade":"deep","parentId":"foreground"},
+          {"id":"grass","kind":"path","d":"M 72 935 Q 81 887 63 842 Q 112 887 103 950 L 100 952 Q 134 871 170 872 Q 135 901 133 956 Z","fillToken":"mist","parentId":"foreground","opacity":0.76},
+          {"id":"grass-shadow","kind":"path","d":"M 145 963 Q 160 923 190 908 Q 180 931 175 956 Q 212 909 243 919 Q 196 939 185 976 Z","fillToken":"accent","parentId":"foreground"},
+          {"id":"glint-0","kind":"line","x1":380,"y1":793,"x2":478,"y2":793,"width":3,"fillToken":"light","opacity":0.39},
+          {"id":"glint-1","kind":"line","x1":577,"y1":809,"x2":682,"y2":809,"width":3,"fillToken":"light","opacity":0.22},
+          {"id":"glint-2","kind":"line","x1":636,"y1":763,"x2":749,"y2":763,"width":3,"fillToken":"light","opacity":0.39},
+          {"id":"glint-3","kind":"line","x1":800,"y1":728,"x2":867,"y2":728,"width":3,"fillToken":"light","opacity":0.22},
+          {"id":"glint-4","kind":"line","x1":291,"y1":857,"x2":376,"y2":857,"width":3,"fillToken":"light","opacity":0.39},
+          {"id":"glint-5","kind":"line","x1":685,"y1":862,"x2":838,"y2":862,"width":3,"fillToken":"light","opacity":0.22},
+          {"id":"glint-6","kind":"line","x1":805,"y1":901,"x2":898,"y2":901,"width":3,"fillToken":"light","opacity":0.39},
+          {"id":"air-0","kind":"path","d":"M 380 595 Q 397 567 385 520 Q 410 556 399 581 Z","fillToken":"paper","opacity":0.33},
+          {"id":"air-1","kind":"path","d":"M 465 515 Q 482 487 470 440 Q 495 476 484 501 Z","fillToken":"paper","opacity":0.33},
+          {"id":"air-2","kind":"path","d":"M 536 499 Q 553 471 541 424 Q 566 460 555 485 Z","fillToken":"paper","opacity":0.33},
+          {"id":"air-3","kind":"path","d":"M 619 551 Q 636 523 624 476 Q 649 512 638 537 Z","fillToken":"paper","opacity":0.33},
+          {"id":"air-4","kind":"path","d":"M 719 537 Q 736 509 724 462 Q 749 498 738 523 Z","fillToken":"paper","opacity":0.33},
+          {"id":"air-5","kind":"path","d":"M 813 471 Q 830 443 818 396 Q 843 432 832 457 Z","fillToken":"paper","opacity":0.33},
+          {"id":"vapour","kind":"group"},
+          {"id":"vapour-0","kind":"circle","cx":432,"cy":703,"r":10,"fillToken":"warm","parentId":"vapour"},
+          {"id":"vapour-1","kind":"circle","cx":479,"cy":680,"r":8,"fillToken":"light","parentId":"vapour"},
+          {"id":"vapour-2","kind":"circle","cx":535,"cy":689,"r":14,"fillToken":"light","parentId":"vapour"},
+          {"id":"vapour-3","kind":"circle","cx":563,"cy":660,"r":8,"fillToken":"warm","parentId":"vapour"},
+          {"id":"vapour-4","kind":"circle","cx":625,"cy":644,"r":12,"fillToken":"light","parentId":"vapour"},
+          {"id":"vapour-5","kind":"circle","cx":669,"cy":645,"r":7,"fillToken":"light","parentId":"vapour"},
+          {"id":"vapour-6","kind":"circle","cx":719,"cy":671,"r":11,"fillToken":"warm","parentId":"vapour"},
+          {"id":"vapour-7","kind":"circle","cx":769,"cy":628,"r":8,"fillToken":"light","parentId":"vapour"},
+          {"id":"vapour-8","kind":"circle","cx":810,"cy":646,"r":5,"fillToken":"light","parentId":"vapour"},
+          {"id":"vapour-9","kind":"circle","cx":861,"cy":625,"r":7,"fillToken":"warm","parentId":"vapour"}
+        ]
+      },
+      "events": [],
+      "sourceRefs": [],
+      "composition": {
+        "layout": "hook",
+        "headline": [
+          "Water",
+          "takes flight."
+        ],
+        "camera": "push",
+        "beats": [
+          {"id":"warm-lake","targetId":"sun","cue":{"blockId":"line","phrase":"warms","occurrence":1},"preset":"focus","durationMs":1450},
+          {"id":"rise","targetId":"vapour","cue":{"blockId":"line","phrase":"becomes vapour","occurrence":1},"preset":"flow","durationMs":2440,"direction":"up","distance":225,"stagger":true,"fade":true}
+        ]
+      }
+    },
+    {
+      "id": "scene-2",
+      "purpose": "Condensation",
+      "artDirection": "coastal",
+      "estimatedSeconds": 6,
+      "narration": [
+        {
+          "id": "line",
+          "text": "As moist air cools, vapour condenses into tiny droplets that form clouds."
+        }
+      ],
+      "pronunciation": [],
+      "visual": {
+        "mode": "vector",
+        "viewBox": [
+          0,
+          0,
+          1000,
+          1000
+        ],
+        "objects": [
+          {"id":"air","kind":"group","plane":"far"},
+          {"id":"wind-top","kind":"path","d":"M 0 234 Q 294 76 494 169 Q 734 247 1000 58 L 1000 111 Q 759 293 472 220 Q 251 134 0 272 Z","fillToken":"mist","shade":"paper","parentId":"air","opacity":0.73},
+          {"id":"wind-low","kind":"path","d":"M 0 765 Q 344 842 662 708 Q 831 648 1000 711 L 1000 782 Q 807 717 679 777 Q 317 902 0 818 Z","fillToken":"mist","shade":"paper","parentId":"air","opacity":0.87},
+          {"id":"cool-field","kind":"circle","cx":521,"cy":474,"r":337,"fillToken":"mist","shade":"paper","opacity":0.82},
+          {"id":"cool-field-interior","kind":"circle","cx":527,"cy":473,"r":298,"fillToken":"paper","opacity":0.53},
+          {"id":"cloud-shadow","kind":"path","d":"M 199 579 C 122 569 114 482 164 433 C 198 400 240 409 275 414 C 318 309 437 284 505 337 C 579 254 747 286 779 420 C 923 423 920 544 839 592 Q 487 693 199 579 Z","fillToken":"accent","shade":"deep","opacity":0.85},
+          {"id":"cloud-body","kind":"path","d":"M 195 553 C 128 529 126 448 177 406 C 217 372 266 389 284 390 C 320 292 430 268 508 321 C 592 236 739 282 765 402 C 875 385 920 485 844 549 C 747 614 312 615 195 553 Z","fillToken":"light","shade":"mist"},
+          {"id":"cloud-shade","kind":"path","d":"M 185 515 C 263 558 339 520 415 534 C 526 565 590 550 678 530 Q 798 502 868 505 Q 862 579 708 595 Q 402 630 207 563 Z","fillToken":"mist","shade":"accent","opacity":0.64},
+          {"id":"cloud-front","kind":"group"},
+          {"id":"cloud-fold-a","kind":"path","d":"M 237 475 C 265 410 333 426 360 440 Q 365 382 430 367 Q 399 408 408 464 C 291 449 290 476 237 475 Z","fillToken":"light","shade":"paper","parentId":"cloud-front","opacity":0.85},
+          {"id":"cloud-fold-b","kind":"path","d":"M 515 403 Q 585 305 669 348 Q 712 371 724 419 Q 681 372 630 377 Q 569 376 515 403 Z","fillToken":"light","shade":"paper","parentId":"cloud-front","opacity":0.95},
+          {"id":"cloud-fold-c","kind":"path","d":"M 593 504 Q 672 448 730 471 Q 778 440 825 466 Q 787 470 759 498 Q 657 480 593 504 Z","fillToken":"light","shade":"paper","parentId":"cloud-front","opacity":0.73},
+          {"id":"droplets","kind":"group"},
+          {"id":"condense-0","kind":"circle","cx":197,"cy":682,"r":12,"fillToken":"deep","shade":"mist","parentId":"droplets"},
+          {"id":"condense-1","kind":"circle","cx":253,"cy":715,"r":7,"fillToken":"accent","shade":"mist","parentId":"droplets"},
+          {"id":"condense-2","kind":"circle","cx":309,"cy":724,"r":12,"fillToken":"accent","shade":"mist","parentId":"droplets"},
+          {"id":"condense-3","kind":"circle","cx":372,"cy":763,"r":9,"fillToken":"deep","shade":"mist","parentId":"droplets"},
+          {"id":"condense-4","kind":"circle","cx":425,"cy":743,"r":13,"fillToken":"accent","shade":"mist","parentId":"droplets"},
+          {"id":"condense-5","kind":"circle","cx":495,"cy":783,"r":9,"fillToken":"accent","shade":"mist","parentId":"droplets"},
+          {"id":"condense-6","kind":"circle","cx":589,"cy":711,"r":13,"fillToken":"deep","shade":"mist","parentId":"droplets"},
+          {"id":"condense-7","kind":"circle","cx":663,"cy":737,"r":8,"fillToken":"accent","shade":"mist","parentId":"droplets"},
+          {"id":"condense-8","kind":"circle","cx":751,"cy":693,"r":13,"fillToken":"accent","shade":"mist","parentId":"droplets"},
+          {"id":"condense-9","kind":"circle","cx":802,"cy":714,"r":9,"fillToken":"deep","shade":"mist","parentId":"droplets"},
+          {"id":"droplet-residue-0","kind":"circle","cx":238,"cy":657,"r":5,"fillToken":"accent","opacity":0.56},
+          {"id":"droplet-residue-1","kind":"circle","cx":286,"cy":700,"r":4,"fillToken":"accent","opacity":0.56},
+          {"id":"droplet-residue-2","kind":"circle","cx":366,"cy":676,"r":7,"fillToken":"accent","opacity":0.56},
+          {"id":"droplet-residue-3","kind":"circle","cx":449,"cy":690,"r":5,"fillToken":"accent","opacity":0.56},
+          {"id":"droplet-residue-4","kind":"circle","cx":481,"cy":723,"r":4,"fillToken":"accent","opacity":0.56},
+          {"id":"droplet-residue-5","kind":"circle","cx":586,"cy":666,"r":7,"fillToken":"accent","opacity":0.56},
+          {"id":"droplet-residue-6","kind":"circle","cx":635,"cy":680,"r":4,"fillToken":"accent","opacity":0.56},
+          {"id":"droplet-residue-7","kind":"circle","cx":726,"cy":653,"r":6,"fillToken":"accent","opacity":0.56}
+        ]
+      },
+      "events": [],
+      "sourceRefs": [],
+      "composition": {
+        "layout": "split",
+        "headline": [
+          "Clouds take",
+          "shape."
+        ],
+        "tone": "light",
+        "camera": "push",
+        "transition": "wipe",
+        "beats": [
+          {"id":"cool","targetId":"droplets","cue":{"blockId":"line","phrase":"vapour condenses","occurrence":1},"preset":"flow","durationMs":1740,"direction":"up","distance":130,"stagger":true,"fade":true},
+          {"id":"gather","targetId":"cloud-front","cue":{"blockId":"line","phrase":"form clouds","occurrence":1},"preset":"stagger","durationMs":910}
+        ]
+      }
+    },
+    {
+      "id": "scene-3",
+      "purpose": "Precipitation",
+      "artDirection": "coastal",
+      "estimatedSeconds": 6,
+      "narration": [
+        {
+          "id": "line",
+          "text": "Heavy droplets fall as rain. Water collects in the lake and the cycle continues."
+        }
+      ],
+      "pronunciation": [],
+      "visual": {
+        "mode": "vector",
+        "viewBox": [
+          0,
+          0,
+          1000,
+          1000
+        ],
+        "objects": [
+          {"id":"storm","kind":"group","plane":"far"},
+          {"id":"storm-back","kind":"path","d":"M 0 151 Q 128 37 239 97 C 289 37 407 17 501 103 C 578 48 709 36 790 102 Q 884 86 1000 173 L 1000 342 Q 646 422 431 369 Q 215 350 0 378 Z","fillToken":"accent","shade":"deep","parentId":"storm","opacity":0.65},
+          {"id":"storm-front","kind":"path","d":"M 0 231 C 85 148 155 158 249 196 C 306 110 426 103 491 178 C 559 125 658 139 726 202 C 836 147 917 184 1000 226 L 1000 330 C 772 402 707 346 530 373 C 406 398 206 331 0 354 Z","fillToken":"mist","shade":"deep","parentId":"storm"},
+          {"id":"rain-light","kind":"path","d":"M 78 365 L 353 330 L 202 824 L 0 830 Z","fillToken":"mist","shade":"deep","opacity":0.17},
+          {"id":"rain-light-right","kind":"path","d":"M 634 347 L 960 317 L 852 783 L 574 845 Z","fillToken":"mist","shade":"deep","opacity":0.13},
+          {"id":"lake-edge","kind":"path","d":"M 0 828 Q 149 761 267 826 Q 372 848 492 806 Q 661 748 786 813 Q 871 848 1000 786 L 1000 1000 L 0 1000 Z","fillToken":"accent","shade":"deep"},
+          {"id":"ripple","kind":"group"},
+          {"id":"ripple-a","kind":"ellipse","cx":511,"cy":859,"rx":316,"ry":44,"fillToken":"mist","parentId":"ripple","opacity":0.7},
+          {"id":"ripple-b","kind":"ellipse","cx":511,"cy":858,"rx":281,"ry":31,"fillToken":"deep","parentId":"ripple"},
+          {"id":"ripple-c","kind":"ellipse","cx":511,"cy":859,"rx":187,"ry":23,"fillToken":"accent","parentId":"ripple"},
+          {"id":"ripple-d","kind":"ellipse","cx":511,"cy":856,"rx":141,"ry":13,"fillToken":"deep","parentId":"ripple"},
+          {"id":"ripple-e","kind":"ellipse","cx":511,"cy":855,"rx":49,"ry":8,"fillToken":"light","parentId":"ripple","opacity":0.8},
+          {"id":"water-drop","kind":"path","d":"M 500 411 C 529 490 611 566 624 655 C 639 746 586 797 507 799 C 423 801 365 742 381 661 C 397 577 465 503 500 411 Z","fillToken":"paper","shade":"accent"},
+          {"id":"drop-inner","kind":"path","d":"M 501 498 C 537 572 604 647 583 711 C 566 759 514 779 472 751 C 532 749 548 704 540 658 C 534 610 513 553 501 498 Z","fillToken":"accent","shade":"deep","opacity":0.63},
+          {"id":"drop-reflection","kind":"path","d":"M 423 668 Q 427 606 478 552 Q 443 613 455 658 Q 455 705 433 711 Q 412 710 423 668 Z","fillToken":"light","shade":"mist"},
+          {"id":"rain","kind":"group"},
+          {"id":"rain-0","kind":"line","x1":108,"y1":342,"x2":89,"y2":388,"width":9,"fillToken":"light","parentId":"rain"},
+          {"id":"rain-1","kind":"line","x1":180,"y1":356,"x2":161,"y2":416,"width":5,"fillToken":"mist","parentId":"rain"},
+          {"id":"rain-2","kind":"line","x1":260,"y1":413,"x2":241,"y2":460,"width":5,"fillToken":"mist","parentId":"rain"},
+          {"id":"rain-3","kind":"line","x1":323,"y1":378,"x2":304,"y2":429,"width":9,"fillToken":"light","parentId":"rain"},
+          {"id":"rain-4","kind":"line","x1":397,"y1":338,"x2":378,"y2":393,"width":5,"fillToken":"mist","parentId":"rain"},
+          {"id":"rain-5","kind":"line","x1":631,"y1":328,"x2":612,"y2":383,"width":5,"fillToken":"mist","parentId":"rain"},
+          {"id":"rain-6","kind":"line","x1":701,"y1":384,"x2":682,"y2":446,"width":9,"fillToken":"light","parentId":"rain"},
+          {"id":"rain-7","kind":"line","x1":785,"y1":331,"x2":766,"y2":388,"width":5,"fillToken":"mist","parentId":"rain"},
+          {"id":"rain-8","kind":"line","x1":864,"y1":381,"x2":845,"y2":444,"width":5,"fillToken":"mist","parentId":"rain"},
+          {"id":"rain-9","kind":"line","x1":935,"y1":326,"x2":916,"y2":370,"width":9,"fillToken":"light","parentId":"rain"},
+          {"id":"waterline-0","kind":"line","x1":111,"y1":894,"x2":222,"y2":894,"width":3,"fillToken":"mist","opacity":0.6},
+          {"id":"waterline-1","kind":"line","x1":211,"y1":933,"x2":381,"y2":933,"width":3,"fillToken":"mist","opacity":0.6},
+          {"id":"waterline-2","kind":"line","x1":666,"y1":945,"x2":812,"y2":945,"width":3,"fillToken":"mist","opacity":0.6},
+          {"id":"waterline-3","kind":"line","x1":747,"y1":875,"x2":869,"y2":875,"width":3,"fillToken":"mist","opacity":0.6}
+        ]
+      },
+      "events": [],
+      "sourceRefs": [],
+      "composition": {
+        "layout": "detail",
+        "headline": [
+          "Back to",
+          "the lake."
+        ],
+        "transition": "wipe",
+        "beats": [
+          {"id":"fall","targetId":"rain","cue":{"blockId":"line","phrase":"fall as rain","occurrence":1},"preset":"flow","durationMs":2310,"direction":"down","distance":260,"stagger":true,"fade":true},
+          {"id":"collect","targetId":"ripple","cue":{"blockId":"line","phrase":"collects","occurrence":1},"preset":"focus","durationMs":1460}
+        ]
+      }
+    }
+  ],
+  "warnings": [
+    "Silent synthetic timing fixture."
+  ]
+}

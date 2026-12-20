@@ -4,6 +4,7 @@
 Before editing, inspect the repository and read `documents/VideoCraft_AI_PRD_V1.md`, `documents/VideoCraft_AI_Pipeline_Technical_Design_V1.md`, `PROJECT_STATUS.md` and `DECISIONS.md`. The PRD controls product scope; the pipeline design controls prototype implementation. If documents conflict or are missing, report the issue before making affected changes. Do not rewrite approved documents without permission.
 
 ## Workflow
+- Work directly on main. Commit and push only with explicit owner approval.
 - Work only on the explicitly assigned milestone. Present a short plan before editing. Preserve existing work; do not scaffold a second app.
 - Use standalone Node.js/TypeScript for the local prototype. Pin compatible dependencies and commit the lockfile. Prefer simple modules and runtime schemas with inferred types; avoid unnecessary frameworks.
 - P0: contracts, config, manifests, local artifact store and fixture CLI. P1: visual engine and fixture rendering. P2: authorized live Gemini/ElevenLabs integration. P3: quality/revisions. P4: recovery and findings. Do not advance automatically.

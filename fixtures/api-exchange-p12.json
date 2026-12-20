@@ -1,0 +1,232 @@
+{
+  "schemaVersion": 1,
+  "title": "Inside an API call",
+  "objective": "Inside an API call",
+  "input": {
+    "schemaVersion": 1,
+    "topic": "Inside an API call",
+    "category": "educational",
+    "targetSeconds": 30,
+    "voicePreset": "indian-english-female",
+    "theme": "clean",
+    "captionPreset": "minimal"
+  },
+  "sources": [],
+  "scenes": [
+    {
+      "id": "scene-1",
+      "purpose": "Send the request",
+      "artDirection": "signal",
+      "estimatedSeconds": 6,
+      "narration": [
+        {
+          "id": "line",
+          "text": "The app sends a request to the server, asking for a departure time."
+        }
+      ],
+      "pronunciation": [],
+      "visual": {
+        "mode": "vector",
+        "viewBox": [
+          0,
+          0,
+          1000,
+          1000
+        ],
+        "objects": [
+          {"id":"grid","kind":"group","plane":"far"},
+          {"id":"signal-disc","kind":"circle","cx":568,"cy":449,"r":390,"fillToken":"deep","shade":"ink","parentId":"grid","opacity":0.63},
+          {"id":"signal-disc-a","kind":"circle","cx":568,"cy":449,"r":313,"fillToken":"ink","shade":"deep","parentId":"grid","opacity":0.61},
+          {"id":"signal-disc-b","kind":"circle","cx":568,"cy":449,"r":234,"fillToken":"deep","parentId":"grid","opacity":0.62},
+          {"id":"perspective-0","kind":"line","x1":158,"y1":787,"x2":835,"y2":664,"width":3,"fillToken":"accent","parentId":"grid","opacity":0.32},
+          {"id":"perspective-1","kind":"line","x1":215,"y1":837,"x2":891,"y2":714,"width":3,"fillToken":"accent","parentId":"grid","opacity":0.32},
+          {"id":"perspective-2","kind":"line","x1":293,"y1":884,"x2":970,"y2":763,"width":3,"fillToken":"accent","parentId":"grid","opacity":0.32},
+          {"id":"perspective-3","kind":"line","x1":679,"y1":829,"x2":925,"y2":913,"width":3,"fillToken":"accent","parentId":"grid","opacity":0.32},
+          {"id":"perspective-4","kind":"line","x1":452,"y1":818,"x2":686,"y2":920,"width":3,"fillToken":"accent","parentId":"grid","opacity":0.32},
+          {"id":"perspective-5","kind":"line","x1":331,"y1":834,"x2":508,"y2":920,"width":3,"fillToken":"accent","parentId":"grid","opacity":0.32},
+          {"id":"connection-shadow","kind":"path","d":"M 298 478 L 762 478 L 762 535 L 298 535 Z","fillToken":"deep","shade":"ink"},
+          {"id":"connection","kind":"line","x1":312,"y1":494,"x2":761,"y2":494,"width":5,"fillToken":"mist","opacity":0.85},
+          {"id":"connection-bottom","kind":"line","x1":326,"y1":515,"x2":761,"y2":515,"width":3,"fillToken":"accent","opacity":0.77},
+          {"id":"connection-dot-0","kind":"circle","cx":442,"cy":494,"r":3,"fillToken":"light"},
+          {"id":"connection-dot-1","kind":"circle","cx":477,"cy":494,"r":3,"fillToken":"light"},
+          {"id":"connection-dot-2","kind":"circle","cx":512,"cy":494,"r":3,"fillToken":"light"},
+          {"id":"connection-dot-3","kind":"circle","cx":547,"cy":494,"r":3,"fillToken":"light"},
+          {"id":"connection-dot-4","kind":"circle","cx":582,"cy":494,"r":3,"fillToken":"light"},
+          {"id":"connection-dot-5","kind":"circle","cx":617,"cy":494,"r":3,"fillToken":"light"},
+          {"id":"connection-dot-6","kind":"circle","cx":652,"cy":494,"r":3,"fillToken":"light"},
+          {"id":"connection-dot-7","kind":"circle","cx":687,"cy":494,"r":3,"fillToken":"light"},
+          {"id":"packet","kind":"group"},
+          {"id":"packet-body","kind":"rect","x":345,"y":474,"width":50,"height":40,"rx":8,"fillToken":"warm","shade":"secondary","parentId":"packet"},
+          {"id":"packet-cut","kind":"path","d":"M 357 482 L 382 482 L 382 488 L 357 488 Z","fillToken":"light","parentId":"packet"},
+          {"id":"stand-shadow","kind":"path","d":"M 98 732 L 398 709 L 475 756 L 175 817 Z","fillToken":"ink","shade":"deep","opacity":0.68},
+          {"id":"stand","kind":"path","d":"M 98 696 L 397 676 L 471 722 L 166 774 Z","fillToken":"mist","shade":"accent"},
+          {"id":"stand-side","kind":"path","d":"M 166 774 L 471 722 L 466 750 L 166 804 L 98 727 L 98 696 Z","fillToken":"accent","shade":"deep"},
+          {"id":"screen-dark","kind":"path","d":"M 103 458 L 396 422 Q 419 420 419 445 L 419 652 Q 420 672 398 677 L 104 725 Q 78 725 78 697 L 78 482 Q 78 463 103 458 Z","fillToken":"accent","shade":"deep"},
+          {"id":"screen-face","kind":"path","d":"M 110 477 L 382 441 Q 396 439 397 457 L 397 643 Q 397 654 379 658 L 111 703 Q 97 704 97 687 L 97 494 Q 97 482 110 477 Z","fillToken":"light","shade":"mist"},
+          {"id":"screen-banner","kind":"path","d":"M 112 492 L 381 455 L 381 489 L 112 527 Z","fillToken":"deep","shade":"accent"},
+          {"id":"screen-dot","kind":"circle","cx":129,"cy":507,"r":5,"fillToken":"mist"},
+          {"id":"screen-dot-b","kind":"circle","cx":146,"cy":505,"r":5,"fillToken":"warm"},
+          {"id":"query-line","kind":"path","d":"M 127 554 L 288 531 L 288 544 L 127 569 Z","fillToken":"deep","shade":"accent"},
+          {"id":"query-line-b","kind":"path","d":"M 127 591 L 358 560 L 358 570 L 127 603 Z","fillToken":"deep","opacity":0.38},
+          {"id":"query-line-c","kind":"path","d":"M 127 621 L 313 596 L 313 606 L 127 634 Z","fillToken":"deep","opacity":0.33},
+          {"id":"server","kind":"group"},
+          {"id":"server-shadow","kind":"path","d":"M 724 601 L 917 565 L 987 610 L 806 653 Z","fillToken":"ink","shade":"deep","opacity":0.7,"parentId":"server"},
+          {"id":"server-side","kind":"path","d":"M 910 252 L 961 286 L 961 566 L 913 602 L 913 252 Z","fillToken":"deep","shade":"ink","parentId":"server"},
+          {"id":"server-top","kind":"path","d":"M 697 286 L 753 240 L 910 227 L 961 270 L 913 291 Z","fillToken":"accent","shade":"mist","parentId":"server"},
+          {"id":"server-face","kind":"path","d":"M 697 286 L 913 270 L 913 601 L 697 635 Z","fillToken":"deep","shade":"accent","parentId":"server"},
+          {"id":"bay-0","kind":"path","d":"M 717 325 L 893 307 L 893 365 L 717 388 Z","fillToken":"ink","shade":"deep","parentId":"server"},
+          {"id":"led-0","kind":"circle","cx":740,"cy":357,"r":7,"fillToken":"mist","parentId":"server"},
+          {"id":"vent-0-0","kind":"line","x1":805,"y1":335,"x2":805,"y2":364,"width":4,"fillToken":"accent","parentId":"server"},
+          {"id":"vent-0-1","kind":"line","x1":823,"y1":333,"x2":823,"y2":362,"width":4,"fillToken":"accent","parentId":"server"},
+          {"id":"vent-0-2","kind":"line","x1":841,"y1":331,"x2":841,"y2":360,"width":4,"fillToken":"accent","parentId":"server"},
+          {"id":"vent-0-3","kind":"line","x1":859,"y1":329,"x2":859,"y2":358,"width":4,"fillToken":"accent","parentId":"server"},
+          {"id":"bay-1","kind":"path","d":"M 717 413 L 893 395 L 893 453 L 717 476 Z","fillToken":"ink","shade":"deep","parentId":"server"},
+          {"id":"led-1","kind":"circle","cx":740,"cy":445,"r":7,"fillToken":"warm","parentId":"server"},
+          {"id":"vent-1-0","kind":"line","x1":805,"y1":423,"x2":805,"y2":452,"width":4,"fillToken":"accent","parentId":"server"},
+          {"id":"vent-1-1","kind":"line","x1":823,"y1":421,"x2":823,"y2":450,"width":4,"fillToken":"accent","parentId":"server"},
+          {"id":"vent-1-2","kind":"line","x1":841,"y1":419,"x2":841,"y2":448,"width":4,"fillToken":"accent","parentId":"server"},
+          {"id":"vent-1-3","kind":"line","x1":859,"y1":417,"x2":859,"y2":446,"width":4,"fillToken":"accent","parentId":"server"},
+          {"id":"bay-2","kind":"path","d":"M 717 501 L 893 483 L 893 541 L 717 564 Z","fillToken":"ink","shade":"deep","parentId":"server"},
+          {"id":"led-2","kind":"circle","cx":740,"cy":533,"r":7,"fillToken":"mist","parentId":"server"},
+          {"id":"vent-2-0","kind":"line","x1":805,"y1":511,"x2":805,"y2":540,"width":4,"fillToken":"accent","parentId":"server"},
+          {"id":"vent-2-1","kind":"line","x1":823,"y1":509,"x2":823,"y2":538,"width":4,"fillToken":"accent","parentId":"server"},
+          {"id":"vent-2-2","kind":"line","x1":841,"y1":507,"x2":841,"y2":536,"width":4,"fillToken":"accent","parentId":"server"},
+          {"id":"vent-2-3","kind":"line","x1":859,"y1":505,"x2":859,"y2":534,"width":4,"fillToken":"accent","parentId":"server"},
+          {"id":"client-label","kind":"label","text":"Client","x":111,"y":856,"fillToken":"mist"},
+          {"id":"server-label","kind":"label","text":"Server","x":751,"y":692,"fillToken":"mist"}
+        ]
+      },
+      "events": [],
+      "sourceRefs": [],
+      "composition": {
+        "layout": "hook",
+        "headline": [
+          "Follow the",
+          "request."
+        ],
+        "camera": "push",
+        "beats": [
+          {"id":"send","targetId":"packet","cue":{"blockId":"line","phrase":"sends a request","occurrence":1},"preset":"flow","durationMs":2460,"direction":"right","distance":400},
+          {"id":"receive","targetId":"server","cue":{"blockId":"line","phrase":"departure time","occurrence":1},"preset":"focus","durationMs":520}
+        ]
+      }
+    },
+    {
+      "id": "scene-2",
+      "purpose": "Process the query",
+      "artDirection": "signal",
+      "estimatedSeconds": 6,
+      "narration": [
+        {
+          "id": "line",
+          "text": "The server processes the query and finds the next departure."
+        }
+      ],
+      "pronunciation": [],
+      "visual": {
+        "mode": "component",
+        "component": "ProcessFlow",
+        "objects": [
+          {"id":"query","kind":"label","text":"Read the query","symbol":"input"},
+          {"id":"lookup","kind":"label","text":"Look up the route","symbol":"search"},
+          {"id":"departure","kind":"label","text":"Select the next time","symbol":"result"},
+          {"id":"query-lookup","kind":"arrow","from":"query","to":"lookup"},
+          {"id":"lookup-departure","kind":"arrow","from":"lookup","to":"departure"}
+        ]
+      },
+      "events": [],
+      "sourceRefs": [],
+      "composition": {
+        "layout": "split",
+        "headline": [
+          "Find the",
+          "departure."
+        ],
+        "tone": "light",
+        "transition": "wipe",
+        "beats": [
+          {"id":"received","targetId":"query","cue":{"blockId":"line","phrase":"The server","occurrence":1},"preset":"focus","durationMs":1250},
+          {"id":"find-route","targetId":"lookup","cue":{"blockId":"line","phrase":"processes","occurrence":1},"preset":"focus","durationMs":1420},
+          {"id":"found","targetId":"departure","cue":{"blockId":"line","phrase":"next departure","occurrence":1},"preset":"focus","durationMs":820}
+        ]
+      }
+    },
+    {
+      "id": "scene-3",
+      "purpose": "Return the response",
+      "artDirection": "signal",
+      "estimatedSeconds": 6,
+      "narration": [
+        {
+          "id": "line",
+          "text": "The response travels back to the app, which displays the departure time."
+        }
+      ],
+      "pronunciation": [],
+      "visual": {
+        "mode": "vector",
+        "viewBox": [
+          0,
+          0,
+          1000,
+          1000
+        ],
+        "objects": [
+          {"id":"field","kind":"group","plane":"far"},
+          {"id":"return-disc","kind":"circle","cx":402,"cy":485,"r":353,"fillToken":"deep","shade":"ink","parentId":"field","opacity":0.95},
+          {"id":"return-disc-a","kind":"circle","cx":402,"cy":485,"r":312,"fillToken":"deep","shade":"accent","parentId":"field","opacity":0.52},
+          {"id":"return-disc-b","kind":"circle","cx":402,"cy":485,"r":277,"fillToken":"ink","shade":"deep","parentId":"field","opacity":0.56},
+          {"id":"route-echo","kind":"path","d":"M 393 360 L 834 360 Q 897 360 897 428 L 897 553 Q 897 632 815 632 L 610 632 L 610 628 L 815 628 Q 893 628 893 553 L 893 428 Q 893 364 834 364 L 393 364 Z","fillToken":"accent","opacity":0.58},
+          {"id":"return-track-shadow","kind":"line","x1":410,"y1":474,"x2":925,"y2":474,"width":37,"fillToken":"deep"},
+          {"id":"return-track","kind":"line","x1":405,"y1":468,"x2":925,"y2":468,"width":5,"fillToken":"mist"},
+          {"id":"return-track-low","kind":"line","x1":425,"y1":491,"x2":872,"y2":491,"width":3,"fillToken":"accent"},
+          {"id":"time-dot-0","kind":"circle","cx":576,"cy":468,"r":4,"fillToken":"mist"},
+          {"id":"time-dot-1","kind":"circle","cx":619,"cy":468,"r":4,"fillToken":"mist"},
+          {"id":"time-dot-2","kind":"circle","cx":662,"cy":468,"r":4,"fillToken":"mist"},
+          {"id":"time-dot-3","kind":"circle","cx":705,"cy":468,"r":4,"fillToken":"mist"},
+          {"id":"time-dot-4","kind":"circle","cx":748,"cy":468,"r":4,"fillToken":"mist"},
+          {"id":"time-dot-5","kind":"circle","cx":791,"cy":468,"r":4,"fillToken":"mist"},
+          {"id":"time-dot-6","kind":"circle","cx":834,"cy":468,"r":4,"fillToken":"mist"},
+          {"id":"time-dot-7","kind":"circle","cx":877,"cy":468,"r":4,"fillToken":"mist"},
+          {"id":"return-pointer","kind":"path","d":"M 674 455 L 650 468 L 674 481 L 674 475 L 664 468 L 674 461 Z","fillToken":"light"},
+          {"id":"return-pointer-b","kind":"path","d":"M 751 455 L 727 468 L 751 481 L 751 475 L 741 468 L 751 461 Z","fillToken":"light"},
+          {"id":"packet","kind":"group"},
+          {"id":"response-data","kind":"rect","x":827,"y":448,"width":55,"height":40,"rx":10,"fillToken":"warm","shade":"secondary","parentId":"packet"},
+          {"id":"response-data-shine","kind":"line","x1":839,"y1":458,"x2":865,"y2":458,"width":4,"fillToken":"light","parentId":"packet"},
+          {"id":"device-shadow","kind":"ellipse","cx":366,"cy":798,"rx":270,"ry":46,"fillToken":"ink","opacity":0.83},
+          {"id":"device-extrusion","kind":"path","d":"M 189 212 L 534 197 Q 577 197 585 242 L 585 737 Q 577 797 532 804 L 199 796 Q 151 796 151 748 L 151 273 Q 151 228 189 212 Z","fillToken":"accent","shade":"deep"},
+          {"id":"device-frame","kind":"rect","x":150,"y":193,"width":409,"height":593,"rx":54,"fillToken":"accent","shade":"ink"},
+          {"id":"device-inner","kind":"rect","x":166,"y":208,"width":377,"height":557,"rx":44,"fillToken":"deep","shade":"ink"},
+          {"id":"device-screen","kind":"rect","x":181,"y":222,"width":347,"height":522,"rx":37,"fillToken":"light","shade":"mist"},
+          {"id":"screen-cutout","kind":"rect","x":287,"y":244,"width":130,"height":15,"rx":7,"fillToken":"ink"},
+          {"id":"device-underline","kind":"line","x1":307,"y1":718,"x2":403,"y2":718,"width":7,"fillToken":"deep"},
+          {"id":"route-name","kind":"label","text":"Departures","x":212,"y":339,"fillToken":"deep"},
+          {"id":"device-rule","kind":"line","x1":210,"y1":373,"x2":497,"y2":373,"width":3,"fillToken":"deep","opacity":0.3},
+          {"id":"result","kind":"group"},
+          {"id":"result-area","kind":"rect","x":209,"y":410,"width":289,"height":197,"rx":28,"fillToken":"deep","shade":"ink","parentId":"result"},
+          {"id":"departure-value","kind":"label","text":"08:42","x":232,"y":501,"fillToken":"light","parentId":"result"},
+          {"id":"platform-label","kind":"label","text":"Next train","x":232,"y":565,"fillToken":"mist","parentId":"result"},
+          {"id":"result-indicator","kind":"circle","cx":464,"cy":460,"r":11,"fillToken":"warm","parentId":"result"}
+        ]
+      },
+      "events": [],
+      "sourceRefs": [],
+      "composition": {
+        "layout": "detail",
+        "headline": [
+          "Here comes",
+          "the answer."
+        ],
+        "transition": "wipe",
+        "camera": "push",
+        "beats": [
+          {"id":"return","targetId":"packet","cue":{"blockId":"line","phrase":"travels back","occurrence":1},"preset":"flow","durationMs":1400,"direction":"left","distance":368},
+          {"id":"show","targetId":"result","cue":{"blockId":"line","phrase":"displays","occurrence":1},"preset":"stagger","durationMs":1520}
+        ]
+      }
+    }
+  ],
+  "warnings": [
+    "Silent synthetic timing fixture."
+  ]
+}

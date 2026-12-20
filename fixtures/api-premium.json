@@ -1,0 +1,281 @@
+{
+  "schemaVersion": 1,
+  "title": "Inside an API call",
+  "objective": "Inside an API call",
+  "input": {
+    "schemaVersion": 1,
+    "topic": "Inside an API call",
+    "category": "educational",
+    "targetSeconds": 30,
+    "voicePreset": "indian-english-female",
+    "theme": "clean",
+    "captionPreset": "minimal"
+  },
+  "sources": [],
+  "scenes": [
+    {
+      "id": "scene-1",
+      "purpose": "A request is sent",
+      "artDirection": "signal",
+      "estimatedSeconds": 6,
+      "narration": [
+        {
+          "id": "line",
+          "text": "The app sends a request to the server, asking for a departure time."
+        }
+      ],
+      "pronunciation": [],
+      "visual": {
+        "mode": "vector",
+        "viewBox": [
+          0,
+          0,
+          1000,
+          1000
+        ],
+        "objects": [
+          {
+            "id": "stage",
+            "kind": "circle",
+            "cx": 500,
+            "cy": 460,
+            "r": 430,
+            "fillToken": "deep",
+            "shade": "ink",
+            "opacity": 0.48
+          },
+          {
+            "id": "client",
+            "kind": "semantic",
+            "asset": "computer",
+            "label": "Client app"
+          },
+          {
+            "id": "server",
+            "kind": "semantic",
+            "asset": "server",
+            "label": "API server"
+          },
+          {
+            "id": "request",
+            "kind": "connector",
+            "from": "client",
+            "to": "server",
+            "text": "Request",
+            "style": "data"
+          }
+        ]
+      },
+      "events": [],
+      "sourceRefs": [],
+      "composition": {
+        "layout": "detail",
+        "arrangement": "pair",
+        "headline": [
+          "An app sends",
+          "a request."
+        ],
+        "tone": "dark",
+        "camera": "push",
+        "beats": [
+          {
+            "id": "send",
+            "targetId": "request",
+            "cue": {
+              "blockId": "line",
+              "phrase": "sends a request",
+              "occurrence": 1
+            },
+            "preset": "trace",
+            "durationMs": 1700
+          }
+        ]
+      }
+    },
+    {
+      "id": "scene-2",
+      "purpose": "The server finds a result",
+      "artDirection": "signal",
+      "estimatedSeconds": 6,
+      "narration": [
+        {
+          "id": "line",
+          "text": "The server processes the query and finds the next departure."
+        }
+      ],
+      "pronunciation": [],
+      "visual": {
+        "mode": "vector",
+        "viewBox": [
+          0,
+          0,
+          1000,
+          1000
+        ],
+        "objects": [
+          {
+            "id": "stage",
+            "kind": "circle",
+            "cx": 500,
+            "cy": 460,
+            "r": 430,
+            "fillToken": "mist",
+            "shade": "accent",
+            "opacity": 0.26
+          },
+          {
+            "id": "server",
+            "kind": "semantic",
+            "asset": "server",
+            "label": "API server"
+          },
+          {
+            "id": "store",
+            "kind": "semantic",
+            "asset": "database",
+            "label": "Timetable"
+          },
+          {
+            "id": "query",
+            "kind": "connector",
+            "from": "server",
+            "to": "store",
+            "text": "Query",
+            "style": "data"
+          }
+        ]
+      },
+      "events": [],
+      "sourceRefs": [],
+      "composition": {
+        "layout": "detail",
+        "arrangement": "pair",
+        "headline": [
+          "Find the",
+          "right result."
+        ],
+        "tone": "light",
+        "camera": "push",
+        "beats": [
+          {
+            "id": "look-up",
+            "targetId": "query",
+            "cue": {
+              "blockId": "line",
+              "phrase": "processes the query",
+              "occurrence": 1
+            },
+            "preset": "trace",
+            "durationMs": 1400
+          },
+          {
+            "id": "found",
+            "targetId": "store",
+            "cue": {
+              "blockId": "line",
+              "phrase": "finds",
+              "occurrence": 1
+            },
+            "preset": "activate",
+            "durationMs": 650
+          }
+        ]
+      }
+    },
+    {
+      "id": "scene-3",
+      "purpose": "Data returns to the app",
+      "artDirection": "signal",
+      "estimatedSeconds": 6,
+      "narration": [
+        {
+          "id": "line",
+          "text": "The response travels back to the app, which displays the departure time."
+        }
+      ],
+      "pronunciation": [],
+      "visual": {
+        "mode": "vector",
+        "viewBox": [
+          0,
+          0,
+          1000,
+          1000
+        ],
+        "objects": [
+          {
+            "id": "stage",
+            "kind": "circle",
+            "cx": 500,
+            "cy": 460,
+            "r": 430,
+            "fillToken": "deep",
+            "shade": "ink",
+            "opacity": 0.48
+          },
+          {
+            "id": "server",
+            "kind": "semantic",
+            "asset": "server",
+            "label": "API server"
+          },
+          {
+            "id": "phone",
+            "kind": "semantic",
+            "asset": "smartphone",
+            "label": "Client app",
+            "displayText": "08:42"
+          },
+          {
+            "id": "response",
+            "kind": "connector",
+            "from": "server",
+            "to": "phone",
+            "text": "Response",
+            "style": "data"
+          }
+        ]
+      },
+      "events": [],
+      "sourceRefs": [],
+      "composition": {
+        "layout": "detail",
+        "arrangement": "pair",
+        "headline": [
+          "Send back",
+          "the answer."
+        ],
+        "tone": "dark",
+        "camera": "push",
+        "beats": [
+          {
+            "id": "return",
+            "targetId": "response",
+            "cue": {
+              "blockId": "line",
+              "phrase": "travels back",
+              "occurrence": 1
+            },
+            "preset": "trace",
+            "durationMs": 1300
+          },
+          {
+            "id": "display",
+            "targetId": "phone",
+            "cue": {
+              "blockId": "line",
+              "phrase": "displays",
+              "occurrence": 1
+            },
+            "preset": "activate",
+            "durationMs": 700
+          }
+        ]
+      }
+    }
+  ],
+  "warnings": [
+    "Silent synthetic timing fixture.",
+    "Offline-authored semantic direction; no fresh AI generation."
+  ]
+}

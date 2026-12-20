@@ -1,0 +1,378 @@
+[
+  {
+    "id": "scene-sunlight",
+    "purpose": "Sunlight reaches the cells",
+    "artDirection": "coastal",
+    "visual": {
+      "mode": "vector",
+      "viewBox": [
+        0,
+        0,
+        1000,
+        1000
+      ],
+      "objects": [
+        {
+          "id": "horizon",
+          "kind": "path",
+          "d": "M 0 785 Q 170 650 320 735 Q 590 870 1000 650 L 1000 1000 L 0 1000 Z",
+          "fillToken": "deep",
+          "shade": "ink"
+        },
+        {
+          "id": "ground",
+          "kind": "path",
+          "d": "M 0 880 Q 370 760 670 860 Q 850 910 1000 840 L 1000 1000 L 0 1000 Z",
+          "fillToken": "accent",
+          "opacity": 0.36
+        },
+        {
+          "id": "panel",
+          "kind": "semantic",
+          "asset": "solar-panel",
+          "label": "Photovoltaic cells"
+        },
+        {
+          "id": "sun",
+          "kind": "semantic",
+          "asset": "sun"
+        },
+        {
+          "id": "light-path",
+          "kind": "connector",
+          "from": "sun",
+          "to": "panel",
+          "text": "Photons",
+          "style": "energy"
+        }
+      ]
+    },
+    "events": [],
+    "composition": {
+      "layout": "detail",
+      "arrangement": "hero",
+      "headline": [
+        "Where the power",
+        "begins."
+      ],
+      "tone": "dark",
+      "camera": "push",
+      "beats": [
+        {
+          "id": "light-arrives",
+          "targetId": "light-path",
+          "cue": {
+            "blockId": "narr-1",
+            "phrase": "Sunlight carries",
+            "occurrence": 1
+          },
+          "preset": "trace",
+          "durationMs": 1300
+        }
+      ]
+    }
+  },
+  {
+    "id": "scene-silicon-kick",
+    "purpose": "Light releases electrons",
+    "artDirection": "coastal",
+    "visual": {
+      "mode": "vector",
+      "viewBox": [
+        0,
+        0,
+        1000,
+        1000
+      ],
+      "objects": [
+        {
+          "id": "halo",
+          "kind": "circle",
+          "cx": 560,
+          "cy": 595,
+          "r": 390,
+          "fillToken": "deep",
+          "shade": "ink",
+          "opacity": 0.48
+        },
+        {
+          "id": "atom",
+          "kind": "semantic",
+          "asset": "atom",
+          "label": "Silicon",
+          "x": 510,
+          "y": 590,
+          "size": 580
+        },
+        {
+          "id": "photon",
+          "kind": "semantic",
+          "asset": "photon",
+          "label": "Photon",
+          "x": 220,
+          "y": 165,
+          "size": 235
+        },
+        {
+          "id": "electron",
+          "kind": "semantic",
+          "asset": "particle",
+          "label": "Electron",
+          "x": 765,
+          "y": 365,
+          "size": 145,
+          "color": "accent"
+        },
+        {
+          "id": "collision",
+          "kind": "connector",
+          "from": "photon",
+          "to": "atom",
+          "text": "Energy",
+          "style": "energy"
+        }
+      ]
+    },
+    "events": [],
+    "composition": {
+      "layout": "detail",
+      "arrangement": "hero",
+      "headline": [
+        "A tiny transfer",
+        "of energy."
+      ],
+      "tone": "dark",
+      "camera": "push",
+      "beats": [
+        {
+          "id": "incoming",
+          "targetId": "collision",
+          "cue": {
+            "blockId": "narr-2",
+            "phrase": "light particles knock",
+            "occurrence": 1
+          },
+          "preset": "trace",
+          "durationMs": 950
+        },
+        {
+          "id": "released",
+          "targetId": "electron",
+          "cue": {
+            "blockId": "narr-2",
+            "phrase": "electrons loose",
+            "occurrence": 1
+          },
+          "preset": "flow",
+          "durationMs": 550,
+          "direction": "right",
+          "distance": 110
+        }
+      ]
+    }
+  },
+  {
+    "id": "scene-process-overview",
+    "purpose": "Charge separation creates a field",
+    "artDirection": "coastal",
+    "visual": {
+      "mode": "vector",
+      "viewBox": [
+        0,
+        0,
+        1000,
+        1000
+      ],
+      "objects": [
+        {
+          "id": "focus-disc",
+          "kind": "circle",
+          "cx": 500,
+          "cy": 460,
+          "r": 420,
+          "fillToken": "mist",
+          "shade": "accent",
+          "opacity": 0.22
+        },
+        {
+          "id": "field-ring",
+          "kind": "ellipse",
+          "cx": 500,
+          "cy": 460,
+          "rx": 435,
+          "ry": 325,
+          "fillToken": "deep",
+          "hollow": true,
+          "strokeToken": "mist",
+          "strokeWidth": 3,
+          "opacity": 0.5
+        },
+        {
+          "id": "field-line",
+          "kind": "line",
+          "x1": 165,
+          "y1": 845,
+          "x2": 835,
+          "y2": 845,
+          "width": 4,
+          "fillToken": "mist"
+        },
+        {
+          "id": "field-label",
+          "kind": "label",
+          "text": "Built-in electric field",
+          "x": 245,
+          "y": 905,
+          "fillToken": "ink"
+        },
+        {
+          "id": "junction",
+          "kind": "semantic",
+          "asset": "semiconductor",
+          "x": 500,
+          "y": 455,
+          "size": 740
+        }
+      ]
+    },
+    "events": [],
+    "composition": {
+      "layout": "detail",
+      "arrangement": "detail",
+      "headline": [
+        "The field",
+        "separates charge."
+      ],
+      "tone": "light",
+      "camera": "push",
+      "beats": [
+        {
+          "id": "field-focus",
+          "targetId": "junction",
+          "cue": {
+            "blockId": "narr-3",
+            "phrase": "electric fields force",
+            "occurrence": 1
+          },
+          "preset": "focus",
+          "durationMs": 1250
+        }
+      ]
+    }
+  },
+  {
+    "id": "scene-current-flow",
+    "purpose": "An inverter converts electricity",
+    "artDirection": "coastal",
+    "visual": {
+      "mode": "vector",
+      "viewBox": [
+        0,
+        0,
+        1000,
+        1000
+      ],
+      "objects": [
+        {
+          "id": "stage",
+          "kind": "path",
+          "d": "M 70 150 Q 500 0 910 240 L 910 845 Q 500 1000 70 845Z",
+          "fillToken": "deep",
+          "shade": "ink",
+          "opacity": 0.5
+        },
+        {
+          "id": "panel",
+          "kind": "semantic",
+          "asset": "solar-panel",
+          "label": "Solar panel"
+        },
+        {
+          "id": "inverter",
+          "kind": "semantic",
+          "asset": "inverter",
+          "label": "Inverter"
+        },
+        {
+          "id": "home",
+          "kind": "semantic",
+          "asset": "house",
+          "label": "Household AC"
+        },
+        {
+          "id": "dc",
+          "kind": "connector",
+          "from": "panel",
+          "to": "inverter",
+          "text": "DC",
+          "style": "energy"
+        },
+        {
+          "id": "ac",
+          "kind": "connector",
+          "from": "inverter",
+          "to": "home",
+          "text": "AC",
+          "style": "energy"
+        }
+      ]
+    },
+    "events": [],
+    "composition": {
+      "layout": "detail",
+      "arrangement": "journey",
+      "headline": [
+        "DC becomes",
+        "AC for your home."
+      ],
+      "tone": "dark",
+      "camera": "push",
+      "beats": [
+        {
+          "id": "current-dc",
+          "targetId": "dc",
+          "cue": {
+            "blockId": "narr-4",
+            "phrase": "stream of electrons",
+            "occurrence": 1
+          },
+          "preset": "trace",
+          "durationMs": 1400
+        },
+        {
+          "id": "conversion",
+          "targetId": "inverter",
+          "cue": {
+            "blockId": "narr-4",
+            "phrase": "An inverter converts",
+            "occurrence": 1
+          },
+          "preset": "activate",
+          "durationMs": 800
+        },
+        {
+          "id": "house-power",
+          "targetId": "ac",
+          "cue": {
+            "blockId": "narr-4",
+            "phrase": "alternating current",
+            "occurrence": 1
+          },
+          "preset": "trace",
+          "durationMs": 800
+        },
+        {
+          "id": "home-lit",
+          "targetId": "home",
+          "cue": {
+            "blockId": "narr-4",
+            "phrase": "household appliances",
+            "occurrence": 1
+          },
+          "preset": "activate",
+          "durationMs": 450
+        }
+      ]
+    }
+  }
+]

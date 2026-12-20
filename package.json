@@ -9,13 +9,23 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
-    "pipeline": "node --env-file-if-exists=.env src/cli/main.ts"
+    "pipeline": "node --env-file-if-exists=.env src/cli/main.ts",
+    "preview": "remotion studio src/video/index.tsx --env-file=.env.example",
+    "preview:gemini": "remotion studio src/video/gemini.tsx --env-file=.env.example"
   },
   "dependencies": {
+    "@remotion/bundler": "4.0.409",
+    "@remotion/cli": "4.0.409",
+    "@remotion/renderer": "4.0.409",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "remotion": "4.0.409",
     "zod": "3.25.76"
   },
   "devDependencies": {
     "@types/node": "24.10.1",
+    "@types/react": "19.1.0",
+    "@types/react-dom": "19.1.0",
     "typescript": "5.9.3"
   }
 }

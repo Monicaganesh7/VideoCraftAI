@@ -1,0 +1,1282 @@
+{
+  "schemaVersion": 1,
+  "title": "The water cycle",
+  "objective": "The water cycle",
+  "input": {
+    "schemaVersion": 1,
+    "topic": "The water cycle",
+    "category": "educational",
+    "targetSeconds": 30,
+    "voicePreset": "indian-english-female",
+    "theme": "clean",
+    "captionPreset": "minimal"
+  },
+  "sources": [],
+  "scenes": [
+    {
+      "id": "scene-1",
+      "purpose": "Evaporation",
+      "artDirection": "coastal",
+      "estimatedSeconds": 6,
+      "narration": [
+        {
+          "id": "line",
+          "text": "Sunlight warms the lake. Liquid water becomes vapour and rises into the air."
+        }
+      ],
+      "pronunciation": [],
+      "visual": {
+        "mode": "vector",
+        "viewBox": [
+          0,
+          0,
+          1000,
+          1000
+        ],
+        "objects": [
+          {
+            "kind": "rect",
+            "id": "field",
+            "x": 0,
+            "y": 0,
+            "width": 1000,
+            "height": 1000,
+            "rx": 42,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "halo",
+            "cx": 240,
+            "cy": 210,
+            "rx": 152,
+            "ry": 152,
+            "fillToken": "warm"
+          },
+          {
+            "kind": "ellipse",
+            "id": "sun",
+            "cx": 240,
+            "cy": 210,
+            "rx": 102,
+            "ry": 102,
+            "fillToken": "secondary"
+          },
+          {
+            "kind": "path",
+            "id": "ridge",
+            "d": "M 0 730 Q 180 480 432 660 Q 680 850 1000 485 L 1000 990 L 0 990 Z",
+            "fillToken": "deep"
+          },
+          {
+            "kind": "path",
+            "id": "shore",
+            "d": "M 0 757 Q 290 580 550 752 Q 790 860 1000 695 L 1000 990 L 0 990 Z",
+            "fillToken": "accent"
+          },
+          {
+            "kind": "path",
+            "id": "lake",
+            "d": "M 0 810 Q 280 753 520 811 Q 740 853 1000 774 L 1000 970 Q 1000 1000 964 1000 L 40 1000 Q 0 1000 0 960 Z",
+            "fillToken": "deep"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-0",
+            "cx": 110,
+            "cy": 850,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-1",
+            "cx": 218,
+            "cy": 899,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-2",
+            "cx": 326,
+            "cy": 948,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-3",
+            "cx": 434,
+            "cy": 850,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-4",
+            "cx": 542,
+            "cy": 899,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-5",
+            "cx": 650,
+            "cy": 948,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-6",
+            "cx": 758,
+            "cy": 850,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-7",
+            "cx": 866,
+            "cy": 899,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-0",
+            "cx": 150,
+            "cy": 615,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "light"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-1",
+            "cx": 226,
+            "cy": 661,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "light"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-2",
+            "cx": 302,
+            "cy": 707,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "light"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-3",
+            "cx": 378,
+            "cy": 615,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "light"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-4",
+            "cx": 454,
+            "cy": 661,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "light"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-5",
+            "cx": 530,
+            "cy": 707,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "light"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-6",
+            "cx": 606,
+            "cy": 615,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "light"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-7",
+            "cx": 682,
+            "cy": 661,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "light"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-8",
+            "cx": 758,
+            "cy": 707,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "light"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-9",
+            "cx": 834,
+            "cy": 615,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "light"
+          }
+        ]
+      },
+      "events": [
+        {
+          "id": "move-drop-0",
+          "targetId": "drop-0",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "warms",
+            "occurrence": 1
+          },
+          "to": {
+            "x": 30,
+            "y": -245
+          },
+          "offsetMs": 0,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-1",
+          "targetId": "drop-1",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "warms",
+            "occurrence": 1
+          },
+          "to": {
+            "x": 30,
+            "y": -245
+          },
+          "offsetMs": 90,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-2",
+          "targetId": "drop-2",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "warms",
+            "occurrence": 1
+          },
+          "to": {
+            "x": 30,
+            "y": -245
+          },
+          "offsetMs": 180,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-3",
+          "targetId": "drop-3",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "warms",
+            "occurrence": 1
+          },
+          "to": {
+            "x": 30,
+            "y": -245
+          },
+          "offsetMs": 270,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-4",
+          "targetId": "drop-4",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "warms",
+            "occurrence": 1
+          },
+          "to": {
+            "x": 30,
+            "y": -245
+          },
+          "offsetMs": 360,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-5",
+          "targetId": "drop-5",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "warms",
+            "occurrence": 1
+          },
+          "to": {
+            "x": 30,
+            "y": -245
+          },
+          "offsetMs": 450,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-6",
+          "targetId": "drop-6",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "warms",
+            "occurrence": 1
+          },
+          "to": {
+            "x": 30,
+            "y": -245
+          },
+          "offsetMs": 540,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-7",
+          "targetId": "drop-7",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "warms",
+            "occurrence": 1
+          },
+          "to": {
+            "x": 30,
+            "y": -245
+          },
+          "offsetMs": 630,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-8",
+          "targetId": "drop-8",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "warms",
+            "occurrence": 1
+          },
+          "to": {
+            "x": 30,
+            "y": -245
+          },
+          "offsetMs": 720,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-9",
+          "targetId": "drop-9",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "warms",
+            "occurrence": 1
+          },
+          "to": {
+            "x": 30,
+            "y": -245
+          },
+          "offsetMs": 810,
+          "durationMs": 2800
+        },
+        {
+          "id": "pulse-sun",
+          "targetId": "sun",
+          "action": "pulse",
+          "cycles": 2,
+          "cue": {
+            "blockId": "line",
+            "phrase": "warms",
+            "occurrence": 1
+          },
+          "offsetMs": 0,
+          "durationMs": 2500
+        }
+      ],
+      "sourceRefs": []
+    },
+    {
+      "id": "scene-2",
+      "purpose": "Condensation",
+      "artDirection": "coastal",
+      "estimatedSeconds": 6,
+      "narration": [
+        {
+          "id": "line",
+          "text": "As moist air cools, vapour condenses into tiny droplets that form clouds."
+        }
+      ],
+      "pronunciation": [],
+      "visual": {
+        "mode": "vector",
+        "viewBox": [
+          0,
+          0,
+          1000,
+          1000
+        ],
+        "objects": [
+          {
+            "kind": "rect",
+            "id": "field",
+            "x": 0,
+            "y": 0,
+            "width": 1000,
+            "height": 1000,
+            "rx": 42,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "halo",
+            "cx": 790,
+            "cy": 210,
+            "rx": 152,
+            "ry": 152,
+            "fillToken": "warm"
+          },
+          {
+            "kind": "ellipse",
+            "id": "sun",
+            "cx": 790,
+            "cy": 210,
+            "rx": 102,
+            "ry": 102,
+            "fillToken": "secondary"
+          },
+          {
+            "kind": "path",
+            "id": "ridge",
+            "d": "M 0 730 Q 180 480 432 660 Q 680 850 1000 485 L 1000 990 L 0 990 Z",
+            "fillToken": "deep"
+          },
+          {
+            "kind": "path",
+            "id": "shore",
+            "d": "M 0 757 Q 290 580 550 752 Q 790 860 1000 695 L 1000 990 L 0 990 Z",
+            "fillToken": "accent"
+          },
+          {
+            "kind": "path",
+            "id": "lake",
+            "d": "M 0 810 Q 280 753 520 811 Q 740 853 1000 774 L 1000 970 Q 1000 1000 964 1000 L 40 1000 Q 0 1000 0 960 Z",
+            "fillToken": "deep"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-0",
+            "cx": 110,
+            "cy": 850,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-1",
+            "cx": 218,
+            "cy": 899,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-2",
+            "cx": 326,
+            "cy": 948,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-3",
+            "cx": 434,
+            "cy": 850,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-4",
+            "cx": 542,
+            "cy": 899,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-5",
+            "cx": 650,
+            "cy": 948,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-6",
+            "cx": 758,
+            "cy": 850,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-7",
+            "cx": 866,
+            "cy": 899,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "path",
+            "id": "shadow",
+            "d": "M 152 350 Q 126 260 238 243 Q 251 148 360 164 Q 457 43 568 146 Q 714 113 738 236 Q 855 236 842 334 Q 831 394 714 394 L 276 394 Q 168 400 152 350 Z",
+            "fillToken": "deep",
+            "transform": {
+              "x": 0,
+              "y": 26
+            }
+          },
+          {
+            "kind": "path",
+            "id": "cloud",
+            "d": "M 152 350 Q 126 260 238 243 Q 251 148 360 164 Q 457 43 568 146 Q 714 113 738 236 Q 855 236 842 334 Q 831 394 714 394 L 276 394 Q 168 400 152 350 Z",
+            "fillToken": "light",
+            "transform": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-0",
+            "cx": 150,
+            "cy": 615,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "accent"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-1",
+            "cx": 226,
+            "cy": 661,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "accent"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-2",
+            "cx": 302,
+            "cy": 707,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "accent"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-3",
+            "cx": 378,
+            "cy": 615,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "accent"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-4",
+            "cx": 454,
+            "cy": 661,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "accent"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-5",
+            "cx": 530,
+            "cy": 707,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "accent"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-6",
+            "cx": 606,
+            "cy": 615,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "accent"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-7",
+            "cx": 682,
+            "cy": 661,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "accent"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-8",
+            "cx": 758,
+            "cy": 707,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "accent"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-9",
+            "cx": 834,
+            "cy": 615,
+            "rx": 15,
+            "ry": 15,
+            "fillToken": "accent"
+          }
+        ]
+      },
+      "events": [
+        {
+          "id": "move-drop-0",
+          "targetId": "drop-0",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "cools",
+            "occurrence": 1
+          },
+          "to": {
+            "x": 122.49999999999999,
+            "y": -245
+          },
+          "offsetMs": 0,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-1",
+          "targetId": "drop-1",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "cools",
+            "occurrence": 1
+          },
+          "to": {
+            "x": 95.89999999999999,
+            "y": -245
+          },
+          "offsetMs": 90,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-2",
+          "targetId": "drop-2",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "cools",
+            "occurrence": 1
+          },
+          "to": {
+            "x": 69.3,
+            "y": -245
+          },
+          "offsetMs": 180,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-3",
+          "targetId": "drop-3",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "cools",
+            "occurrence": 1
+          },
+          "to": {
+            "x": 42.699999999999996,
+            "y": -245
+          },
+          "offsetMs": 270,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-4",
+          "targetId": "drop-4",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "cools",
+            "occurrence": 1
+          },
+          "to": {
+            "x": 16.099999999999998,
+            "y": -245
+          },
+          "offsetMs": 360,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-5",
+          "targetId": "drop-5",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "cools",
+            "occurrence": 1
+          },
+          "to": {
+            "x": -10.5,
+            "y": -245
+          },
+          "offsetMs": 450,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-6",
+          "targetId": "drop-6",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "cools",
+            "occurrence": 1
+          },
+          "to": {
+            "x": -37.099999999999994,
+            "y": -245
+          },
+          "offsetMs": 540,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-7",
+          "targetId": "drop-7",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "cools",
+            "occurrence": 1
+          },
+          "to": {
+            "x": -63.699999999999996,
+            "y": -245
+          },
+          "offsetMs": 630,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-8",
+          "targetId": "drop-8",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "cools",
+            "occurrence": 1
+          },
+          "to": {
+            "x": -90.3,
+            "y": -245
+          },
+          "offsetMs": 720,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-9",
+          "targetId": "drop-9",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "cools",
+            "occurrence": 1
+          },
+          "to": {
+            "x": -116.89999999999999,
+            "y": -245
+          },
+          "offsetMs": 810,
+          "durationMs": 2800
+        },
+        {
+          "id": "reveal-cloud",
+          "targetId": "cloud",
+          "action": "reveal",
+          "cue": {
+            "blockId": "line",
+            "phrase": "condenses",
+            "occurrence": 1
+          },
+          "offsetMs": 0,
+          "durationMs": 550
+        },
+        {
+          "id": "reveal-shadow",
+          "targetId": "shadow",
+          "action": "reveal",
+          "cue": {
+            "blockId": "line",
+            "phrase": "condenses",
+            "occurrence": 1
+          },
+          "offsetMs": 0,
+          "durationMs": 550
+        }
+      ],
+      "sourceRefs": []
+    },
+    {
+      "id": "scene-3",
+      "purpose": "Precipitation",
+      "artDirection": "coastal",
+      "estimatedSeconds": 6,
+      "narration": [
+        {
+          "id": "line",
+          "text": "Heavy droplets fall as rain. Water collects in the lake and the cycle continues."
+        }
+      ],
+      "pronunciation": [],
+      "visual": {
+        "mode": "vector",
+        "viewBox": [
+          0,
+          0,
+          1000,
+          1000
+        ],
+        "objects": [
+          {
+            "kind": "rect",
+            "id": "field",
+            "x": 0,
+            "y": 0,
+            "width": 1000,
+            "height": 1000,
+            "rx": 42,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "halo",
+            "cx": 790,
+            "cy": 210,
+            "rx": 152,
+            "ry": 152,
+            "fillToken": "warm"
+          },
+          {
+            "kind": "ellipse",
+            "id": "sun",
+            "cx": 790,
+            "cy": 210,
+            "rx": 102,
+            "ry": 102,
+            "fillToken": "secondary"
+          },
+          {
+            "kind": "path",
+            "id": "ridge",
+            "d": "M 0 730 Q 180 480 432 660 Q 680 850 1000 485 L 1000 990 L 0 990 Z",
+            "fillToken": "deep"
+          },
+          {
+            "kind": "path",
+            "id": "shore",
+            "d": "M 0 757 Q 290 580 550 752 Q 790 860 1000 695 L 1000 990 L 0 990 Z",
+            "fillToken": "accent"
+          },
+          {
+            "kind": "path",
+            "id": "lake",
+            "d": "M 0 810 Q 280 753 520 811 Q 740 853 1000 774 L 1000 970 Q 1000 1000 964 1000 L 40 1000 Q 0 1000 0 960 Z",
+            "fillToken": "deep"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-0",
+            "cx": 110,
+            "cy": 850,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-1",
+            "cx": 218,
+            "cy": 899,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-2",
+            "cx": 326,
+            "cy": 948,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-3",
+            "cx": 434,
+            "cy": 850,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-4",
+            "cx": 542,
+            "cy": 899,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-5",
+            "cx": 650,
+            "cy": 948,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-6",
+            "cx": 758,
+            "cy": 850,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "ellipse",
+            "id": "ripple-7",
+            "cx": 866,
+            "cy": 899,
+            "rx": 50,
+            "ry": 5,
+            "fillToken": "mist"
+          },
+          {
+            "kind": "path",
+            "id": "shadow",
+            "d": "M 152 350 Q 126 260 238 243 Q 251 148 360 164 Q 457 43 568 146 Q 714 113 738 236 Q 855 236 842 334 Q 831 394 714 394 L 276 394 Q 168 400 152 350 Z",
+            "fillToken": "deep",
+            "transform": {
+              "x": 0,
+              "y": 26
+            }
+          },
+          {
+            "kind": "path",
+            "id": "cloud",
+            "d": "M 152 350 Q 126 260 238 243 Q 251 148 360 164 Q 457 43 568 146 Q 714 113 738 236 Q 855 236 842 334 Q 831 394 714 394 L 276 394 Q 168 400 152 350 Z",
+            "fillToken": "light",
+            "transform": {
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-0",
+            "cx": 150,
+            "cy": 425,
+            "rx": 8,
+            "ry": 25,
+            "fillToken": "accent"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-1",
+            "cx": 226,
+            "cy": 471,
+            "rx": 8,
+            "ry": 25,
+            "fillToken": "accent"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-2",
+            "cx": 302,
+            "cy": 517,
+            "rx": 8,
+            "ry": 25,
+            "fillToken": "accent"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-3",
+            "cx": 378,
+            "cy": 425,
+            "rx": 8,
+            "ry": 25,
+            "fillToken": "accent"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-4",
+            "cx": 454,
+            "cy": 471,
+            "rx": 8,
+            "ry": 25,
+            "fillToken": "accent"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-5",
+            "cx": 530,
+            "cy": 517,
+            "rx": 8,
+            "ry": 25,
+            "fillToken": "accent"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-6",
+            "cx": 606,
+            "cy": 425,
+            "rx": 8,
+            "ry": 25,
+            "fillToken": "accent"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-7",
+            "cx": 682,
+            "cy": 471,
+            "rx": 8,
+            "ry": 25,
+            "fillToken": "accent"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-8",
+            "cx": 758,
+            "cy": 517,
+            "rx": 8,
+            "ry": 25,
+            "fillToken": "accent"
+          },
+          {
+            "kind": "ellipse",
+            "id": "drop-9",
+            "cx": 834,
+            "cy": 425,
+            "rx": 8,
+            "ry": 25,
+            "fillToken": "accent"
+          }
+        ]
+      },
+      "events": [
+        {
+          "id": "move-drop-0",
+          "targetId": "drop-0",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "fall",
+            "occurrence": 1
+          },
+          "to": {
+            "x": -18,
+            "y": 220
+          },
+          "offsetMs": 0,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-1",
+          "targetId": "drop-1",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "fall",
+            "occurrence": 1
+          },
+          "to": {
+            "x": -18,
+            "y": 220
+          },
+          "offsetMs": 90,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-2",
+          "targetId": "drop-2",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "fall",
+            "occurrence": 1
+          },
+          "to": {
+            "x": -18,
+            "y": 220
+          },
+          "offsetMs": 180,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-3",
+          "targetId": "drop-3",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "fall",
+            "occurrence": 1
+          },
+          "to": {
+            "x": -18,
+            "y": 220
+          },
+          "offsetMs": 270,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-4",
+          "targetId": "drop-4",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "fall",
+            "occurrence": 1
+          },
+          "to": {
+            "x": -18,
+            "y": 220
+          },
+          "offsetMs": 360,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-5",
+          "targetId": "drop-5",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "fall",
+            "occurrence": 1
+          },
+          "to": {
+            "x": -18,
+            "y": 220
+          },
+          "offsetMs": 450,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-6",
+          "targetId": "drop-6",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "fall",
+            "occurrence": 1
+          },
+          "to": {
+            "x": -18,
+            "y": 220
+          },
+          "offsetMs": 540,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-7",
+          "targetId": "drop-7",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "fall",
+            "occurrence": 1
+          },
+          "to": {
+            "x": -18,
+            "y": 220
+          },
+          "offsetMs": 630,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-8",
+          "targetId": "drop-8",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "fall",
+            "occurrence": 1
+          },
+          "to": {
+            "x": -18,
+            "y": 220
+          },
+          "offsetMs": 720,
+          "durationMs": 2800
+        },
+        {
+          "id": "move-drop-9",
+          "targetId": "drop-9",
+          "action": "translate",
+          "cue": {
+            "blockId": "line",
+            "phrase": "fall",
+            "occurrence": 1
+          },
+          "to": {
+            "x": -18,
+            "y": 220
+          },
+          "offsetMs": 810,
+          "durationMs": 2800
+        }
+      ],
+      "sourceRefs": []
+    }
+  ],
+  "warnings": [
+    "Silent synthetic timing fixture."
+  ]
+}

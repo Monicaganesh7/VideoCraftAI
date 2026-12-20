@@ -1,20 +1,28 @@
-# VideoCraft AI — Project status
+# VideoCraft AI - Project status
 
-Updated 2026-12-19 on `feature/p0-foundation`.
+P2.2 offline semantic visual engine implementation and three-topic review evidence are complete. P2.1 live technical verification completed with an explicitly approved review-only duration exception and temporary American English narrator. The 25.167-second solar MP4 is saved and independently verified. Production acceptance still requires the approved 27-30-second band, Indian English voice eligibility and premium visual quality. No further provider requests were made during the render recovery.
+
 
 ## Current stage
 
-P0 Foundation is implemented and tested locally, pending human review. The approved VideoCraft AI pipeline design is present and tracked. The existing deletion of the older `documents/AI_Video_Generator_PRD_V1.md` was present before implementation. No implementation commit or push was made.
-
-| Milestone | Status | Exit evidence |
+| Milestone | Status | Evidence |
 |---|---|---|
-| P0 Foundation | Ready for review | Versioned contracts, fixture preflight, local manifests and storage, review and explicit approval, reproducible tests |
-| P1 Visual skeleton | Pending authorization | Fixture MP4, vector validation and layout inspection |
-| P2 First live slice | Pending | Live 30-second API-flow video, QA and usage report |
-| P3 Quality and flexibility | Pending | 60/90-second samples, both voices, themes/presets, evaluation and revision reuse |
-| P4 Recovery and findings | Pending | Failure/resume tests, resource measurements, hosted feasibility and findings report |
+| P0 Foundation | Accepted | Node/TypeScript, Zod contracts, local storage, approvals and deterministic fixture CLI; 12 tests |
+| P1 Visual skeleton | Technical pass; original visual quality rejected | Archived water-cycle fixture MP4 and full decode; 17 tests |
+| P1.1 / P1.2 Visual prototype | Functional visual engine accepted | Editorial layouts, bounded vectors, multiple-topic fixture reviews and motion cues; premium quality remained open |
+| P2.0 Gemini | Integration validated | Saved real solar storyboard recovered offline; 35 tests |
+| P2.1 Speech and local rendering | Live technical review complete | 330 credits across four requests, actual alignment and validated 25.167-second review MP4; 42 tests |
+| P2.2 Semantic visual engine | Accepted for progression | 20 assets, four arrangements, three-topic previews and narrated comparison; 50 tests |
+| P2.3 Live Gemini visual verification | Blocked by two HTTP 503 responses; both authorizations exhausted | Model access succeeded; no storyboard returned; 51 tests passed |
+| P2 production acceptance | Pending | Indian English narrator, 27-30-second compliant output and premium visual review |
+| P3 Quality and flexibility | Pending authorization | Longer samples, both voices, themes and revision reuse |
+| P4 Recovery and findings | Pending authorization | Recovery, resource measurements and hosted feasibility |
 
-## Implementation and verification
+## Historical milestone evidence
+
+The overview and earlier evidence below were restored after discovering that a prior status update had dropped the historical sections. The P0 snapshot comes from the committed status, and the intervening summary is reconstructed from existing decision entries, archived run evidence and recorded session results. The subsequent P2.1 and P2.2 completion sections are preserved.
+
+### P0 committed implementation evidence
 
 Windows, Node.js 24.13.1, npm 11.8.0 and Git 2.47.1.windows.1. The approved PRD and pipeline design control this prototype. The P0 fixture command reads one of four bundled drafts, validates it and its references, assigns local identity, and writes `plan.json`, `plan-review.html` and `manifest.json` under `runs/<owner>/<project>/<version>/`. Explicit approval writes `approval.json`. The manifest records per-scene and stage state, attempt counts, timestamps, artifact hashes, dependency keys and fixture provenance.
 
@@ -36,7 +44,7 @@ Windows, Node.js 24.13.1, npm 11.8.0 and Git 2.47.1.windows.1. The approved PRD 
 | small-habits | 2 | v-df59eaae357f66dce58df7cae30cc076285372cf |
 | first-page | 2 | v-efc49c97311dfc5772b0bb81bdba245fc8d49cc8 |
 
-## Manual verification
+### P0 committed verification commands
 
 From the repository root with the pinned Node version, run the commands below. The first command can use the npm registry on a fresh machine. An environment file is optional. Use the default ignored `runs/` directory or set `VIDEOCRAFT_RUNS_DIR` to a trusted local output directory with an existing parent.
 
@@ -56,6 +64,104 @@ npm.cmd run pipeline -- approve --run <owner/project/version> --plan-hash <revie
 
 The approval command records a local operator assertion. The test suite exercises it in disposable directories. The four saved demonstration runs await human review.
 
-## Limitations and next action
+### P1 through P2.0
 
-P0 provides schema contracts for downstream media. The sample scene durations are estimates. No speech, alignment, frames, media validation or rendering was performed. The vector contract currently accepts bounded circles and labels. The interpreter and expanded vector vocabulary belong to P1. Provider access, voice rights, quota, media quality, recovery after abrupt process termination and hosted feasibility remain unverified. A hard process termination can leave a writer lock requiring operator inspection. Review P0 before authorizing further work.
+- P1: Node 24.13.1, React 19.1.0, Remotion 4.0.409. The approved water-cycle fixture produced a silent 14-second portrait H.264 MP4, 420 frames, 210236 bytes. Full decode passed and 17 tests passed. Path: runs/local/water-cycle/v-6ad61db856c9225ff86e6fa6523e5444165fd3b6/output.mp4. Owner rejected initial visual quality.
+- P1.1: separately versioned Water Atlas and Inside an API Call illustrations; 22 tests passed. P1.2 added portrait editorial layouts, gradient tokens, phrase-driven flow, stagger and focus, and visual-only wipes. Owner accepted the functional foundation.
+- P2.0: real Gemini solar storyboard from runs/local/solar-panel/gemini-p20-r3/gemini-response-2.json. Provider-reported 4662 tokens; first request outcome unknown. Offline normalization removed verified redundant landmarks, supplied missing style defaults and preserved unambiguous group relationships with 49 audited revisions. Saved original response preserved. Validated four scenes and five beats, 29 estimated seconds, 14 stills, 35 tests. Original recovery run local/solar-panel/v-6e6231a0862607d879ac1f054f95d67818c2cf1a; manual factual correction produced the separately approved revision noted below.
+- P2.1 offline: Windows speech word-clip test, measured mock boundaries, H.264/AAC 1080 x 1920 at 30 FPS, 71.133 seconds, 5248387 bytes, 41 tests. Saved output runs/local/solar-panel-offline-test/video-f3aecd285542f11d7dfdd545052ef6339eceed7a/output.mp4. This was approved as functional engineering evidence only.
+
+
+## P2.1 live technical review completion - 2026-12-20
+
+Owner approved Sarah (the configured American English premade voice) for this one technical test, preserving the Indian English product requirement. Account preflight verified Free Tier, 10,000 credits initially available, disabled overage, Multilingual v2 TTS support and cost factor 1. All four approved scene requests completed using 413 input characters. Workspace analytics reported 330 credits and four requests; the subscription counter had not yet reflected the usage at the first post-generation check. No subscription upgrade or paid overage was authorized. No additional speech or Gemini calls were made during recovery.
+
+The decoded narration was 25.167 seconds on a 755-frame timeline and fell below the approved 27-30-second production acceptance band. Owner explicitly authorized rendering the same speech for technical review only. Added explicit --cached-only and --review-outside-target execution flags. This mode blocks new requests before journaling, preserves original audio and labels QA as out-of-band-review-only. The normal live production duration gate remains intact.
+
+The interrupted rendering had already completed at 2026-12-19 16:05:28 UTC. Existing output directory: `runs/local/solar-panel/video-9dec0bea4bec2a49ea038397148e31fa756ca030/`. No rerender was necessary. Source approval: `local/solar-panel/v-d8c7e16ca96283d7c68c09fd2a0a45d5a639b9a4`, plan hash `ad1ce79890b357b14e97c07431c84c9f4fac0c48761db001b0ddf0e51a0abf20`. Production dependency key `9dec0bea4bec2a49ea038397148e31fa756ca030be288edf3a9f099dead75a8e`.
+
+| Actual verification | Result |
+|---|---|
+| MP4 | output.mp4; 2,375,138 bytes; H.264, 1080 x 1920, 30 FPS, 755 frames, video duration 25.166667 s; AAC stereo 48 kHz, 25.194667 s container/audio duration |
+| Render | Archived QA elapsed 117.201 s, decoded true, inTargetBand false, out-of-band-review-only |
+| Manifest and cache | All 17 artifact hashes, approved plan, four raw response/audio/alignment hashes and engine fingerprint independently verified |
+| Timeline and captions | Recompiled identical to saved artifacts; 62 word intervals, 15 caption phrases, five phrase-driven beats; scene boundaries 0, 140, 294, 470, 755 |
+| Full media decode | FFprobe stream/format inspection passed; FFmpeg full video/audio decode exit 0 |
+| Audio checks | Final PCM peak -4.23 dBFS, RMS -19.44 dBFS, zero clipped samples. Sample waveform correlation 0.994-0.998 across four scenes; offsets 42.68-42.99 ms, consistent with small encoding/decoder timing offset and no material accumulated drift. Subjective naturalness and pronunciation require human playback review. |
+| Representative frames | Four PNGs inspected at portrait thumbnail size; readable sampled titles/captions, no observed clipping or caption overlap; sparse illustrations and missing inverter depiction still require mandatory refinement |
+| TypeScript / regression suite | npm.cmd run typecheck exit 0; npm.cmd test 42 passed, 0 failed, 0 skipped, including cache-only gate and no new request journal regression |
+| Provider usage | Prior run 330 credits, four requests; recovery 0 further requests and zero regenerated scenes |
+
+Replay the saved production using the explicitly approved review exception only:
+
+```powershell
+npm.cmd run pipeline -- generate --run local/solar-panel/v-d8c7e16ca96283d7c68c09fd2a0a45d5a639b9a4 --cached-only --review-outside-target
+```
+
+Next checkpoint: owner review of the completed technical MP4, then a focused premium-visual refinement milestone using saved speech. Indian English voice eligibility and compliant production duration remain release blockers; any new narration or Gemini generation requires separate authorization.
+
+## P2.2 premium visual generation engine
+
+Implemented a developer-owned semantic illustration catalog after diagnosing the original Gemini output: primitives and generic ProcessFlow nodes lacked recognizable detail; low-level coordinate planning shifted design work to Gemini; motion lacked explicit relationships; labels and captions were undersized and portrait placement inconsistent. No tutorial source copied. No new dependency, provider call, commit or push.
+
+Added 20 trusted React/SVG assets (sun, cloud, water, landscape, house, solar panel, battery, light bulb, computer, smartphone, server, database, person, atom, particle, inverter, book, clock, semiconductor, photon). Optional palette token, rotation, opacity, bounded explicit placement, label, device display and activation state; automatic hero, pair, journey and detail arrangements for 1-3 subjects, up to six validated connectors. Semantic art and custom vector primitives compose in one scene; dynamic surfaces support bounded token strokes and hollow outlines. Added deterministic trace and activate motion presets linked to existing cue compilation. Connector labels select alternate offsets to avoid crowding subject labels. Editorial art fills a larger safe region, labels wrap on word boundaries, and caption typography is larger with existing highlighted timing. These are deliberate original illustrations and generic layout rules.
+
+Gemini provider schema stays flat and compact, extending kinds, catalog and semantic fields without adding large conditional unions. Prompt directs subjects, relationships, layout and semantic states, retaining geometry fallback and strict local Zod/normalization. Packed semantic coordinates decode locally. Fresh provider acceptance and quality remain unverified.
+
+### Final offline review evidence
+
+The solar visual comparison is separately versioned at local/solar-panel/v-4c4bc58014a18b3181095a34b880a4ab6565803f (hash cac98dc4f9751d509422bbffc362f49b2cd999ecfb4ee5c43a4bacffa3f58b28). Its source is the approved P2.1 narration; visual review fixture is offline-authored, not a fresh Gemini response. The comparison-only approval actor is offline-visual-review. Normal live speech explicitly rejects such review versions; cached-only mode forbids new requests. All four speech MP3s and word intervals are byte-identical to the P2.1 production. Scene boundaries unchanged: 0, 140, 294, 470, 755 frames. Eight phrase-driven beats, 15 captions, highlighted preset.
+
+| Evidence | Path / result |
+|---|---|
+| Before MP4 | runs/local/solar-panel/video-9dec0bea4bec2a49ea038397148e31fa756ca030/output.mp4 |
+| After MP4 | runs/local/solar-panel/video-53d287195add2065941297d6612d414d3f52fa7c/output.mp4 |
+| Before/after montage | runs/p22-solar-before-after.jpg |
+| Solar final AC state | runs/p22-solar-ac.png (24.3 s, extracted from final MP4) |
+| API stills | runs/local/api-premium/review-b806dffed6c6554062b9487da2606974b99ba688/preview-frames/ ; runs/p22-api-stills.jpg |
+| Habit stills | runs/local/habit-premium/review-7417acee7dd750e0d8bae3f1a32fc1a18aecfc70/preview-frames/ ; runs/p22-habit-stills.jpg |
+| Final media | H.264 + AAC, 1080 x 1920, 30 FPS, 755 frames, 25.166667 s video / 25.194667 s audio, 6,873,537 bytes; render elapsed 178.159 s |
+| Integrity | Full stream decode passed, 17 verified artifact hashes, recomputed engine/timeline matched, zero regenerated clips |
+| Tests | TypeScript exit 0; npm.cmd test 50 passed, 0 failed/skipped (42 prior + eight new), including all assets, contracts, layout, label collision, cue behavior, packed geometry and cached-only enforcement |
+
+Inspected final 10 representative scene frames, plus late solar and API states. Solar has recognizable cell panel, photon/atom, charge separation schematic and labeled inverter-to-house sequence with illuminated windows. API uses reusable client/server/database/phone objects and returns illustrative 08:42. Everyday habit uses book, clock and reader without topic-specific renderer branches. Improved visual hierarchy, caption readability and object continuity. Some diagrams remain stylized, layouts repeat patterns and artwork is not production-quality acceptance evidence until owner playback review. Label layout is heuristic, limited to three semantic subjects; compound illustrations still require dynamic primitives and occasional reviewed manual placement. No claim of fresh AI visual planning or Indian English narrator acceptance. The approved production band remains 27-30 s; comparison remains out-of-band-review-only.
+
+### Reproduce local comparisons
+
+```powershell
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run pipeline -- premium-review --run local/solar-panel/v-d8c7e16ca96283d7c68c09fd2a0a45d5a639b9a4 --render
+npm.cmd run pipeline -- stills --fixture api-premium
+npm.cmd run pipeline -- stills --fixture habit-premium
+```
+
+Recommended next checkpoint: manual before/after playback review, then explicitly authorize a small Gemini-only test using a distinct topic and the updated catalog/schema. Verify model access/free quota, budget one initial request with at most one authorized corrective request, preserve raw response and normalization audit, validate locally, render stills and inspect semantic object choices, relationships, geometry and visual storytelling before any speech. New narration requires separate authorization. No fresh live test executed here.
+
+## P2.2 interruption recovery verification
+
+The final reviewed artifact set was already completed before interruption; no implementation or rendering was repeated. Independently verified all 17 final manifest hashes, the approved comparison plan, recomputed timeline and current engine fingerprint. Four cached speech clips are byte-identical to P2.1; word timing and frame boundaries are unchanged; eight beats and 15 captions. FFprobe and full H.264/AAC decode passed again. Both API and habit preview directories contain nine PNGs, and the montage evidence for all three topics was reinspected. npm.cmd run typecheck exited 0 and npm.cmd test exited 0 (50 passed, 0 failed, 0 skipped). Generated media and credential file remain ignored. No provider calls or dependencies added. Offline deliverables complete; human visual acceptance and controlled live Gemini visual-planning verification remain pending.
+
+## P2.3 live Gemini verification - noise-cancelling headphones
+
+P2.2 accepted for progression by owner. Authorized one generation request only. Existing Gemini 3.8 Flash configuration used; model discovery succeeded. Added explicit single-attempt CLI mode, retained prior journals and normal two-attempt behavior for other authorized workflows, and added a non-speech silent-review render mode for validated Gemini plans without implying storyboard approval. Fixed malformed range punctuation in the existing prompt and supplied the owner-specified learning requirements as notes, with no authored visual instructions.
+
+Command: npm.cmd run pipeline -- gemini --topic "How noise-cancelling headphones work" --notes "Explain how external sound is detected, how an opposing sound wave is generated, and how destructive interference reduces unwanted noise." --single-attempt --confirm-free-tier
+
+Actual: one model metadata GET passed; one generation POST returned HTTP 503 (high demand) after 1819 ms. No storyboard or usage/token metadata returned. Journal and redacted failure evidence: runs/local/topic-a62cae0fa14a048aed75a0a8f73b9204/gemini-p20-r3/gemini-report.json; gemini-request-1.json and gemini-model.json preserved. No retry, no additional Gemini generation, no ElevenLabs request. No fresh storyboard, screenshots, video, validation outcome or automatic visual quality result available due to provider failure. The silent-review render path is implemented/typechecked but not exercised on this failed experiment.
+
+TypeScript passed; npm.cmd test 51 passed, 0 failed, 0 skipped, including a mocked single-attempt invalid response that rejects any automatic correction. No dependencies added; git diff --check passed (line ending notices only). Next checkpoint: separate explicit authorization for a new attempt when model demand subsides; preserve the exhausted journal. No major engine redesign undertaken.
+
+## P2.3 final authorized retry
+
+The owner authorized exactly one additional request, for the identical headphone topic and learning requirements. Used the existing journal and --retry-unknown-outcome flag. The second and final POST returned HTTP 503 high demand after 2565 ms. Request record gemini-request-2.json and redacted report gemini-attempt-2-failure.json are preserved under runs/local/topic-a62cae0fa14a048aed75a0a8f73b9204/gemini-p20-r3/. Original failure report unchanged. Two total generation attempts, no automatic retries, no returned storyboard or usage metadata, no ElevenLabs calls, no MP4 or preview from this experiment. No implementation changes; previous 51 passing tests and TypeScript pass remain the last verification. Stop as instructed; P2.3 remains blocked by provider availability.
+
+## P2.3 Groq experimental verification — noise-cancelling headphones
+
+Owner authorized one Groq generation request, Free Tier only, after two Gemini HTTP 503 failures. Explicit experimental CLI uses the same creative prompt, compact storyboard JSON schema (best-effort structured output), existing audited normalization and strict local validation. Gemini stays the existing provider; no fallback or dependencies added. The existing .env* ignore rule covers .env.groq (git check-ignore confirmed). Groq's published Free Plan lists GPT-OSS 120B at 10 RPM, 100 RPD, 8,000 TPM and 200,000 TPD (https://console.groq.com/docs/rate-limits). Model metadata GET confirmed openai/gpt-oss-120b active; account billing tier and precise remaining quota are not independently exposed by this endpoint. Used the owner-designated Free Tier key, with no purchase or upgrade initiated.
+
+Command: npm.cmd run pipeline -- groq --topic "How noise-cancelling headphones work" --notes "Explain how external sound is detected, how an opposing sound wave is generated, and how destructive interference reduces unwanted noise." --confirm-free-tier
+
+Actual: one model metadata GET and one successful generation POST. Usage: 1,838 prompt tokens, 1,612 completion tokens (including 235 reasoning tokens), total 3,450. Original response and request records retained in runs/local/groq-topic-a62cae0fa14a048aed75a0a8f73b9204/groq-p23/ (groq-response.json, groq-request.json, groq-model.json, groq-report.json). Three vector scenes of nine seconds each; initial strict validation failed at three motion beats (unsupported fade/direction/distance fields) and scene one's vector visual (extraneous component). Independent inspection also found all three cue block IDs and exact phrases do not match their narration, the final connector references another connector, and final detail arrangement has three semantic subjects. Visual storytelling is limited: person labeled headphones, particle and photon substituted for sound waves; no actual waveforms or depiction of phase cancellation. Narration is brief and imprecise about the microphone converting sound and phase inversion. These are substantive automatic generation failures. No manual creative edits, no approved or validated storyboard, no rendered silent MP4 or screenshots. No further Groq, Gemini or ElevenLabs requests. P2.3 remains blocked on automatic visual plan quality.
+
+Verification: npm.cmd run typecheck exit 0; npm.cmd test 53 passed, 0 failed/skipped (51 existing + 2 Groq adapter/journal tests); git diff --check exit 0 (line-ending notices only). New Groq provider and pipeline files, CLI, manifest/artifact contract, shared Gemini prompt/schema/validation exports, and generalized provider silent-review/stills routing. Existing generated media preserved. Next checkpoint: review the saved failure and agree on a provider/planning strategy before authorizing new generation. No major visual-engine redesign and no commit/push.

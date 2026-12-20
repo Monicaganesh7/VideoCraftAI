@@ -1,0 +1,279 @@
+{
+  "schemaVersion": 1,
+  "title": "Make time for one page",
+  "objective": "Use a visible cue and a tiny reading goal to start a habit.",
+  "input": {
+    "schemaVersion": 1,
+    "topic": "A daily reading habit",
+    "category": "motivational",
+    "targetSeconds": 30,
+    "voicePreset": "indian-english-female",
+    "theme": "clean",
+    "captionPreset": "minimal"
+  },
+  "sources": [],
+  "warnings": [
+    "Offline-authored semantic renderer fixture; silent timing."
+  ],
+  "scenes": [
+    {
+      "id": "scene-cue",
+      "purpose": "Prepare the book tonight",
+      "artDirection": "coastal",
+      "visual": {
+        "mode": "vector",
+        "viewBox": [
+          0,
+          0,
+          1000,
+          1000
+        ],
+        "objects": [
+          {
+            "id": "pool-of-light",
+            "kind": "ellipse",
+            "cx": 500,
+            "cy": 610,
+            "rx": 450,
+            "ry": 300,
+            "fillToken": "warm",
+            "opacity": 0.19
+          },
+          {
+            "id": "table",
+            "kind": "path",
+            "d": "M 90 716 L 730 637 L 920 735 L 270 830Z",
+            "fillToken": "deep",
+            "shade": "accent"
+          },
+          {
+            "id": "table-edge",
+            "kind": "path",
+            "d": "M 90 716 L 270 830 L 920 735 L 920 765 L 270 862 L 90 745Z",
+            "fillToken": "ink"
+          },
+          {
+            "id": "book",
+            "kind": "semantic",
+            "asset": "book",
+            "label": "Leave it in sight",
+            "x": 500,
+            "y": 465,
+            "size": 700,
+            "color": "warm"
+          }
+        ]
+      },
+      "events": [],
+      "composition": {
+        "layout": "detail",
+        "arrangement": "detail",
+        "headline": [
+          "Set the cue",
+          "tonight."
+        ],
+        "tone": "dark",
+        "camera": "push",
+        "beats": [
+          {
+            "id": "cue",
+            "targetId": "book",
+            "cue": {
+              "blockId": "line",
+              "phrase": "leave a book",
+              "occurrence": 1
+            },
+            "preset": "focus",
+            "durationMs": 850
+          }
+        ]
+      },
+      "estimatedSeconds": 6,
+      "narration": [
+        {
+          "id": "line",
+          "text": "Tonight, leave a book where you can see it."
+        }
+      ],
+      "pronunciation": [],
+      "sourceRefs": []
+    },
+    {
+      "id": "scene-anchor",
+      "purpose": "Link the action to a routine",
+      "artDirection": "coastal",
+      "visual": {
+        "mode": "vector",
+        "viewBox": [
+          0,
+          0,
+          1000,
+          1000
+        ],
+        "objects": [
+          {
+            "id": "morning",
+            "kind": "circle",
+            "cx": 500,
+            "cy": 460,
+            "r": 430,
+            "fillToken": "mist",
+            "shade": "accent",
+            "opacity": 0.26
+          },
+          {
+            "id": "clock",
+            "kind": "semantic",
+            "asset": "clock",
+            "label": "A daily routine",
+            "color": "secondary"
+          },
+          {
+            "id": "book",
+            "kind": "semantic",
+            "asset": "book",
+            "label": "One page",
+            "color": "warm"
+          },
+          {
+            "id": "habit",
+            "kind": "connector",
+            "from": "clock",
+            "to": "book",
+            "text": "Next",
+            "style": "neutral"
+          }
+        ]
+      },
+      "events": [],
+      "composition": {
+        "layout": "detail",
+        "arrangement": "pair",
+        "headline": [
+          "After breakfast,",
+          "read one page."
+        ],
+        "tone": "light",
+        "camera": "push",
+        "beats": [
+          {
+            "id": "start",
+            "targetId": "habit",
+            "cue": {
+              "blockId": "line",
+              "phrase": "After breakfast",
+              "occurrence": 1
+            },
+            "preset": "trace",
+            "durationMs": 1300
+          },
+          {
+            "id": "read",
+            "targetId": "book",
+            "cue": {
+              "blockId": "line",
+              "phrase": "one page",
+              "occurrence": 1
+            },
+            "preset": "focus",
+            "durationMs": 700
+          }
+        ]
+      },
+      "estimatedSeconds": 6,
+      "narration": [
+        {
+          "id": "line",
+          "text": "After breakfast, read one page. You can decide whether to keep going."
+        }
+      ],
+      "pronunciation": [],
+      "sourceRefs": []
+    },
+    {
+      "id": "scene-continue",
+      "purpose": "Keep it small and repeatable",
+      "artDirection": "coastal",
+      "visual": {
+        "mode": "vector",
+        "viewBox": [
+          0,
+          0,
+          1000,
+          1000
+        ],
+        "objects": [
+          {
+            "id": "floor",
+            "kind": "path",
+            "d": "M 50 850 Q 360 740 950 800 L 950 1000 L 50 1000Z",
+            "fillToken": "deep",
+            "shade": "ink"
+          },
+          {
+            "id": "reader",
+            "kind": "semantic",
+            "asset": "person",
+            "x": 500,
+            "y": 430,
+            "size": 600,
+            "color": "accent"
+          },
+          {
+            "id": "book",
+            "kind": "semantic",
+            "asset": "book",
+            "x": 500,
+            "y": 720,
+            "size": 340,
+            "color": "warm"
+          }
+        ]
+      },
+      "events": [],
+      "composition": {
+        "layout": "detail",
+        "arrangement": "hero",
+        "headline": [
+          "Small steps",
+          "add up."
+        ],
+        "tone": "dark",
+        "camera": "push",
+        "beats": [
+          {
+            "id": "repeat",
+            "targetId": "book",
+            "cue": {
+              "blockId": "line",
+              "phrase": "repeat it",
+              "occurrence": 1
+            },
+            "preset": "focus",
+            "durationMs": 1000
+          },
+          {
+            "id": "steady",
+            "targetId": "reader",
+            "cue": {
+              "blockId": "line",
+              "phrase": "tomorrow",
+              "occurrence": 1
+            },
+            "preset": "focus",
+            "durationMs": 650
+          }
+        ]
+      },
+      "estimatedSeconds": 6,
+      "narration": [
+        {
+          "id": "line",
+          "text": "Choose a small action and repeat it tomorrow."
+        }
+      ],
+      "pronunciation": [],
+      "sourceRefs": []
+    }
+  ]
+}

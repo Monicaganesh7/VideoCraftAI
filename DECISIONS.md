@@ -31,3 +31,98 @@ Implemented on feature/p0-foundation and pending owner review. Evidence is recor
 | D015 | Keep deterministic plan/review bytes separate from real audit timestamps. Verify recorded artifact hashes and identities on repeat use. | Independent runs can reproduce the storyboard exactly and still record when work happened. A repeat run leaves its successful checkpoint intact. |
 | D016 | Use a per-run exclusive file lock, an application-controlled artifact vocabulary, and same-directory temporary writes followed by rename. | Cooperating CLI processes serialize updates. A new plan version preserves prior artifacts. Replacing a completed immutable artifact with different bytes fails. A leftover lock after abrupt termination requires inspection. |
 | D017 | Limit P0 to four named hand-authored fixtures and a bounded declarative object vocabulary. | Each category has a reviewable plan, including one vector example. All persisted sample runs await an explicit local operator action. Media and the full evaluation set belong to later milestones. |
+
+## P1 decisions
+
+| ID | Decision | Reason and evidence |
+|---|---|---|
+| D018 | Work directly on main for this individual project. Owner approval is required before commit or push. | Owner simplified the Git workflow. AGENTS.md records it. |
+| D019 | Use one frame-driven React composition for Studio, programmatic MP4 and representative stills. | The preview and renderer consume the same fixture plan and synthetic frame compiler. The approved water-cycle run exercised both component and vector modes. |
+| D020 | Label fixture timing explicitly and render a silent stream. | P1 can exercise caption and animation boundaries without synthesizing speech or claiming real alignment. Verified 420 frames and no audio stream. |
+| D021 | Interpret strict vector objects through trusted SVG elements with bounded coordinates, group references and an explicit path-command vocabulary. | Fixed commands and numeric transforms keep external code and arbitrary markup out of the renderer. Invalid groups and paths are covered by tests. |
+| D022 | Validate the encoded MP4 with a stream probe and a full decode before saving success. | A metadata-only check cannot exercise every encoded frame. The Windows compositor requires an explicit supported encoder for FFmpeg's null output. |
+
+## P1.1 decisions
+
+| ID | Decision | Rationale and impact |
+|---|---|---|
+| D023 | Keep topic-specific art in separately versioned fixtures. Optional art direction, bounded geometry, tokens and cue options extend the existing schema. | Coastal landscape and technical schematic share one trusted renderer. Existing fixture hashes remain valid. |
+| D024 | Generate draft stills in a separate review directory keyed by plan and engine inputs. Reserve MP4 rendering for approved plans. | Repeated review renders verify immutable bytes while preserving earlier approved evidence. Legacy successful renders without a matching engine fingerprint are archival only. |
+| D025 | Use fixed portrait illustration and caption regions, system serif titles and sans-serif captions. | Both topics can be inspected at mobile size with deterministic synthetic timing. Final visual acceptance remains with the owner. |
+
+## P1.2 decisions
+
+| ID | Decision | Reason and evidence |
+|---|---|---|
+| D026 | Add opt-in hook, split, and detail layouts within the existing versioned scene contract. Use trusted gradient tokens and a shared caption layer. | Geometry stays declarative. Old plans retain their original renderer path. The fixture review exercises the two palettes and both visual modes. |
+| D027 | Resolve flow, stagger, and focus to the existing phrase anchors. Compute group staggering, easing, and depth in the renderer. Keep wipes visual-only. | Water Atlas replaces 30 hand-authored translations with three flow beats. Tests cover the start, settle, end, short-scene wipe, and rejection of invalid cues. Synthetic fixture timing continues to stand in for later measured alignment. |
+| D028 | Keep P1.2 fixtures and review artifacts separate from prior plans. Sample openings, representative beats, both sides of each wipe, and final frames. | Renderer changes participate in the review fingerprint. The owner decides visual acceptance after playback. Preview evidence supports implementation review independently of any approved full export. |
+
+## P2.0 decisions
+
+| ID | Decision | Reason and evidence |
+|---|---|---|
+| D029 | Use the Gemini Developer API REST endpoint with structured JSON and an explicitly selected free-tier-eligible Flash model. | Node fetch adds no dependency. The model GET checks access and generation support. The operator confirms the project's Free Tier and quota in AI Studio. The live check awaits a key. |
+| D030 | Journal each attempted request before sending it, preserve the response exactly, and validate the plan before creating the approval checkpoint. | One corrective request is available for a completed invalid storyboard. Unknown outcomes stop. Remotion consumes the saved plan with synthetic timing, and provider credentials stay in the Node CLI. Mocked verification passed. |
+| D031 | Use a configurable five-minute default deadline for storyboard POSTs and report only redacted transport diagnostics. | The first live POST left a journal entry and no response. An explicit recovery flag may spend the one remaining request after owner review of usage. It preserves the first attempt and the existing two-request limit. Verified with mocks only. |
+
+## P2.0 offline compatibility decisions
+
+| ID | Decision | Reason and evidence |
+|---|---|---|
+| D032 | Compact provider geometry arrays and explicit per-kind prompt instructions. | The wide optional-field provider schema led to irrelevant points and missing style fields. The new schema is small and the local discriminated Zod contracts remain authoritative. Live acceptance still needs authorized verification. |
+| D033 | Narrow deterministic normalization before strict validation, with a per-field audit. | Decode packed geometry, remove only mathematically redundant landmarks, supply safe style defaults, and preserve unambiguous hierarchy via explicit groups. Reject ambiguous geometry, unknown keys, invalid supplied values and unresolved references. The archived Gemini response yielded a valid unchanged-narration plan with 49 recorded edits. |
+| D034 | Expose a credential-free offline replay command and integrity-checked saved-run stills. | Reuse the exhausted experiment without new calls. Preserve the original failure report and response, retain immutable plan approval boundaries, and fingerprint previews against the Gemini composition source. |
+
+## P2.1 decisions
+
+| ID | Decision | Rationale and evidence |
+|---|---|---|
+| D035 | ElevenLabs timestamp REST adapter with Multilingual v2 and configured voice preset IDs, explicit per-run character budget and Free Tier/voice checks. | A single request returns scene audio and alignment. No automatic retry on unknown outcomes; original response retained. Official contract and mocked requests verified, actual account access pending. |
+| D036 | Separate owner/project speech cache and dependency-keyed production from approved storyboard. | Visual/caption changes can reuse compatible speech; changed text, pronunciation, voice/model invalidate relevant clip. Original approval and prior outputs are preserved. Repeating the narrated demo reused all four assets and the verified MP4. |
+| D037 | Compile end-exclusive scene frames from decoded PCM lengths and word spans from validated character alignment. | Preserve actual speech length, reject missing or unreconciled alignment, invalid cue intervals and out-of-band live duration. Three caption presets use the shared editorial layer and timed words. |
+| D038 | Use separately labeled Windows speech clips for offline integration and test-only approval. | Whole-scene SAPI word-event offsets were inconsistent; measured clip boundaries make mock timing reproducible without fabricated live alignment. 71.133-second H.264/AAC MP4 passed full decode; the 30-second target band deliberately failed and source Gemini plan remains unapproved. |
+| D039 | Accept explicit topic/script and narrator inputs to the existing Gemini CLI with an independent bounded journal per input. | Continue the local workflow beyond the solar experiment without resetting its exhausted budget. New input behavior was verified using mocks only. |
+
+## P2.1 live verification preparation
+
+| ID | Decision | Reason and evidence |
+|---|---|---|
+| D040 | Create a separately reviewable factual narration revision for the saved solar plan before speech. | Existing narration implied DC directly powers the home and oversimplified charge separation. DOE references support the revised wording. Original Gemini artifacts retained, exact changes audited, both versions awaiting approval. |
+| D041 | Cap the proposed controlled test at 413 input characters on a verified free account. | Four corrected scenes total 413 characters and 62 words. Credentials and voice IDs missing; no provider calls made. Verify account quota and Free Tier eligible voice before the explicitly authorized speech requests. |
+
+| D042 | Preserve the authorized 413-credit budget when preflight lacks required read-only scopes. | Owner approved revised plan; ElevenLabs rejected subscription, model and voice metadata requests with missing_permissions. Zero speech requests, so no credits consumed. Resume after read scopes are enabled and actual eligibility checks pass. |
+
+## P2.1 live review completion
+
+| ID | Decision | Reason and evidence |
+|---|---|---|
+| D043 | Permit the configured Sarah voice for the explicitly approved one-time technical test. | Free Tier and Multilingual v2 verified. Sarah and Adam are American English; none of the 21 accessible voices matched Indian English. The product narrator requirement remains open. Actual usage 330 credits across four requests. |
+| D044 | Explicit cache-only duration exception for technical review, while retaining the production duration gate. | Measured speech yielded 25.167 seconds. Owner approved a review-only MP4 from the unchanged speech. Cache-only mode forbids new requests before journaling. Saved production QA marks out-of-band-review-only; 42 tests passed. |
+| D045 | Verify a completed interrupted run by its immutable production manifest and media, avoiding rerender. | All 17 hashes, four cached responses, deterministic timeline and captions, engine fingerprint, media profile and full decode passed. Retain the original output and require human visual/listening review. |
+
+## P2.2 decisions
+
+| ID | Decision | Reason and evidence |
+|---|---|---|
+| D046 | Add a 20-object trusted semantic library within the existing vector scene contract. | Reusable original illustrations communicate recognizable concepts without per-topic React videos. Existing primitive and ProcessFlow paths remain supported; remote resources and arbitrary code excluded. |
+| D047 | Use bounded automatic arrangements and semantic connectors, with explicit placement when necessary. | One to three subjects and up to six validated relationships reduce coordinate burden. Trace/activate support phrase-driven flow and state, and label alternate placement reduces collisions. |
+| D048 | Keep Gemini wire shape schema flat and instruct creative direction through catalog, subject order, relationships and motion. | Strict local parsing and audited packed-coordinate decoding retained; fresh provider schema complexity and art direction remain unverified. |
+| D049 | Use separately audited offline-authored visual comparisons and immutable cached live speech. | Recreated 25.167-second solar MP4 with identical audio and word times, 8 beats and highlighted captions; API and habit fixtures show reuse. 50 tests passed. Review-only status and original production requirements remain enforced. |
+
+| D050 | Reuse completed P2.2 review artifacts after interruption and restore the status overview. | Saved output already matched the current implementation fingerprint and all 17 artifact hashes. Full decode and 50 regression tests passed again. Historical overview reconstructed from the committed P0 status, decision log and archived evidence after an earlier status update dropped those sections. No rerender or provider requests. |
+
+## P2.3 decision
+
+| ID | Decision | Reason and evidence |
+|---|---|---|
+| D051 | Explicit single-attempt Gemini mode and silent review render entry point. | User authorized one request for a fresh noise-cancelling headphone plan; model GET passed, POST returned HTTP 503, journal retained. No retry or fabricated visuals. TypeScript and 51 tests passed; fresh visual evaluation remains blocked. |
+
+| D052 | Stop the P2.3 experiment after the explicitly authorized second POST also returned HTTP 503. | Identical topic and existing journal retained; both requests exhausted with no returned storyboard. Preserve failure report and avoid any further generation without new authorization. |
+
+## P2.3 Groq experiment decision
+
+| ID | Decision | Reason and evidence |
+|---|---|---|
+| D053 | Add an explicit Groq-only experimental CLI with one immutable request journal and best-effort structured output. | GPT-OSS 120B is listed on the Free Plan and model metadata confirmed active. Reuse identical creative direction, schema and strict validation without SDK or fallback. One POST returned 3,450 tokens; raw response preserved. |
+| D054 | Reject the generated Groq storyboard and preserve the initial quality evidence. | Invalid motion fields and visual discriminator failed strict parsing. Cue phrases/IDs, connector reference and arrangement are also incompatible; person/photon/particle substitutions do not depict headphones or wave interference. Creative repair would invalidate the experiment. No render and no retry; 53 tests and TypeScript passed. |

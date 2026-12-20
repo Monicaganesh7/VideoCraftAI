@@ -18,5 +18,5 @@ export async function preflight(root: string) {
   if (freeBytes < 1024 * 1024) throw new Error('Fixture output needs 1 MiB of free space');
   const probe = path.join(root, '.preflight-' + randomUUID());
   await fs.writeFile(probe, 'fixture', { flag: 'wx' }); await fs.unlink(probe);
-  return { mode: 'fixture', node: process.version, writable: true, freeBytes, providerCalls: 0, renderTooling: 'deferred to P1' };
+  return { mode: 'fixture', node: process.version, writable: true, freeBytes, providerCalls: 0, renderTooling: 'local Remotion fixture renderer' };
 }
