@@ -5,7 +5,7 @@ import { pageSession } from '@/auth/page-session';
 export default async function ProjectsLayout({ children }: { children: ReactNode }) {
   const { session } = await pageSession();
   return <>
-    {session && <SessionMonitor remainingMs={Date.parse(session.expiresAt) - Date.now()} />}
+    {session && <SessionMonitor ownerId={session.workspaceId} remainingMs={Date.parse(session.expiresAt) - Date.now()} />}
     {children}
   </>;
 }

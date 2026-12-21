@@ -11,6 +11,7 @@ import { createDatabaseConnection } from '../../src/db/client.ts';
 import { preferenceRepository, readProjectDraft, replaceProjectDraft } from '../../src/db/repositories.ts';
 import type { CommandRecord, ProjectRecord } from '../../src/db/records.ts';
 import { key } from '../../src/pipeline/hash.ts';
+import { fixture } from '../../src/pipeline/fixture.ts';
 import { encodeProjectCursor } from '../../src/projects/cursor.ts';
 import { handleProject } from '../../src/projects/http.ts';
 import { setupProjectCleanup } from '../../src/projects/setup.ts';
@@ -56,12 +57,16 @@ before(async () => {
 after(async () => { await pool?.close(); await replica?.stop(); });
 
 type Action = Parameters<typeof handleProject>[1];
-const methods = { list: 'GET', create: 'POST', read: 'GET', patch: 'PATCH', delete: 'DELETE', 'cleanup-status': 'GET' };
+const methods = {
+  list: 'GET', create: 'POST', read: 'GET', patch: 'PATCH', delete: 'DELETE', 'cleanup-status': 'GET',
+  'draft-read': 'GET', 'draft-patch': 'PATCH'
+};
 function call(action: Action, owner?: Owner, options: {
   id?: string; query?: string; body?: object | string; idempotencyKey?: string; origin?: string; contentType?: string;
 } = {}) {
   const url = origin + (action === 'cleanup-status' ? '/api/jobs' : '/api/projects') +
-    (options.id ? '/' + encodeURIComponent(options.id) : '') + (options.query ?? '');
+    (options.id ? '/' + encodeURIComponent(options.id) : '') +
+    (action === 'draft-read' || action === 'draft-patch' ? '/draft' : '') + (options.query ?? '');
   return handleProject(new Request(url, {
     method: methods[action],
     headers: {
@@ -327,6 +332,102 @@ test('cleanup retains dependent content and resumes by replaying the accepted co
   assert.equal(replay.headers.get('Idempotency-Replayed'), 'true');
   assert.deepEqual((await replay.json()).data, data);
   assert.equal((await (await call('cleanup-status', first, { id: data.jobId })).json()).data.state, 'succeeded');
+});
+
+test('idea reads and writes are owner scoped and the parent mirrors only the draft revision', async () => {
+  const { id } = await create(first, 'idea-config');
+  const response = await call('draft-read', first, { id });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'private, no-store');
+  const { data: initial } = await response.json();
+  assert.equal(initial.revision, 1);
+  assert.equal(initial.editablePlan, null);
+  assert.equal(initial.sourceStoryboardId, null);
+  assert.equal(initial.ownerId, undefined);
+  assert.equal(initial.config.voicePreset, 'indian-english-male');
+  const config = {
+    topic: '  How tides work 🌊  ', notes: '  Keep this context\n', script: '  Preserve narration\n',
+    audience: 'Students', category: 'interesting_facts', targetSeconds: 60,
+    voicePreset: 'indian-english-female', theme: 'dark', captionPreset: 'highlighted'
+  };
+  const body = { expectedRevision: 1, changes: { config } };
+  await expectError(await call('draft-read', second, { id }), 404, 'NOT_FOUND');
+  await expectError(await call('draft-patch', second, { id, body }), 404, 'NOT_FOUND');
+  await expectError(await call('draft-patch', first, { id, body, origin: 'https://untrusted.example.test' }), 403, 'ORIGIN_NOT_ALLOWED');
+  const patch = await call('draft-patch', first, { id, body });
+  const { data: saved } = await patch.json();
+  assert.equal(patch.status, 200);
+  assert.equal(saved.revision, 2);
+  assert.deepEqual(saved.config, { ...config, topic: 'How tides work 🌊' });
+  assert.equal(saved.contentHash, key({ config: saved.config, editablePlan: null }));
+  assert.deepEqual((await (await call('draft-read', first, { id })).json()).data, saved);
+  const parent = await projects().findOne({ _id: id });
+  assert.equal(parent?.revision, 1);
+  assert.equal(parent?.draftRevision, 2);
+  assert.equal(parent?.contentRevision.toString(), '2');
+  const noOp = await call('draft-patch', first, { id, body: { ...body, expectedRevision: 2 } });
+  assert.deepEqual((await noOp.json()).data, saved);
+});
+
+test('idea validation enforces allowed settings and merged Unicode limits while permitting incomplete drafts', async () => {
+  const { id } = await create(first, 'idea-validation');
+  const patch = (config: object, expectedRevision = 1) => call('draft-patch', first, { id, body: {expectedRevision, changes: {config}} });
+  for (const config of [
+    {}, { voicePreset: 'arbitrary-voice' }, { targetSeconds: 45 }, { category: 'other' }, { theme: 'clean' },
+    { captionPreset: 'other' }, { audience: 'x'.repeat(201) }, { topic: '🌊'.repeat(2001) },
+    { notes: '\ud800' }, { ownerId: second.id }, { script: null }
+  ]) await expectError(await patch(config), 422, 'VALIDATION_FAILED');
+  await expectError(await call('draft-patch', first, { id, body: {expectedRevision: 1, changes: {editablePlan: null}} }),
+    422, 'VALIDATION_FAILED');
+  assert.equal((await patch({ topic: '🌊'.repeat(2000), notes: 'n'.repeat(14000) })).status, 200);
+  const combined = await expectError(await patch({ script: 's'.repeat(6001) }, 2), 422, 'VALIDATION_FAILED');
+  assert.equal(combined.details.fieldErrors[0].path, 'config.script');
+  assert.equal((await patch({ topic: '', script: '' }, 2)).status, 200);
+  const { data } = await (await call('draft-read', first, { id })).json();
+  assert.equal(data.config.topic, '');
+  assert.equal(data.config.notes.length, 14000);
+});
+
+test('idea updates mark the existing working storyboard stale without changing its content or source', async () => {
+  const { id } = await create(first, 'idea-story');
+  const current = await readProjectDraft(dependencies.connection, first.id, id);
+  assert.ok(current);
+  const { ownerId, projectId, versionId, parentVersionId, ...editablePlan } = await fixture('water-atlas-p12');
+  const input = editablePlan.input;
+  const config = {
+    topic: input.topic, notes: input.notes ?? '', script: input.script ?? '', audience: input.audience ?? '',
+    category: input.category === 'interesting-facts' ? 'interesting_facts' as const : input.category,
+    targetSeconds: input.targetSeconds, voicePreset: input.voicePreset,
+    theme: input.theme === 'clean' ? 'clean_light' as const : input.theme, captionPreset: input.captionPreset
+  };
+  assert.equal(await replaceProjectDraft(dependencies.connection, first.id, id, 1, {
+    ...current, revision: 2, config, editablePlan, contentHash: key({ config, editablePlan }),
+    sourceStoryboardId: 'sbd_fixture', stale: false, validation: { valid: true, issues: [] }
+  }), true);
+  const patch = await call('draft-patch', first, { id, body: {expectedRevision: 2, changes: {config: {topic: 'New topic'}}} });
+  assert.equal(patch.status, 200);
+  const { data } = await patch.json();
+  assert.deepEqual(data.editablePlan, editablePlan);
+  assert.equal(data.sourceStoryboardId, 'sbd_fixture');
+  assert.equal(data.stale, true);
+  assert.equal(data.validation.valid, false);
+  assert.equal(data.validation.issues[0].code, 'STALE_PLAN');
+});
+
+test('parallel idea saves provide revision details and a tombstone fences subsequent writes', async () => {
+  await setupProjectCleanup(database());
+  const { id } = await create(first, 'idea-concurrency');
+  const patch = (topic: string, expectedRevision: number) =>
+    call('draft-patch', first, {id, body: { expectedRevision, changes: { config: { topic } } } });
+  const results = await Promise.all([patch('Tab one', 1), patch('Tab two', 1)]);
+  assert.deepEqual(results.map(response => response.status).sort(), [200, 409]);
+  const error = await expectError(results.find(response => response.status === 409)!, 409, 'REVISION_CONFLICT');
+  assert.deepEqual(error.details, { currentRevision: 2, reloadUrl: '/api/projects/' + id + '/draft' });
+  const deleted = await call('delete', first, { id, idempotencyKey: testKey('idea-concurrency-delete'), body: {expectedRevision:1, confirm:true} });
+  assert.equal(deleted.status, 202);
+  await expectError(await patch('Can’t resurrect a draft', 2), 404, 'NOT_FOUND');
+  await expectError(await call('draft-read', first, { id }), 404, 'NOT_FOUND');
+  assert.equal(await database().collection('drafts').countDocuments({ projectId: id }), 0);
 });
 
 test('expired or disabled sessions cannot read projects or replay commands', async () => {

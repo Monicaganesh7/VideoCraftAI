@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { steps } from '@/ui/project-shell';
 import { Workspace } from '@/ui/workspace';
+import { IdeaEditor } from '@/ui/idea-editor';
 import { requirePageSession } from '@/auth/page-session';
 import { ButtonLink, EmptyState } from '@/ui/primitives';
 import { TriangleAlert } from 'lucide-react';
@@ -20,6 +21,7 @@ export default async function ProjectPage({ params }: {params: Promise<{id: stri
   try {
     const { connection, config } = await authDependencies();
     const project = await projectService(connection, session.workspaceId, config.secret).get(id);
+    if (selected.slug === 'idea') return <IdeaEditor key={project.id} project={project} ownerId={session.workspaceId} />;
     return <Workspace step={selected.slug} project={project} />;
   } catch (error) {
     if (error instanceof HttpFailure && error.status === 404) notFound();

@@ -3,13 +3,12 @@ import {vectorObject} from '../visuals/vector.ts';
 import {composition, phraseAnchor as anchor} from '../visuals/motion.ts';
 import { z } from 'zod';
 import { id, version, words } from './common.ts';
+import { captionPreset, targetSeconds, voicePreset } from './input-options.ts';
 
 export const inputSchema = z.object({
   schemaVersion: version, topic: words(2000), notes: words(20000).optional(), script: words(20000).optional(),
   category: z.enum(['educational', 'interesting-facts', 'motivational', 'storytelling']), audience: words(500).optional(),
-  targetSeconds: z.union([z.literal(30), z.literal(60), z.literal(90)]),
-  voicePreset: z.enum(['indian-english-male', 'indian-english-female']),
-  theme: z.enum(['clean', 'dark', 'vibrant']), captionPreset: z.enum(['minimal', 'bold', 'highlighted'])
+  targetSeconds, voicePreset, theme: z.enum(['clean', 'dark', 'vibrant']), captionPreset
 }).strict();
 const label = z.object({
   id, kind: z.literal('label'), text: words(160),

@@ -178,8 +178,8 @@ F00 preserves the completed local prototype engineering capabilities and histori
 | F03 — Better Auth and invitation-based registration backend | Complete and Atlas verified |
 | F04 — Authentication UI and protected routes | Complete. Owner confirmed Atlas-backed registration reached the dashboard. |
 | F05 — Project management APIs | Complete on dev. Owner confirmed Atlas migration 003-project-cleanup applied. |
-| F06 — Dashboard and My Videos library | Implemented and verified locally on dev. Awaiting owner review. |
-| F07 — Idea draft API and autosave | Planned |
+| F06 — Dashboard and My Videos library | Complete on dev. Owner verified creation, persistence, search, rename and deletion against Atlas. |
+| F07 — Idea draft API and autosave | In progress on dev |
 | F08 — Creation workspace, AI brainstorming and voice previews | Planned |
 | F09 — Storyboard generation and persistence | Planned |
 | F10 — Storyboard review and manual scene editing | Planned |
@@ -362,7 +362,9 @@ Referenced the read-only tutorial files `apps/web/app/projects/page.tsx`, `apps/
 
 Targeted review covered session-derived ownership, saved route redirects, search validation and cursor binding, revision conflicts, idempotent retries, and dialog focus. The null-character query that MongoDB could not encode now returns a validation error. The first browser run passed both sets of interactions and exited with a proxy teardown error. After correcting the test proxy's shutdown handling, the complete browser run exited 0. Screenshots use disposable test data and are in ignored `runs/f06-browser/`.
 
-Changed the dashboard and My Videos pages, project creation and detail routes, `app/globals.css`, the workspace and studio shells, and the new project creation, library, card and dialog components. Updated `web/projects/client.ts`, `src/auth/navigation.ts`, project DTOs and search contracts in `src/projects/`, the project repository and shared flags in `src/db/`, and auth and database regression tests. F06 changed no dependency, migration or pipeline code. Atlas and paid services were not used for verification. The changes are uncommitted on `dev`.
+Changed the dashboard and My Videos pages, project creation and detail routes, `app/globals.css`, the workspace and studio shells, and the new project creation, library, card and dialog components. Updated `web/projects/client.ts`, `src/auth/navigation.ts`, project DTOs and search contracts in `src/projects/`, the project repository and shared flags in `src/db/`, and auth and database regression tests. F06 changed no dependency, migration or pipeline code. The browser and automated verification above used disposable local MongoDB.
+
+The owner subsequently verified project creation, persistence, search, rename and deletion against Atlas and confirmed F06 was committed. The baseline on `dev` is `18187b5`.
 
 ### Manual review
 
@@ -370,3 +372,23 @@ Changed the dashboard and My Videos pages, project creation and detail routes, `
 2. Use **Create video** to make a disposable project. Verify that its title and Draft badge remain after refreshing its Idea page and that it appears under Recent projects.
 3. Open **My Videos** and try title search, the Drafts filter and **Load more** if there are more than 12 matching projects. Rename the test project, refresh, and confirm the new title.
 4. On a narrow viewport, open Delete, cancel, then reopen and confirm deletion. Verify the test project disappears and its old URL returns 404.
+
+## F07 — Idea draft API and autosave
+
+Implemented and verified on `dev`, based on F06 commit `18187b5`. The interrupted checkpoint already contained the owner-scoped P06 GET and P07 PATCH (Idea configuration) draft API, shared input contract, transactional revision check and parent mirror, Idea editor, one-second debounced autosave, manual save, conflict comparison and same-tab recovery. The existing draft and pipeline contracts are reused. Blank drafts may be saved, while text and choice limits are validated before persistence. Changes preserve the working storyboard and mark it stale for review. An identical save returns the existing revision.
+
+Recovered the existing browser harness and completed verification. Corrected the option to navigate with an unresolved save by blocking project navigation until the save succeeds or the conflict is resolved. Sign-out also waits for an outstanding Idea save. Recovery copies remain scoped to the authenticated owner and project in session storage, and are purged on confirmed sign-out or account change. The read-only tutorial `apps/web/src/drafts/autosave.ts` and `apps/web/components/idea/idea-editor.tsx` were reviewed for recovery and comparison patterns. The existing VideoCraft implementation and Stitch layout were retained.
+
+| Verification | Actual result |
+|---|---|
+| `npm.cmd test` | 58 passed, 0 failed, 0 skipped; includes five autosave tests for debounce, in-flight edits, ambiguous writes, conflict recovery and invalid input |
+| `npm.cmd run test:db` | 24 passed, 0 failed, 0 skipped; includes four F07 tests for owner/origin isolation, validation, stale storyboard preservation, concurrent revisions and deletion fencing |
+| `npm.cmd run test:auth` | 9 passed, 0 failed, 0 skipped |
+| `npm.cmd run typecheck` | Exit 0, zero diagnostics |
+| `npm.cmd run build` | Exit 0; production draft route is dynamic |
+| `node --conditions=react-server runs/f07-browser.mjs` | Exit 0 on the production build, disposable MongoDB 8.0.12, local HTTPS and headless Edge. The initial sandboxed Edge launch did not complete; running with browser launch permission succeeded. Desktop 1440px verified authenticated load/retry, all fields, single debounced PATCH, save before Storyboard, blocked navigation on revision conflict, comparison/reapply, acknowledged lost response without duplicate PATCH, and recovery of pending input after refresh. Mobile 390px and 320px verified layout without horizontal overflow and caption persistence. Also verified other-owner recovery-copy purge on authenticated reload, save before sign-out and removal of recovery copies. Zero browser runtime exceptions. |
+| `git diff --check` | Exit 0 with Git line-ending notices only |
+
+Changed the draft API route, shared input choices and draft schema/service, project HTTP adapter, database records/repository, saved Idea page, project and studio layouts, project shell and session controls, shared form primitives, workspace preview, Idea editor/form, autosave and recovery storage modules, global Idea styles, autosave and database tests, and project documentation. The existing browser harness and four reviewed screenshots are in ignored `runs/f07-browser*` paths. No dependency, database migration or pipeline execution change was required. All 91 automated tests passed in the recovered session. Atlas data was untouched and no AI, speech or other paid service was called.
+
+F07 is ready for owner review. P07 currently accepts Idea configuration only; editable storyboard mutations, AI brainstorming, voice samples, generation and approval remain for their designated milestones. The Storyboard page remains a layout preview. No commit or push was made, and F08 was not started.

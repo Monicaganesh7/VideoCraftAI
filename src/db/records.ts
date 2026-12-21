@@ -7,8 +7,10 @@ import { key } from '../pipeline/hash.ts';
 import { DatabaseError } from './config.ts';
 import { normalizedEmail } from '../auth/credentials.ts';
 import { projectFlags } from '../projects/model.ts';
+import { voicePreset } from '../contracts/input-options.ts';
+import { configSchema, type DraftConfig } from '../projects/draft-model.ts';
 
-export { normalizedEmail };
+export { normalizedEmail, voicePreset, configSchema, type DraftConfig };
 
 export const recordLimit = 256 * 1024;
 export const receiptLimit = 32 * 1024;
@@ -17,7 +19,6 @@ export const text = (max: number, min = 0) => z.string().refine(s => [...s].leng
 export const int = z.number().int().min(0).max(2147483647);
 const revision = int.min(1);
 const positiveLong = z.instanceof(Long).refine(n => n.greaterThanOrEqual(Long.ONE) && n.lessThanOrEqual(Long.fromNumber(Number.MAX_SAFE_INTEGER)));
-export const voicePreset = inputSchema.shape.voicePreset;
 export const timezone = text(100, 1).refine(zone => {
   try { new Intl.DateTimeFormat('en', { timeZone: zone }); return !/^[+-]/.test(zone); } catch { return false; }
 });
@@ -25,14 +26,6 @@ export const base = z.object({ _id: opaqueId, schemaVersion: z.literal(1), creat
 const owned = base.extend({ ownerId: opaqueId });
 const projectOwned = owned.extend({ projectId: opaqueId });
 const lease = z.object({ holder: opaqueId, until: z.date(), fence: positiveLong }).strict();
-
-export const configSchema = z.object({
-  topic: text(2000), notes: text(20000), script: text(20000), audience: text(200),
-  category: z.enum(['educational', 'interesting_facts', 'motivational', 'storytelling']),
-  targetSeconds: inputSchema.shape.targetSeconds, voicePreset,
-  theme: z.enum(['clean_light', 'dark', 'vibrant']), captionPreset: inputSchema.shape.captionPreset
-}).strict().refine(c => [...c.notes].length + [...c.script].length <= 20000, 'Combined notes and script exceed limit');
-export type DraftConfig = z.infer<typeof configSchema>;
 
 export function toEngineInput(value: DraftConfig): InputConfig {
   const c = configSchema.parse(value);

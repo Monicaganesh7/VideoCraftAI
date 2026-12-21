@@ -180,3 +180,11 @@ Implemented on feature/p0-foundation and pending owner review. Evidence is recor
 | D075 | Add an optional literal title query to the owner-scoped projects list and bind it to the cursor. | A search can find matching projects beyond the first page without fetching the full library. Tests verified query, filter and owner isolation and validation before MongoDB access. |
 | D076 | Create projects on explicit form submission and preserve the pending request across a reload in the same browser tab. | Opening the creation page has no write effects. Browser verification confirmed that retrying an accepted creation whose response was lost reused its key and opened a single saved project. |
 | D077 | Retain explicit revision review for rename and use a native confirmation dialog for deletion. | A stale rename can reload current details and preserve typed text. Browser checks verified same-project navigation, keyboard cancellation and focus return, and immediate removal after confirmed deletion. |
+
+## F07 Idea draft and autosave decisions
+
+| ID | Decision | Reason and evidence |
+|---|---|---|
+| D078 | Use owner-scoped P06/P07 Idea configuration saves with expected draft revision, canonical content hash and an atomic parent revision mirror. | Concurrent PATCH requests produce one successful save and one 409. Identical content preserves its revision; changing Idea fields preserves the working storyboard and marks it stale. Existing immutable pipeline artifacts and migration definitions are unaffected. |
+| D079 | Debounce Idea changes for one second and serialize PATCH requests against the last acknowledged revision. | Typing during a save is queued. After an uncertain response, read the current draft before deciding whether to retry. Explicit conflict resolution reapplies the locally changed fields to the latest saved version, retaining unrelated newer settings. Automated tests and browser checks passed. |
+| D080 | Retain owner/project-scoped same-tab recovery, and await a successful save before project navigation or sign-out. | Refresh recovery and blocked Storyboard navigation during a conflict passed in the production browser harness. Recovery copies are cleared on confirmed sign-out and other-owner copies are purged on account change. |

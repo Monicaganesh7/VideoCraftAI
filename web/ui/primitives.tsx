@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { Clapperboard } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
 
-export function Brand() {
-  return <Link href="/" className="brand" aria-label="VideoCraft AI home">
+export function Brand({ onNavigate }: Pick<ComponentProps<typeof Link>, 'onNavigate'> = {}) {
+  return <Link href="/" className="brand" aria-label="VideoCraft AI home" onNavigate={onNavigate}>
     <span className="brand-mark"><Clapperboard size={19} aria-hidden="true" /></span>
     <span>VideoCraft <span className="accent">AI</span></span>
   </Link>;

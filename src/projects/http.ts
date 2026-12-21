@@ -8,9 +8,14 @@ import { HttpFailure, readJsonBody } from '../http/request.ts';
 import { getCleanupJob } from './cleanup.ts';
 import { createProject, deleteProject, idempotencyKey, listProjects, patchProject } from './contracts.ts';
 import { projectNotFound, projectService } from './service.ts';
+import { draftPatch } from './draft-model.ts';
+import { getIdeaDraft, saveIdeaDraft } from './drafts.ts';
 
-type ProjectAction = 'list' | 'create' | 'read' | 'patch' | 'delete' | 'cleanup-status';
-const methods = { list: 'GET', create: 'POST', read: 'GET', patch: 'PATCH', delete: 'DELETE', 'cleanup-status': 'GET' };
+type ProjectAction = 'list' | 'create' | 'read' | 'patch' | 'delete' | 'cleanup-status' | 'draft-read' | 'draft-patch';
+const methods = {
+  list: 'GET', create: 'POST', read: 'GET', patch: 'PATCH', delete: 'DELETE', 'cleanup-status': 'GET',
+  'draft-read': 'GET', 'draft-patch': 'PATCH'
+};
 const invalidQuery = () => new HttpFailure(400, 'INVALID_QUERY', 'Check the request query.');
 const invalidBody = () => new HttpFailure(422, 'VALIDATION_FAILED', 'Review the request fields and required preconditions.');
 
@@ -54,6 +59,11 @@ export async function handleProject(request: Request, action: ProjectAction, id?
       return reply(result.data, 201);
     }
     const target = validate(opaqueId, id, projectNotFound);
+    if (action === 'draft-read') return reply(await getIdeaDraft(dependencies.connection, ownerId, target));
+    if (action === 'draft-patch') {
+      const patch = validate(draftPatch, await readJsonBody(request), invalidBody);
+      return reply(await saveIdeaDraft(dependencies.connection, ownerId, target, patch));
+    }
     if (action === 'read') return reply(await service.get(target));
     if (action === 'cleanup-status') {
       const job = await getCleanupJob(dependencies.connection.db, ownerId, target);

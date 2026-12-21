@@ -124,26 +124,30 @@ export async function insertProjectRecords(db: Db, owner: string, input: { proje
   await insertUnique(() => db.collection<ConversationRecord>('conversations').insertOne(conversation, { session }));
 }
 
-export async function readProjectDraft(connection: DatabaseConnection, owner: string, projectId: string) {
-  return inTransaction(connection.client, async session => {
+export async function readProjectDraft(connection: DatabaseConnection, owner: string, projectId: string, session?: ClientSession) {
+  async function read(session: ClientSession) {
     const parent = await projectRepository(connection.db, owner).find(projectId, session);
     if (!parent) return null;
     const row = await connection.db.collection<DraftRecord>('drafts').findOne({ ownerId: owner, projectId }, { session });
     if (!row || row.revision !== parent.draftRevision) throw new DatabaseError('DB_REFERENCE_MISMATCH', 'Draft checkpoint differs from project.');
     return validateRecord(draftRecordSchema, row);
-  });
+  }
+  return session ? read(session) : inTransaction(connection.client, read);
 }
 
 // Low-level CAS must write the live parent in the same transaction, so a
 // concurrent tombstone or draft write cannot resurrect content.
-export async function replaceProjectDraft(connection: DatabaseConnection, owner: string, projectId: string, expectedRevision: number, next: DraftRecord) {
+export async function replaceProjectDraft(connection: DatabaseConnection, owner: string, projectId: string,
+  expectedRevision: number, next: DraftRecord, session?: ClientSession) {
   const record = validateRecord(draftRecordSchema, next);
   if (record.ownerId !== owner || record.projectId !== projectId || record.revision !== expectedRevision + 1)
     throw new DatabaseError('DB_REFERENCE_MISMATCH', 'Draft owner, parent or next revision differs.');
-  return inTransaction(connection.client, async session => {
+  async function replace(session: ClientSession) {
+    if (!session.inTransaction()) throw new DatabaseError('DB_TRANSACTION_REQUIRED', 'Draft writes require a transaction.');
     const projects = connection.db.collection<ProjectRecord>('projects');
     const parent = await projects.updateOne({ _id: projectId, ownerId: owner, deletedAt: null, draftRevision: expectedRevision }, {
-      $set: { draftRevision: record.revision, updatedAt: record.updatedAt }, $inc: { contentRevision: Long.ONE }
+      $set: { draftRevision: record.revision, 'flags.drafts': true },
+      $max: { updatedAt: record.updatedAt }, $inc: { contentRevision: Long.ONE }
     }, { session });
     if (!parent.matchedCount) return false;
     const result = await connection.db.collection<DraftRecord>('drafts').replaceOne({
@@ -151,5 +155,6 @@ export async function replaceProjectDraft(connection: DatabaseConnection, owner:
     }, record, { session });
     if (!result.matchedCount) throw new DatabaseError('DB_REFERENCE_MISMATCH', 'Draft checkpoint differs from project.');
     return true;
-  });
+  }
+  return session ? replace(session) : inTransaction(connection.client, replace);
 }
