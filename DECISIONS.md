@@ -171,3 +171,12 @@ Implemented on feature/p0-foundation and pending owner review. Evidence is recor
 | D071 | Use signed, owner-bound cursor pagination on the existing update-time and ID index. | The token is bound to the list route, filter and descending order and expires in 24 hours. Tests verified stable tie-breaking and rejection of foreign, expired and altered cursors. |
 | D072 | Tombstone and fence deletion in the same transaction as the cleanup job, outbox event and receipt. | Separate post-commit cleanup can resume from the same DELETE key. It scrubs supported local records only after checking dependencies and leaves later-stage work queued. The deletion receipt and status are available to the admitted owner. |
 | D073 | Add a separate operator migration for the cleanup job and outbox variants. | `003-project-cleanup` installs the two new validators and their initial indexes. Both install and verify succeeded on disposable MongoDB. The existing foundation and auth migration checksums remain valid. |
+
+## F06 dashboard and library decisions
+
+| ID | Decision | Reason and evidence |
+|---|---|---|
+| D074 | Use the existing studio shell and approved Stitch dashboard artwork. Render timestamps and independent status badges from F05 ProjectView responses. | The dashboard and library share their cards and actions. Desktop and emulated mobile checks verified real persisted project data and responsive layouts. |
+| D075 | Add an optional literal title query to the owner-scoped projects list and bind it to the cursor. | A search can find matching projects beyond the first page without fetching the full library. Tests verified query, filter and owner isolation and validation before MongoDB access. |
+| D076 | Create projects on explicit form submission and preserve the pending request across a reload in the same browser tab. | Opening the creation page has no write effects. Browser verification confirmed that retrying an accepted creation whose response was lost reused its key and opened a single saved project. |
+| D077 | Retain explicit revision review for rename and use a native confirmation dialog for deletion. | A stale rename can reload current details and preserve typed text. Browser checks verified same-project navigation, keyboard cancellation and focus return, and immediate removal after confirmed deletion. |

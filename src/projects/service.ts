@@ -10,10 +10,11 @@ import { HttpFailure } from '../http/request.ts';
 import { key } from '../pipeline/hash.ts';
 import { emptyProjectFlags, finishLocalCleanup, insertCleanup, prepareCleanup } from './cleanup.ts';
 import {
-  deletionAccepted, jobPath, projectCreateScope, projectPath, projectView, projectViewSchema,
+  deletionAccepted, jobPath, projectCreateScope, projectPath, projectView,
   type createProject, type deleteProject, type listProjects, type patchProject
 } from './contracts.ts';
 import { decodeProjectCursor, encodeProjectCursor } from './cursor.ts';
+import { projectViewSchema } from './model.ts';
 import { assertProjectCleanupReady } from './setup.ts';
 
 export const projectNotFound = () => new HttpFailure(404, 'NOT_FOUND', 'Resource not found.');
@@ -88,13 +89,14 @@ export function projectService(connection: DatabaseConnection, ownerId: string, 
   }
 
   return {
-    async list({ filter, limit, cursor }: z.infer<typeof listProjects>) {
-      const before = cursor === undefined ? undefined : decodeProjectCursor(cursor, ownerId, filter, secret);
+    async list({ filter, limit, cursor, q }: z.infer<typeof listProjects>) {
+      const before = cursor === undefined ? undefined : decodeProjectCursor(cursor, ownerId, filter, secret, q);
       const flag = filter === 'all' ? undefined : filter === 'needs_attention' ? 'needsAttention' : filter;
-      const { items, hasMore } = await projects.list(limit, before, flag);
+      const title = q ? new RegExp(q.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g, '\\$&'), 'i') : undefined;
+      const { items, hasMore } = await projects.list(limit, before, flag, title);
       const last = items.at(-1);
       const nextCursor = hasMore && last
-        ? encodeProjectCursor({ updatedAt: last.updatedAt, id: last._id }, ownerId, filter, secret)
+        ? encodeProjectCursor({ updatedAt: last.updatedAt, id: last._id }, ownerId, filter, secret, q)
         : null;
       return { data: items.map(projectView), page: { hasMore, nextCursor } };
     },

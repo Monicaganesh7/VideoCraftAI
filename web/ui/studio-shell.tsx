@@ -10,7 +10,7 @@ import { SignOutButton } from './session-controls';
 
 const navigation = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
-  { href: '/dashboard/videos', label: 'My videos', icon: Library },
+  { href: '/dashboard/videos', label: 'My Videos', icon: Library },
   { href: '/dashboard/scheduled', label: 'Scheduled posts', icon: CalendarClock },
   { href: '/settings/instagram', label: 'Instagram connection', icon: Camera },
   { href: '/settings', label: 'Profile and settings', icon: Settings }

@@ -177,8 +177,8 @@ F00 preserves the completed local prototype engineering capabilities and histori
 | F02 — MongoDB configuration and database schemas | Completed; Atlas verified by owner |
 | F03 — Better Auth and invitation-based registration backend | Complete and Atlas verified |
 | F04 — Authentication UI and protected routes | Complete. Owner confirmed Atlas-backed registration reached the dashboard. |
-| F05 — Project management APIs | Implemented and verified locally on dev. Awaiting owner review. |
-| F06 — Dashboard and My Videos library | Planned |
+| F05 — Project management APIs | Complete on dev. Owner confirmed Atlas migration 003-project-cleanup applied. |
+| F06 — Dashboard and My Videos library | Implemented and verified locally on dev. Awaiting owner review. |
 | F07 — Idea draft API and autosave | Planned |
 | F08 — Creation workspace, AI brainstorming and voice previews | Planned |
 | F09 — Storyboard generation and persistence | Planned |
@@ -340,4 +340,33 @@ The first database run passed 17 of 19 tests. The two deletion tests exposed Mon
 
 Changed `PROJECT_STATUS.md`, `DECISIONS.md`, `package.json`, `app/api/projects/route.ts`, `app/api/projects/[id]/route.ts`, `app/api/jobs/[id]/route.ts`, `src/auth/http.ts`, `src/http/request.ts`, `src/db/repositories.ts`, `src/db/schema.ts`, `src/projects/contracts.ts`, `src/projects/cursor.ts`, `src/projects/service.ts`, `src/projects/http.ts`, `src/projects/cleanup.ts`, `src/projects/setup.ts`, `scripts/projects-setup.ts` and `tests/db/projects.test.ts`. The production smoke script is under ignored `runs/`.
 
-Before exercising DELETE on the configured Atlas database, run `npm.cmd run projects:setup` with the existing operator credentials to install `003-project-cleanup`. A second run verifies the validators and indexes. The 001 and 002 migration definitions retain their existing checksums. F05 changes are uncommitted on `dev` for owner review.
+The F05 operator command `npm.cmd run projects:setup` installs `003-project-cleanup` using the existing migration credentials. A second run verifies the validators and indexes. The 001 and 002 migration definitions retain their existing checksums.
+
+The owner confirmed that Atlas migration `003-project-cleanup` applied successfully. The F05 implementation is committed on `dev`, with 81 passing automated tests recorded above. The owner report confirms migration application.
+
+## F06 — Dashboard and My Videos library
+
+Implemented on `dev`. The Stitch dashboard now greets the signed-in user and shows their recent projects. My Videos lists saved titles, update dates and independent status badges. It supports whole-library title search, the seven approved status filters and cursor pagination. Create video opens an explicit creation form and then takes the user to their saved project. The library handles rename and confirmed deletion with F05 revision and idempotency rules, and shows empty, loading and retry states. The saved Idea route verifies ownership and displays project metadata. Idea editing and autosave remain assigned to F07.
+
+Referenced the read-only tutorial files `apps/web/app/projects/page.tsx`, `apps/web/components/library/project-library.tsx`, `apps/web/components/library/client.ts`, `apps/web/app/api/projects/route.ts` and `apps/web/app/api/projects/[id]/route.ts`. Adapted the page session gate, cancellable loading, page deduplication, same-key retries and revision-conflict reload patterns. Implemented the Stitch/Midnight Plum layouts, native dialog, owner-scoped restoration of pending creation and server-side title search for VideoCraft's existing routes and contracts. No tutorial code or assets were copied. The dashboard uses approved Stitch artwork and neutral project cards until real thumbnails are available.
+
+| Verification | Actual result |
+|---|---|
+| `npm.cmd run typecheck` | Exit 0 with zero diagnostics |
+| `npm.cmd test` | 53 passed, 0 failed, 0 skipped |
+| `npm.cmd run test:auth` | 9 passed, 0 failed, 0 skipped |
+| `npm.cmd run test:db` | 20 passed, 0 failed, 0 skipped. New coverage verifies literal search across pages, ownership, query-bound cursors and invalid search input. |
+| `npm.cmd run build` | Exit 0 after resuming the interrupted build and again after the search validation fix. Dashboard, library and saved project routes render on demand. |
+| `node --conditions=react-server runs/f06-browser.mjs` | Final exit 0 on the production build with local HTTPS, disposable MongoDB and Edge. Desktop at 1440px verified greeting, recent projects, creation, same-key retry after reload, owner-only project routes, full-library search, filters, pagination, network retry and stale rename recovery. Mobile at 390px and 320px verified layout without horizontal overflow, dialog focus, Escape cancellation, focus return, confirmed deletion and the deleted project's 404. Zero browser runtime exceptions. |
+| `git diff --check` | Exit 0 with Git line-ending notices only |
+
+Targeted review covered session-derived ownership, saved route redirects, search validation and cursor binding, revision conflicts, idempotent retries, and dialog focus. The null-character query that MongoDB could not encode now returns a validation error. The first browser run passed both sets of interactions and exited with a proxy teardown error. After correcting the test proxy's shutdown handling, the complete browser run exited 0. Screenshots use disposable test data and are in ignored `runs/f06-browser/`.
+
+Changed the dashboard and My Videos pages, project creation and detail routes, `app/globals.css`, the workspace and studio shells, and the new project creation, library, card and dialog components. Updated `web/projects/client.ts`, `src/auth/navigation.ts`, project DTOs and search contracts in `src/projects/`, the project repository and shared flags in `src/db/`, and auth and database regression tests. F06 changed no dependency, migration or pipeline code. Atlas and paid services were not used for verification. The changes are uncommitted on `dev`.
+
+### Manual review
+
+1. Run `npm.cmd run dev` and sign in at the configured `BETTER_AUTH_URL`. Confirm the dashboard shows your name.
+2. Use **Create video** to make a disposable project. Verify that its title and Draft badge remain after refreshing its Idea page and that it appears under Recent projects.
+3. Open **My Videos** and try title search, the Drafts filter and **Load more** if there are more than 12 matching projects. Rename the test project, refresh, and confirm the new title.
+4. On a narrow viewport, open Delete, cancel, then reopen and confirm deletion. Verify the test project disappears and its old URL returns 404.

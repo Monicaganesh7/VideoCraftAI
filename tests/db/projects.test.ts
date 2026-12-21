@@ -197,6 +197,27 @@ test('listing is owner-scoped, uses overlapping flags, and paginates equal times
   await expectError(await call('list', first, { query: '?cursor=' + expired }), 400, 'INVALID_CURSOR');
 });
 
+test('title search spans pages, matches literally, respects ownership and binds the cursor to the query', async () => {
+  const a = await create(first, 'search-a', { title: 'Orbit [3] notes' });
+  const b = await create(first, 'search-b', { title: 'ORBIT [3] draft' });
+  await create(first, 'search-unmatched', { title: 'Orbit 3 notes' });
+  await create(second, 'search-foreign', { title: 'Orbit [3] foreign' });
+  const query = '?filter=drafts&limit=1&q=' + encodeURIComponent('orbit [3]');
+  const page = await (await call('list', first, { query })).json();
+  assert.equal(page.data.length, 1);
+  assert.equal(page.page.hasMore, true);
+  const cursor = '&cursor=' + page.page.nextCursor;
+  const next = await (await call('list', first, { query: query + cursor })).json();
+  assert.deepEqual([page.data[0].id, next.data[0].id].sort(), [a.id, b.id].sort());
+  assert.deepEqual(next.page, { hasMore: false, nextCursor: null });
+  await expectError(await call('list', first, { query: '?filter=drafts&q=orbit' + cursor }), 400, 'INVALID_CURSOR');
+  await expectError(await call('list', second, { query: query + cursor }), 400, 'INVALID_CURSOR');
+  await expectError(await call('list', first, { query: '?q=' + 'x'.repeat(101) }), 400, 'INVALID_QUERY');
+  await expectError(await call('list', first, { query: '?q=%00' }), 400, 'INVALID_QUERY');
+  const unmatched = await (await call('list', first, { query: '?q=' + encodeURIComponent('.*') })).json();
+  assert.deepEqual(unmatched.data, []);
+});
+
 test('read, rename and optional selection enforce ownership and CAS with a safe conflict DTO', async () => {
   const original = await create(first, 'rename');
   const id = original.id;

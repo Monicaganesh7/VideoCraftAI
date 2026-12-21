@@ -1,11 +1,11 @@
 const destinations = [
   '/dashboard', '/dashboard/videos', '/dashboard/scheduled', '/settings', '/settings/instagram',
-  '/projects/new', '/projects/preview/idea', '/projects/preview/storyboard', '/projects/preview/video',
-  '/projects/preview/publish'
+  '/projects/new'
 ];
+const projectDestination = /^\/projects\/(?:preview|prj_[A-Za-z0-9_-]{1,124})\/(?:idea|storyboard|video|publish)$/;
 
 export function safeReturnTo(value: unknown) {
-  return typeof value === 'string' && destinations.includes(value) ? value : '/dashboard';
+  return typeof value === 'string' && (destinations.includes(value) || projectDestination.test(value)) ? value : '/dashboard';
 }
 
 const notices = {

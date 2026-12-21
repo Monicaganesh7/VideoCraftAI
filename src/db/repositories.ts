@@ -20,10 +20,11 @@ export function projectRepository(db: Db, owner: string) {
       const row = await projects.findOne({ ...live, _id: opaqueId.parse(projectId) }, { session });
       return row && validateRecord(projectSchema, row);
     },
-    async list(limit = 20, before?: { updatedAt: Date; id: string }, flag?: keyof ProjectRecord['flags']) {
+    async list(limit = 20, before?: { updatedAt: Date; id: string }, flag?: keyof ProjectRecord['flags'], title?: RegExp) {
       const size = z.number().int().min(1).max(50).parse(limit);
       const filter: Filter<ProjectRecord> = { ...live };
       if (flag) filter[`flags.${flag}`] = true;
+      if (title) filter.title = title;
       if (before) {
         const updatedAt = z.date().parse(before.updatedAt);
         filter.$or = [{ updatedAt: { $lt: updatedAt } }, { updatedAt, _id: { $lt: opaqueId.parse(before.id) } }];

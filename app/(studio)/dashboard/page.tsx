@@ -1,21 +1,24 @@
-import { Film, Plus, Sparkles } from 'lucide-react';
-import { ButtonLink, Card, EmptyState, PageHeading } from '@/ui/primitives';
+import Image from 'next/image';
+import { Plus } from 'lucide-react';
+import { ButtonLink, Card, PageHeading } from '@/ui/primitives';
+import { ProjectLibrary } from '@/ui/project-library';
 import { requirePageSession } from '@/auth/page-session';
+import storyboard from '../../../design/stitch/dashboard/images/image_7.png';
 
 export const metadata = { title: 'Studio' };
 export default async function Dashboard() {
-  await requirePageSession('/dashboard');
+  const session = await requirePageSession('/dashboard');
+  const name = session.user.name.trim().split(/\s+/u)[0];
   return <>
-    <PageHeading title="Your creative studio" description="A space to shape your next short-form story." action={<ButtonLink href="/projects/new"><Plus size={18} aria-hidden="true" /> Create video</ButtonLink>} />
-    <Card className="create-card">
-      <div><div className="hero-kicker"><Sparkles size={18} aria-hidden="true" /> Creative workspace</div>
+    <PageHeading title={name ? `Welcome back, ${name}` : 'Welcome back'} description="Pick up where you left off or start a new video." />
+    <Card className="create-card studio-create-card">
+      <div>
         <h2>What will you create today?</h2>
-        <p>Start with a topic, supporting notes or an existing script.</p>
-        <ButtonLink href="/projects/new">Start creating <Plus size={17} aria-hidden="true" /></ButtonLink>
+        <p>Open a new project in your creative studio.</p>
+        <ButtonLink href="/projects/new"><Plus size={18} aria-hidden="true" /> Create video</ButtonLink>
       </div>
-      <div className="inspiration"><h3>Inspiration</h3><ul><li>How coral reefs build underwater cities</li><li>Why the sky changes color at dusk</li><li>How solar panels make electricity</li></ul></div>
+      <div className="studio-create-art" aria-hidden="true"><Image src={storyboard} alt="" sizes="(min-width: 761px) 340px, 1px" /></div>
     </Card>
-    <div className="section-heading"><h2>Recent projects</h2><ButtonLink href="/dashboard/videos" variant="quiet">My videos</ButtonLink></div>
-    <EmptyState icon={<Film size={29} aria-hidden="true" />} title="Your stories start here" description="Saved projects will appear here when project management is connected." action={<ButtonLink href="/projects/new" variant="secondary">Open creation workspace</ButtonLink>} />
+    <ProjectLibrary recent />
   </>;
 }

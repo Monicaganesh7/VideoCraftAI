@@ -6,6 +6,7 @@ import { digest } from '../contracts/common.ts';
 import { key } from '../pipeline/hash.ts';
 import { DatabaseError } from './config.ts';
 import { normalizedEmail } from '../auth/credentials.ts';
+import { projectFlags } from '../projects/model.ts';
 
 export { normalizedEmail };
 
@@ -53,7 +54,6 @@ export const engineContentSchema = draftSchema.superRefine((content, ctx) => {
   if (!checked.success) for (const issue of checked.error.issues) ctx.addIssue(issue);
 });
 const fieldIssue = z.object({ path: text(300), code: text(80, 1), message: text(500, 1) }).strict();
-const flags = z.object({ drafts: z.boolean(), generating: z.boolean(), ready: z.boolean(), scheduled: z.boolean(), published: z.boolean(), needsAttention: z.boolean() }).strict();
 const validation = z.object({ valid: z.boolean(), issues: z.array(fieldIssue).max(100) }).strict();
 
 export const accessSchema = base.extend({
@@ -70,7 +70,7 @@ export const preferenceSchema = owned.extend({ revision, timezone, defaultVoiceP
 export const projectSchema = owned.extend({
   title: text(100, 1).refine(s => s.trim().length > 0), revision, draftRevision: revision, contentRevision: positiveLong, conversationId: opaqueId,
   currentStoryboardId: opaqueId.optional(), latestReadyVideoId: opaqueId.optional(),
-  selectedVideoId: opaqueId.optional(), activeJobId: opaqueId.optional(), deletedAt: z.date().nullable(), flags
+  selectedVideoId: opaqueId.optional(), activeJobId: opaqueId.optional(), deletedAt: z.date().nullable(), flags: projectFlags
 });
 export const draftRecordSchema = projectOwned.extend({
   revision, config: configSchema, editablePlan: engineContentSchema.nullable(),

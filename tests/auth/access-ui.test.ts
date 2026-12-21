@@ -16,6 +16,8 @@ test('auth forms share backend field validation and preserve case-sensitive valu
 
 test('auth redirects only to implemented private pages and notices are allowlisted', () => {
   assert.equal(safeReturnTo('/projects/preview/storyboard'), '/projects/preview/storyboard');
+  assert.equal(safeReturnTo('/projects/prj_saved-project/idea'), '/projects/prj_saved-project/idea');
+  assert.equal(safeReturnTo('/projects/prj_saved-project/%2e%2e'), '/dashboard');
   assert.equal(signInLocation('/settings/instagram', 'expired'), '/sign-in?returnTo=%2Fsettings%2Finstagram&reason=expired');
   for (const rejected of ['https://example.test/', '//example.test/', '/\\example.test', '/%2Fexample.test',
     '/dashboard?other=true', '/projects/other/idea', '/sign-up', ['/settings', '/dashboard'], undefined]) {

@@ -1,6 +1,7 @@
 import { Film, Lightbulb, Mic, Sparkles, ListVideo, Upload } from 'lucide-react';
 import { Button, Card, EmptyState, Field } from './primitives';
 import { ProjectShell, type ProjectStep } from './project-shell';
+import type { ProjectView } from '../../src/projects/model';
 
 const choices = {
   category: ['Educational', 'Interesting facts', 'Motivational', 'Storytelling'],
@@ -49,7 +50,10 @@ const futureSteps = {
   publish: { icon: <Upload aria-hidden="true" />, title: 'Publish', description: 'Download, publish or schedule an approved final video here.' }
 };
 
-export function Workspace({ step }: {step: ProjectStep}) {
-  return <ProjectShell step={step}>{step === 'idea' ? <IdeaLayout /> :
-    <EmptyState {...futureSteps[step]} />}</ProjectShell>;
+export function Workspace({ step, project }: {step: ProjectStep; project?: ProjectView}) {
+  return <ProjectShell step={step} project={project}>
+    {step === 'idea' ? (project ? <EmptyState icon={<Lightbulb size={28} aria-hidden="true" />}
+      title="Your project is saved" description="Idea editing will be available in the next milestone." /> : <IdeaLayout />)
+      : <EmptyState {...futureSteps[step]} />}
+  </ProjectShell>;
 }
