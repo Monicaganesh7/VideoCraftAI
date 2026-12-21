@@ -41,3 +41,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Tutorial Source Reference
+
+Reference path:
+C:\Users\monic\Downloads\namaste-video-ai-dev
+
+For each milestone:
+- Inspect only the relevant tutorial implementation files.
+- Prefer adapting compatible logic where licensing permits.
+- Follow VideoCraft AI's finalized documentation and designs.
+- Treat the tutorial repository as read-only.
+- Do not copy the entire tutorial into our project.
+- Avoid unnecessary dependencies and architectural changes.
+- Preserve our existing video generation pipeline.
