@@ -176,8 +176,8 @@ F00 preserves the completed local prototype engineering capabilities and histori
 | F01 — Next.js application foundation and design system | Completed, reviewed and pushed (owner confirmed) |
 | F02 — MongoDB configuration and database schemas | Completed; Atlas verified by owner |
 | F03 — Better Auth and invitation-based registration backend | Complete and Atlas verified |
-| F04 — Authentication UI and protected routes | Implemented and verified locally. Awaiting owner account verification. |
-| F05 — Project management APIs | Planned |
+| F04 — Authentication UI and protected routes | Complete. Owner confirmed Atlas-backed registration reached the dashboard. |
+| F05 — Project management APIs | Implemented and verified locally on dev. Awaiting owner review. |
 | F06 — Dashboard and My Videos library | Planned |
 | F07 — Idea draft API and autosave | Planned |
 | F08 — Creation workspace, AI brainstorming and voice previews | Planned |
@@ -293,7 +293,7 @@ F03 backend implementation and Atlas schema verification complete; ready for own
 
 The Stitch sign-in and invitation registration screens now call the existing Better Auth session endpoints. Both use shared validation, inline field feedback, password visibility, loading states, and safe failures for invalid credentials, rejected invitations, rate limits, and service interruptions. Registration uses the approved 12-character minimum and the original case of the invitation code. The desktop design uses approved Stitch artwork and the mobile layout uses a single form column. AGENTS.md records the tutorial path and read-only scope. Reviewed the tutorial sign-in and navigation patterns and implemented the VideoCraft flows using repository code and assets.
 
-Dashboard, library, scheduling, settings and project pages verify the database-backed session and enabled admission on the server. The sign-in redirect can return to an implemented private page. Sign-out is available in the studio menu and project header. Open private pages handle session expiry and recheck access when users return to the tab. The project workspace remains a layout preview pending F05.
+Dashboard, library, scheduling, settings and project pages verify the database-backed session and enabled admission on the server. The sign-in redirect can return to an implemented private page. Sign-out is available in the studio menu and project header. Open private pages handle session expiry and recheck access when users return to the tab. F04 project and dashboard screens use layout previews.
 
 | Verification | Actual result |
 |---|---|
@@ -310,10 +310,34 @@ The initial Node type check exposed a Next.js module-resolution issue. Moving th
 
 Changed `AGENTS.md`, `PROJECT_STATUS.md`, `DECISIONS.md`, `next.config.ts`, `app/globals.css`, `app/page.tsx`, both auth pages, the studio layout and five studio pages, the project layout and both project page entry points, `web/auth/page-session.ts`, the access shell and form, session controls, studio and project shells, `src/auth/credentials.ts`, `src/auth/navigation.ts`, `src/auth/http.ts`, `src/db/records.ts`, `tests/auth/access-ui.test.ts` and the storyboard artwork extracted from the approved sign-in Stitch export.
 
-Local `main` was fast-forwarded to the existing F03 commit before editing. F04 changes are uncommitted. No push, paid services or Atlas account provisioning occurred. F05 awaits owner review.
+F04 is on `dev`. The owner confirmed that Atlas-backed invitation registration opened the dashboard and reported all 73 automated tests, type checks and the production build passing on `dev`. The owner report covers registration through dashboard arrival. The desktop and mobile checks in the table above used disposable local MongoDB.
 
 ### First authorized account
 
 1. Verify ownership of the intended email out of band. With the existing Atlas setup, run `npm.cmd run auth:operator -- invite --email "you@example.com" --verified` using the verified address. Open the reported ignored delivery file privately. The invitation is valid for 24 hours and can be used once.
 2. Run `npm.cmd run dev`. Open `/sign-up` at the exact `BETTER_AUTH_URL` configured in `.env.local` (normally `http://127.0.0.1:3000`). Enter your name, the verified email, a password of at least 12 characters, and the invitation. Successful registration opens the studio.
 3. Sign out, then open `/projects/new` in a private browser window. Confirm it redirects to sign-in. Sign in with the account you created and confirm the project page opens. After signing out again, try reusing the invitation and confirm registration is rejected.
+
+## F05 — Project management APIs
+
+Implemented P01–P05 on `dev`. The APIs use the owner from the admitted Better Auth session, return private no-store responses and allow only exact-origin mutations. Creation atomically stores a project, a blank draft using the owner's saved default voice, a conversation and an accepted command receipt. Reads and lists exclude deleted and foreign projects. Listing supports all approved filters and signed 24-hour cursors bound to the owner, filter and descending update time and ID order. Rename uses the project metadata revision and returns the current revision and reload URL on conflict. The optional P04 video selection validates the owner, parent and ready or approved state.
+
+Confirmed deletion writes a tombstone, increments the content fence and records the cleanup job, outbox event and command receipt in a single transaction. The project becomes inaccessible immediately. Cleanup status is owner-only at the URL returned by DELETE. Local cleanup removes the draft and conversation, scrubs the tombstone title and original create response, and retains the deletion result for replay. A repeat of the original DELETE and key can resume interrupted local cleanup. When later-stage dependencies are present, the tombstone stays in force and the cleanup job remains queued with its outbox event. Background dispatch and provider, media and publishing cleanup belong to their respective milestones.
+
+Reviewed the read-only tutorial project contracts, service and route adapter. Used the repository's own contracts, transaction wrapper, repositories and canonical hashing. The targeted review covered owner predicates, cursor binding, body bounds, receipt conflicts, revision checks, response projections and the cleanup fence. F06 remains planned.
+
+| Verification | Actual result |
+|---|---|
+| `npm.cmd run typecheck` | Exit 0 with zero diagnostics |
+| `npm.cmd test` | 53 passed, 0 failed, 0 skipped |
+| `npm.cmd run test:auth` | 9 passed, 0 failed, 0 skipped |
+| `npm.cmd run test:db` | 19 passed, 0 failed, 0 skipped, including eight F05 tests on disposable MongoDB 8.0.12. Covered two-owner isolation, expiry and disabled admission, expired and tampered cursors, equal-time pagination, canonical and concurrent replay, metadata conflicts, migration gating, tombstoned draft writes and cleanup recovery. |
+| `npm.cmd run build` | Exit 0. Next.js reports the project collection, project detail and cleanup status routes as dynamic. |
+| `node --conditions=react-server runs/f05-http-smoke.mjs` | Exit 0. Two disposable accounts exercised the built routes. Migration completed and verified on rerun. HTTP checks covered anonymous and cross-owner denial, create and delete replay, filtering, stale rename, owner-only job status and immediate tombstone denial. |
+| `git diff --check` | Exit 0 |
+
+The first database run passed 17 of 19 tests. The two deletion tests exposed MongoDB's refusal of an empty `required` array in the cleanup job validator. After correcting the validator and extending the review to malformed Unicode titles, all 19 database tests passed. No paid service was called. Atlas data was untouched during F05 verification.
+
+Changed `PROJECT_STATUS.md`, `DECISIONS.md`, `package.json`, `app/api/projects/route.ts`, `app/api/projects/[id]/route.ts`, `app/api/jobs/[id]/route.ts`, `src/auth/http.ts`, `src/http/request.ts`, `src/db/repositories.ts`, `src/db/schema.ts`, `src/projects/contracts.ts`, `src/projects/cursor.ts`, `src/projects/service.ts`, `src/projects/http.ts`, `src/projects/cleanup.ts`, `src/projects/setup.ts`, `scripts/projects-setup.ts` and `tests/db/projects.test.ts`. The production smoke script is under ignored `runs/`.
+
+Before exercising DELETE on the configured Atlas database, run `npm.cmd run projects:setup` with the existing operator credentials to install `003-project-cleanup`. A second run verifies the validators and indexes. The 001 and 002 migration definitions retain their existing checksums. F05 changes are uncommitted on `dev` for owner review.

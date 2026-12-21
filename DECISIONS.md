@@ -162,3 +162,12 @@ Implemented on feature/p0-foundation and pending owner review. Evidence is recor
 | D067 | Connect the Stitch auth forms through the existing same-origin session endpoints and share credential schemas between browser and server. | The invitation retains its case, registration enforces the approved password minimum, and feedback preserves generic account denials. Desktop Edge verified form behavior and both successful and rejected registration. |
 | D068 | Check verified sessions at each private page entry point and restrict return destinations to implemented private routes. | A request-local session read is shared with the layout. Direct anonymous requests to all tested dashboard, settings and project routes redirected with no-store. A stored session with disabled admission was denied. |
 | D069 | Use full-page navigation after login, registration and confirmed sign-out. Recheck focused private tabs and handle the session deadline. | This clears the current client route state after identity changes. Browser checks verified return navigation, logout revocation, expiration feedback and rejection of disabled sign-in on the production build. |
+
+## F05 project management decisions
+
+| ID | Decision | Reason and evidence |
+|---|---|---|
+| D070 | Reuse the owner-scoped project and command repositories for P01–P05. Snapshot the owner's saved voice preference when creating the initial draft. | Project, draft, conversation and receipt are accepted together. A concurrent same-key request replays the winning receipt after authorization. Replica-set tests verified concurrent replay, foreign access denial and revision conflicts. |
+| D071 | Use signed, owner-bound cursor pagination on the existing update-time and ID index. | The token is bound to the list route, filter and descending order and expires in 24 hours. Tests verified stable tie-breaking and rejection of foreign, expired and altered cursors. |
+| D072 | Tombstone and fence deletion in the same transaction as the cleanup job, outbox event and receipt. | Separate post-commit cleanup can resume from the same DELETE key. It scrubs supported local records only after checking dependencies and leaves later-stage work queued. The deletion receipt and status are available to the admitted owner. |
+| D073 | Add a separate operator migration for the cleanup job and outbox variants. | `003-project-cleanup` installs the two new validators and their initial indexes. Both install and verify succeeded on disposable MongoDB. The existing foundation and auth migration checksums remain valid. |

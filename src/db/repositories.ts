@@ -20,15 +20,29 @@ export function projectRepository(db: Db, owner: string) {
       const row = await projects.findOne({ ...live, _id: opaqueId.parse(projectId) }, { session });
       return row && validateRecord(projectSchema, row);
     },
-    async list(limit = 20, before?: { updatedAt: Date; id: string }) {
+    async list(limit = 20, before?: { updatedAt: Date; id: string }, flag?: keyof ProjectRecord['flags']) {
       const size = z.number().int().min(1).max(50).parse(limit);
       const filter: Filter<ProjectRecord> = { ...live };
+      if (flag) filter[`flags.${flag}`] = true;
       if (before) {
         const updatedAt = z.date().parse(before.updatedAt);
         filter.$or = [{ updatedAt: { $lt: updatedAt } }, { updatedAt, _id: { $lt: opaqueId.parse(before.id) } }];
       }
       const rows = await projects.find(filter).sort({ updatedAt: -1, _id: -1 }).limit(size + 1).toArray();
       return { items: rows.slice(0, size).map(row => validateRecord(projectSchema, row)), hasMore: rows.length > size };
+    },
+    async updateMetadata(project: ProjectRecord, changes: Partial<Pick<ProjectRecord, 'title' | 'selectedVideoId'>>,
+      updatedAt: Date, session: ClientSession) {
+      const row = await projects.findOneAndUpdate({ ...live, _id: project._id, revision: project.revision }, {
+        $set: changes, $max: { updatedAt }, $inc: { revision: 1 }
+      }, { session, returnDocument: 'after' });
+      return row && validateRecord(projectSchema, row);
+    },
+    async tombstone(project: ProjectRecord, deletedAt: Date, session: ClientSession) {
+      const result = await projects.updateOne({ ...live, _id: project._id, revision: project.revision }, {
+        $set: { deletedAt }, $max: { updatedAt: deletedAt }, $inc: { revision: 1, contentRevision: Long.ONE }
+      }, { session });
+      return result.matchedCount === 1;
     }
   };
 }
@@ -37,8 +51,8 @@ export function preferenceRepository(db: Db, owner: string) {
   const ownerId = opaqueId.parse(owner);
   const preferences = db.collection<PreferenceRecord>('preferences');
   return {
-    async find() {
-      const row = await preferences.findOne({ ownerId });
+    async find(session?: ClientSession) {
+      const row = await preferences.findOne({ ownerId }, { session });
       return row && validateRecord(preferenceSchema, row);
     },
     async insert(record: PreferenceRecord, session?: ClientSession) {

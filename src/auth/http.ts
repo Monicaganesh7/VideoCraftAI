@@ -8,45 +8,14 @@ import { createAuth, isAdmitted, type AuthEngine } from './engine.ts';
 import type { AuthConfig } from './config.ts';
 import { activateRegistration, claimInvitation } from './admission.ts';
 import { AuthLimited, reserveAttempt } from './throttle.ts';
+import { HttpFailure, readJsonBody } from '../http/request.ts';
 
 export type SessionAction = 'sign-up' | 'sign-in' | 'session' | 'sign-out';
 export type AuthDependencies = { connection: DatabaseConnection; auth: AuthEngine; config: AuthConfig };
-export class AuthFailure extends Error {
-  readonly status: number;
-  readonly code: string;
-  constructor(status: number, code: string, message: string) { super(message); this.status = status; this.code = code; }
-}
+export class AuthFailure extends HttpFailure {}
 const invalid = () => new AuthFailure(401, 'INVALID_CREDENTIALS', 'Invalid credentials.');
 const registrationDenied = () => new AuthFailure(403, 'REGISTRATION_NOT_ALLOWED', 'Registration is not available for these details.');
 const unavailable = () => new AuthFailure(503, 'SERVICE_UNAVAILABLE', 'Authentication is temporarily unavailable.');
-const maxBody = 256 * 1024;
-
-async function jsonBody(request: Request) {
-  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json')
-    throw new AuthFailure(415, 'UNSUPPORTED_MEDIA_TYPE', 'Use application/json.');
-  const declared = Number(request.headers.get('content-length'));
-  if (declared > maxBody) throw new AuthFailure(413, 'PAYLOAD_TOO_LARGE', 'Request body is too large.');
-  const reader = request.body?.getReader();
-  if (!reader) throw new AuthFailure(400, 'MALFORMED_JSON', 'Provide a JSON object.');
-  const chunks: Uint8Array[] = [];
-  let bytes = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      bytes += value.byteLength;
-      if (bytes > maxBody) {
-        await reader.cancel();
-        throw new AuthFailure(413, 'PAYLOAD_TOO_LARGE', 'Request body is too large.');
-      }
-      chunks.push(value);
-    }
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks)));
-  } catch (error) {
-    if (error instanceof AuthFailure) throw error;
-    throw new AuthFailure(400, 'MALFORMED_JSON', 'Invalid JSON body.');
-  } finally { reader.releaseLock(); }
-}
 
 function libraryHeaders(request: Request, cookie = request.headers.get('cookie')) {
   const headers = new Headers();
@@ -92,7 +61,7 @@ async function signIn(dependencies: AuthDependencies, request: Request, body: z.
 export async function handleSession(request: Request, action: SessionAction, load: () => Promise<AuthDependencies>) {
   const requestId = 'req_' + randomUUID();
   const headers = new Headers({ 'Cache-Control': 'private, no-store', 'X-Request-Id': requestId });
-  const errorResponse = (failure: AuthFailure) => Response.json({
+  const errorResponse = (failure: HttpFailure) => Response.json({
     error: { code: failure.code, message: failure.message, requestId, retryable: failure.status === 503 || failure.status === 429 }
   }, { status: failure.status, headers });
   const success = (data: unknown, status = 200, cookies: string[] = []) => {
@@ -106,7 +75,7 @@ export async function handleSession(request: Request, action: SessionAction, loa
     if (action === 'session') return success(await readSession(dependencies, request.headers));
     if (request.headers.get('origin') !== dependencies.config.origin)
       throw new AuthFailure(403, 'ORIGIN_NOT_ALLOWED', 'Request origin is not allowed.');
-    const raw = await jsonBody(request);
+    const raw = await readJsonBody(request);
     if (action === 'sign-out') {
       z.object({}).strict().parse(raw);
       const signed = await dependencies.auth.api.signOut({ headers: libraryHeaders(request), asResponse: true });
@@ -147,7 +116,7 @@ export async function handleSession(request: Request, action: SessionAction, loa
     await release().catch(() => undefined);
     return success(result.data, 201, result.cookies);
   } catch (error) {
-    if (error instanceof AuthFailure) return errorResponse(error);
+    if (error instanceof HttpFailure) return errorResponse(error);
     if (error instanceof AuthLimited) {
       headers.set('Retry-After', String(error.retryAfter));
       return errorResponse(new AuthFailure(429, 'RATE_LIMITED', 'Too many attempts. Try again later.'));

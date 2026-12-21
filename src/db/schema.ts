@@ -131,3 +131,35 @@ export const foundationDefinitions: CollectionDefinition[] = [
     index('rate_expiry', { expiresAt: 1 }, { expireAfterSeconds: 0 })
   ], [{ $expr: { $gt: ['$expiresAt', '$windowStart'] } }])
 ];
+
+// F05 installs only the cleanup variant. Later job types extend these validators
+// through a new migration, preserving already accepted deletion commands.
+export const projectCleanupDefinitions: CollectionDefinition[] = [
+  define('jobs', obj({
+    ...projectOwned, type: choice('cleanup'), state: choice('queued', 'succeeded'),
+    revision: int(1), stage: choice('queued', 'cleanup'), executionAttempt: int(1),
+    inputSnapshot: obj({ projectId: id }), inputHash: hash, deadlineAt: date,
+    progress: { bsonType: 'object', maxProperties: 0 },
+    result: obj({ kind: choice('cleanup'), externalOutcomePending: choice(false) }), finishedAt: date
+  }, ['result', 'finishedAt']), [
+    index('job_project', { ownerId: 1, projectId: 1, createdAt: -1, _id: -1 }),
+    index('job_deadline', { state: 1, deadlineAt: 1, _id: 1 })
+  ], [
+    { $expr: { $eq: ['$projectId', '$inputSnapshot.projectId'] } },
+    { $or: [
+      { state: 'queued', stage: 'queued', finishedAt: { $exists: false }, result: { $exists: false } },
+      { state: 'succeeded', stage: 'cleanup', finishedAt: { $type: 'date' }, result: { $type: 'object' } }
+    ] }
+  ]),
+  define('outbox', obj({
+    ...projectOwned, eventId: id, aggregateId: id, eventType: choice('project.cleanup'),
+    payloadIds: obj({ jobId: id, projectId: id }), state: choice('pending', 'sent'),
+    attempts: int(), availableAt: date, sentAt: date
+  }, ['sentAt']), [
+    index('outbox_event', { eventId: 1 }, { unique: true }),
+    index('outbox_due', { state: 1, availableAt: 1, _id: 1 })
+  ], [
+    { $expr: { $and: [{ $eq: ['$aggregateId', '$payloadIds.jobId'] }, { $eq: ['$projectId', '$payloadIds.projectId'] }] } },
+    { $or: [{ state: 'pending', sentAt: { $exists: false } }, { state: 'sent', sentAt: { $type: 'date' } }] }
+  ])
+];
