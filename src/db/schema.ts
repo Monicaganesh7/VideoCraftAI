@@ -1,0 +1,133 @@
+import 'server-only';
+import { Long, type Document, type IndexDescription } from 'mongodb';
+import { zodToJsonSchema } from 'zod-to-json-schema';
+import { draftSchema } from '../contracts/plan.ts';
+import { recordLimit, receiptLimit, voicePreset } from './records.ts';
+
+type Shape = Record<string, Document>;
+export type CollectionDefinition = { name: string; validator: Document; indexes: IndexDescription[] };
+const str = (maxLength: number, minLength = 0): Document => ({ bsonType: 'string', minLength, maxLength });
+const id = { ...str(128, 1), pattern: '^[A-Za-z0-9_-]+$' };
+const hash = { bsonType: 'string', pattern: '^[a-f0-9]{64}$' };
+const date = { bsonType: 'date' };
+const bool = { bsonType: 'bool' };
+const int = (minimum = 0, maximum = 2147483647): Document => ({ bsonType: 'int', minimum, maximum });
+const positiveLong = { bsonType: 'long', minimum: 1, maximum: Long.fromNumber(Number.MAX_SAFE_INTEGER) };
+const choice = (...values: (string | number | boolean)[]) => ({ enum: values });
+const list = (items: Document, maxItems: number) => ({ bsonType: 'array', items, maxItems });
+const obj = (properties: Shape, optional: string[] = []): Document => ({
+  bsonType: 'object', required: Object.keys(properties).filter(k => !optional.includes(k)),
+  additionalProperties: false, properties
+});
+const base = { _id: id, schemaVersion: { ...int(1, 1) }, createdAt: date, updatedAt: date };
+const owned = { ...base, ownerId: id };
+const projectOwned = { ...owned, projectId: id };
+const lease = obj({ holder: id, until: date, fence: positiveLong });
+const preset = choice(...voicePreset.options);
+const config = obj({
+  topic: str(2000), notes: str(20000), script: str(20000), audience: str(200),
+  category: choice('educational', 'interesting_facts', 'motivational', 'storytelling'),
+  targetSeconds: choice(30, 60, 90), voicePreset: preset,
+  theme: choice('clean_light', 'dark', 'vibrant'), captionPreset: choice('minimal', 'bold', 'highlighted')
+});
+const flags = obj({ drafts: bool, generating: bool, ready: bool, scheduled: bool, published: bool, needsAttention: bool });
+const issue = obj({ path: str(300), code: str(80, 1), message: str(500, 1) });
+
+// MongoDB implements a subset of draft-4 JSON Schema. Expand Zod's nested
+// registry without references and translate only the known incompatible keywords.
+function mongoJsonSchema(schema: Document): Document {
+  const result: Document = {};
+  for (const [name, value] of Object.entries(schema)) {
+    switch (name) {
+      case '$schema': break;
+      case 'const': result.enum = [value]; break;
+      case 'type':
+        if (value === 'integer') result.bsonType = ['int', 'long'];
+        else result.type = value;
+        break;
+      case 'exclusiveMinimum': result.minimum = value; result.exclusiveMinimum = true; break;
+      case 'exclusiveMaximum': result.maximum = value; result.exclusiveMaximum = true; break;
+      case 'properties':
+        result.properties = Object.fromEntries(Object.entries(value).map(([k, v]) => [k, mongoJsonSchema(v as Document)]));
+        break;
+      case 'items': result.items = Array.isArray(value) ? value.map(mongoJsonSchema) : mongoJsonSchema(value); break;
+      case 'anyOf': case 'oneOf': case 'allOf': result[name] = value.map(mongoJsonSchema); break;
+      case 'additionalProperties': case 'additionalItems': result[name] = typeof value === 'object' ? mongoJsonSchema(value) : value; break;
+      case 'required': case 'enum': case 'minimum': case 'maximum': case 'minLength': case 'maxLength':
+      case 'minItems': case 'maxItems': case 'pattern': case 'description': case 'multipleOf': case 'minProperties': case 'maxProperties':
+        result[name] = value; break;
+      default: throw Error('Unsupported engine structural schema keyword: ' + name);
+    }
+  }
+  return result;
+}
+const engineContent = mongoJsonSchema(zodToJsonSchema(draftSchema, { $refStrategy: 'none' }));
+const index = (name: string, key: Record<string, 1 | -1>, options: Omit<IndexDescription, 'name' | 'key'> = {}): IndexDescription => ({ name, key, ...options });
+function define(name: string, schema: Document, indexes: IndexDescription[], conditions: Document[] = []): CollectionDefinition {
+  return {
+    name, indexes,
+    validator: { $and: [
+      { $jsonSchema: schema },
+      { $expr: { $lte: [{ $bsonSize: '$$ROOT' }, recordLimit] } },
+      ...conditions
+    ] }
+  };
+}
+
+export const migrationDefinition = define('schemaMigrations', obj({
+  ...base, migrationName: str(100, 1), checksum: hash, state: choice('running', 'completed', 'failed'),
+  checkpoint: obj({ collection: str(100, 1) }), lease, errorCode: str(80, 1)
+}, ['checkpoint', 'lease', 'errorCode']), [index('migration_name', { migrationName: 1 }, { unique: true })], [
+  { $or: [{ state: { $ne: 'running' } }, { lease: { $exists: true } }] }
+]);
+
+export const foundationDefinitions: CollectionDefinition[] = [
+  define('internalAccess', obj({
+    ...base, normalizedEmail: { ...str(254, 1), pattern: '^[^\\s@A-Z]+@[^\\s@A-Z]+\\.[^\\s@A-Z]+$' },
+    enabled: bool, provisionedUserId: id, provisioningState: choice('pending', 'active', 'disabled'),
+    operatorRef: str(200), invitationHash: hash, invitationExpiresAt: date, invitationConsumedAt: date, registrationClaim: lease
+  }, ['provisionedUserId', 'operatorRef', 'invitationHash', 'invitationExpiresAt', 'invitationConsumedAt', 'registrationClaim']), [
+    index('access_email', { normalizedEmail: 1 }, { unique: true }),
+    index('invitation_hash', { invitationHash: 1 }, { unique: true, partialFilterExpression: { invitationHash: { $type: 'string' } } }),
+    index('access_user', { provisionedUserId: 1 }, { unique: true, partialFilterExpression: { provisionedUserId: { $type: 'string' } } })
+  ], [
+    { $or: [{ provisioningState: { $ne: 'active' } }, { enabled: true, provisionedUserId: { $type: 'string' } }] },
+    { $or: [{ provisioningState: { $ne: 'disabled' } }, { enabled: false }] },
+    { $or: [{ invitationHash: { $exists: true }, invitationExpiresAt: { $exists: true } }, { invitationHash: { $exists: false }, invitationExpiresAt: { $exists: false }, invitationConsumedAt: { $exists: false } }] }
+  ]),
+  define('preferences', obj({ ...owned, revision: int(1), timezone: str(100, 1), defaultVoicePreset: preset }), [
+    index('preference_owner', { ownerId: 1 }, { unique: true })
+  ]),
+  define('projects', obj({
+    ...owned, title: { ...str(100, 1), pattern: '\\S' }, revision: int(1), draftRevision: int(1),
+    contentRevision: positiveLong, conversationId: id, currentStoryboardId: id, latestReadyVideoId: id,
+    selectedVideoId: id, activeJobId: id, deletedAt: { bsonType: ['date', 'null'] }, flags
+  }, ['currentStoryboardId', 'latestReadyVideoId', 'selectedVideoId', 'activeJobId']), [
+    index('project_list', { ownerId: 1, deletedAt: 1, updatedAt: -1, _id: -1 })
+  ]),
+  define('drafts', obj({
+    ...projectOwned, revision: int(1), config, editablePlan: { anyOf: [engineContent, { bsonType: 'null' }] },
+    sourceStoryboardId: id, stale: bool, contentHash: hash, canonicalizationVersion: int(1, 1),
+    validation: obj({ valid: bool, issues: list(issue, 100) })
+  }, ['sourceStoryboardId']), [index('draft_owner_project', { ownerId: 1, projectId: 1 }, { unique: true })], [
+    { $expr: { $lte: [{ $add: [{ $strLenCP: '$config.notes' }, { $strLenCP: '$config.script' }] }, 20000] } },
+    { $or: [{ 'validation.valid': false }, { editablePlan: { $type: 'object' }, stale: false, 'validation.issues': { $size: 0 } }] }
+  ]),
+  define('conversations', obj({ ...projectOwned, kind: choice('project'), nextSequence: positiveLong }), [
+    index('conversation_project', { ownerId: 1, projectId: 1, kind: 1 }, { unique: true })
+  ]),
+  define('commands', obj({
+    ...owned, projectId: id, scope: str(300, 1), idempotencyKey: { ...str(128, 16), pattern: '^[\\x20-\\x7e]+$' },
+    requestHash: hash, state: choice('accepted'), responseStatus: int(200, 299), responseBody: { bsonType: 'object' },
+    resourceIds: list(id, 10)
+  }, ['projectId']), [
+    index('command_key', { ownerId: 1, scope: 1, idempotencyKey: 1 }, { unique: true }),
+    index('command_cleanup', { ownerId: 1, projectId: 1, _id: 1 })
+  ], [{ $expr: { $lte: [{ $bsonSize: { responseBody: '$responseBody' } }, receiptLimit] } }]),
+  define('rateLimitBuckets', obj({
+    ...base, subjectHash: hash, action: str(80, 1), windowStart: date, count: int(), expiresAt: date
+  }), [
+    index('rate_bucket', { subjectHash: 1, action: 1, windowStart: 1 }, { unique: true }),
+    index('rate_expiry', { expiresAt: 1 }, { expireAfterSeconds: 0 })
+  ], [{ $expr: { $gt: ['$expiresAt', '$windowStart'] } }])
+];

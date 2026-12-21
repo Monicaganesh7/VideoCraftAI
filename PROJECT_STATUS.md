@@ -173,9 +173,9 @@ F00 preserves the completed local prototype engineering capabilities and histori
 | Feature | Status |
 |---|---|
 | F00 — Core video generation prototype | Functional local foundation verified; production refinements and acceptance gates pending |
-| F01 — Next.js application foundation and design system | Implemented; pending owner review |
-| F02 — MongoDB configuration and database schemas | Planned |
-| F03 — Better Auth and invitation-based registration backend | Planned |
+| F01 — Next.js application foundation and design system | Completed, reviewed and pushed (owner confirmed) |
+| F02 — MongoDB configuration and database schemas | Completed; Atlas verified by owner |
+| F03 — Better Auth and invitation-based registration backend | Implemented and verified; pending owner review |
 | F04 — Authentication UI and protected routes | Planned |
 | F05 — Project management APIs | Planned |
 | F06 — Dashboard and My Videos library | Planned |
@@ -207,3 +207,84 @@ Implemented on the owner-selected dev branch. Reviewed the finalized product, pi
 - Verification: npm.cmd test 53 passed, 0 failed/skipped; npm.cmd run typecheck covers original pipeline and generated Next types; npm.cmd run build compiled, typechecked and generated static/dynamic routes. Browser smoke tested production Edge at 1440×900 and 390×844: desktop navigation, local radio selection, disabled generation, workspace steps, unknown project path, settings/auth shells, mobile menu and navigation, loaded fonts and no horizontal overflow. Dashboard response Cache-Control: private, no-store. Six representative screenshots in runs/f01-smoke/.
 - Local review: npm.cmd run dev, then http://127.0.0.1:3000/ (dashboard at /dashboard, creation shell at /projects/new). For production, npm.cmd run build then npm.cmd run start. Prototype CLI scripts continue to work independently.
 - No database, authentication, storage, job, publishing or AI integration implemented in F01. No live provider requests, added paid services, commit, push or merge. Application features F02–F22 remain planned. Ready for F02 after owner review; F00 production gates remain open.
+
+## F02 — MongoDB foundation (2026-12-21)
+
+F01 was reviewed and pushed by the owner. F02 implemented on dev using the finalized Database Design sections 2, 4, 5, 7, 9 and 13, aligned with API and System Design. Inspected only the tutorial's db/config, client, schema/setup references, operator script and relevant database tests for connection reuse, migration verification and replica-set testing patterns. No authentication or application API/UI behavior introduced.
+
+### Implemented persistence foundation
+
+- Native MongoDB driver 7.7.0, server-only 0.0.1, zod-to-json-schema 3.25.1 (derive the strict structural engine document validator from existing Zod 3), dev-only mongodb-memory-server 11.3.0. Existing Node, Next, React, TypeScript, Remotion and Zod versions retained.
+- src/db/config.ts and client.ts: validated explicit database configuration, bounded lazy reusable client/pool (maximum 10 connections per warm runtime), sanitized diagnostics, transaction helper with primary/snapshot/majority. Separate runtime and migration URI files, both ignored. Builds do not require DB credentials.
+- src/db/records.ts and schema.ts: strict BSON and Zod validation for eight initial collections: internalAccess, preferences, projects, drafts, conversations, commands, rateLimitBuckets, schemaMigrations. Twelve named indexes plus built-in _id indexes, including partial unique email/invitation/user relationships, owner/project uniqueness, project cursor order, receipt idempotency, rate-window uniqueness/TTL and migration identity. Optional dashboard flag indexes are deferred until measured need. No Better Auth-managed collections, message/storyboard/video versions, production jobs/assets or publishing collections created ahead of their milestones.
+- BSON Date, Int32 revisions, Long counters/fences, 256 KiB record and 32 KiB receipt bounds, versioned canonical draft hash. Separate application InputConfig accepts incomplete draft strings, maps interesting_facts and clean_light to the engine, and reuses src/contracts/plan.ts draftSchema and planSchema to validate exact content, scene/visual/cue/source references; application identity is stored in the owning record. MongoDB checks structural nested shapes and BSON types; Zod checks semantic invariants and exact hashes at repository boundaries. No prototype artifact import.
+- src/db/repositories.ts: owner-scoped project list/read, live-parent draft read, preference CAS, transactional initial project/draft/conversation/receipt primitives, atomic live-parent-fenced draft CAS with revision mirror and content fence; no public command handlers. Future domain services must supply session-derived owner, validate command permissions and enforce full business rules. Access lookup only; no invitation redemption, account creation, auth routes or session implementation.
+- src/db/migrations.ts: named checksummed 001-foundation migration, exclusive lease/fence and progress checkpoint, transaction topology check, resumable idempotent DDL, strict validator and named index verification, refuses changed checksum/drift, never removes data or conflicting index. Future schema changes require new reviewed migration definitions. Duplicate unique data fails index creation without mutation. scripts/db-setup.ts is explicitly operator-run; scripts/db-check.ts is a read-only runtime connectivity/transaction/checkpoint check.
+
+### Actual verification
+
+| Check | Result |
+|---|---|
+| npm.cmd test | 53 passed, 0 failed/skipped; existing prototype suite unchanged |
+| npm.cmd run test:db | 11 passed, 0 failed/skipped (7 real replica-set integration and 4 contract/config tests) |
+| Local database | MongoDB 8.0.12 single-node loopback replica set, disposable database; binary cached under ignored runs/mongodb-binaries |
+| Integration evidence | Initial schemas/index metadata, repeat initialization preserving records, unique/partial indexes and TTL options, strict BSON/nested validation/size, pool reuse/reconnect, operator and runtime CLI, owner isolation, tombstone denial, CAS race, transaction rollback, migration checksum, lease recovery and index drift rejection |
+| npm.cmd run typecheck | Passed both pipeline/scripts/tests and Next.js types |
+| npm.cmd run build | Exit 0; original application routes built without database configuration |
+| npm.cmd run db:setup / db:check (no configuration) | Exit 1 intentionally, redacted DB_CONFIG_MISSING; no remote attempt |
+| git diff --check | Passed; line-ending notices only |
+
+No Atlas credentials or cluster were present. Local replica-set verification entirely complete; Atlas account permissions, MongoDB deployment and migration on the actual Free cluster remain unverified. No real private application data created, no paid service, AI generation, commit, push or merge. F03 awaits owner review and configured database.
+
+### Owner setup and manual verification
+
+1. In MongoDB Atlas, create or select a Free (M0) development cluster and confirm Free tier before proceeding. Avoid paid add-ons. Add only your current public IP to the project access list. See https://www.mongodb.com/docs/atlas/reference/free-shared-limitations/ and https://www.mongodb.com/docs/atlas/driver-connection/.
+2. Create separate database users scoped to videocraft_dev. Runtime role needs find/insert/update/remove on application collections; migration operator needs find/insert/update plus createCollection/createIndex/listCollections/listIndexes on the application database. Configure custom or specific privileges via Atlas; no runtime bypassDocumentValidation. Use the driver connection strings with correctly URL-encoded password characters. See https://www.mongodb.com/docs/atlas/security-add-mongodb-roles/ and https://www.mongodb.com/docs/atlas/security-add-mongodb-users/.
+3. In the repository root, create ignored .env.local containing MONGODB_URI=<runtime driver URI> and MONGODB_DATABASE=videocraft_dev. Separately create ignored .env.db-migration containing MONGODB_MIGRATION_URI=<operator driver URI> and MONGODB_DATABASE=videocraft_dev. Keep migration credentials outside Next.js automatic environment loading; do not share real URIs.
+4. Run npm.cmd run db:setup twice. First run should report completed and transactionRead passed; second should report verified and transactionRead passed. Run npm.cmd run db:check to verify runtime credentials can read the completed checkpoint in a transaction. Confirm the eight collections and initial named indexes in Atlas. No app account is created until F03.
+5. Run npm.cmd run test:db for isolated local tests; they use the cached or downloaded 8.0.12 binary and never connect to Atlas.
+
+### F02 interruption recovery
+
+Collected the completed final verification sessions: npm.cmd run test:db exited 0 (11 passed, 0 failed/skipped, including both database CLIs) and npm.cmd run typecheck exited 0. The preceding final Next.js production build and 53-test pipeline regression run also exited 0. Confirmed dev branch, expected uncommitted F02 files and git diff --check success. No configured .env.local or .env.db-migration exists yet; the only outstanding prerequisite is the owner-provided Free Atlas configuration above. No implementation or live database provisioning repeated.
+
+### F02 Atlas verification (owner confirmed)
+
+Owner verified the configured free MongoDB Atlas deployment. Initial SRV connection returned ECONNREFUSED; switching to the Atlas-provided Legacy (standard mongodb://) connection URI resolved connectivity. Distinct runtime and operator credentials are stored in the ignored .env.local and .env.db-migration files. Owner reports db:setup completed migration 001-foundation and created all eight collections; db:check reported status ok. Both transaction checks passed. F02 is accepted for progression to F03. No credentials reproduced here.
+
+## F03 — Better Auth, account admission and session backend
+
+Implemented on dev using the finalized System Design section 4, API A01–A04 and Database Design sections 5.1, 7, 9 and 13. Inspected tutorial engine/config, setup, runtime and throttle patterns; adapted them to the required invitation registration and current VideoCraft database. UI and protected page routing remain F04.
+
+- Pinned Better Auth 1.7.31, using its matching bundled MongoDB adapter. Direct installation of the older tutorial package/adapter and then separate newer adapter hit npm peer constraints (adapter utility and Zod 4). Installing the matched Better Auth package with its own pinned adapter and nested Zod 4 resolved both; root Zod 3.25.76, engine contracts and F02 migration checksum preserved. No force/legacy-peer-deps.
+- src/auth/config.ts, engine.ts, setup.ts: server-only lazy Better Auth, supported email/password hashing and MongoDB adapter, exact trusted origin, HTTPS in production, HttpOnly/SameSite=Lax secure cookies, seven-day maximum database-backed session (no automatic refresh or cookie cache), telemetry/raw logs disabled. Existing .env.local now contains a generated random auth secret and exact loopback development origin, with values withheld. Only placeholder config in tracked .env.example.
+- src/auth/admission.ts: verified-email operator invitation with random 256-bit secret, one-way hash, expiry and atomic claim; request-local signup engine disables auto login and binds generated Better Auth user ID to the exact claim. The main engine blocks native signup. Verify exact user/email/credential account before transactional consumption, activation and initial preferences. Uncertain claims remain blocked after expiry; explicit operator reconciliation of exact account or proven no account is required. Disabled admission denies private requests and revokes existing sessions transactionally.
+- src/auth/throttle.ts: shared MongoDB rate-limit reservations, atomic email/IP buckets, 5 failed attempts per normalized email and 30 per IP per 15 minutes for registration and login separately, HMAC subject hashes. Successful attempts release reservations; ambiguous failures retain them. Without a configured trusted proxy, one conservative shared IP bucket prevents spoofed forwarded-header bypass.
+- src/auth/http.ts, runtime.ts and app/api/session/: A01 POST sign-up, A02 POST sign-in, A03 GET session and A04 POST sign-out. Strict JSON/size/Origin checks; generic errors and request IDs, private/no-store, allowlisted SessionView and forwarded Set-Cookie only. No native /api/auth catchall, public password reset, token in JSON or frontend auth UI. Server requireOwner derives identity from admitted session; requireAdmittedOwner rechecks persisted owner for future worker use. Disabled capabilities remain false until integrated.
+- Generalized F02 leased/checksummed migration runner without changing 001-foundation definitions/checksum. Operator 002-auth derives user, session, account and verification indexes from the supported pinned Better Auth schema. Adapter request-triggered migration is disabled. Initial application validators remain strict; Better Auth owns its own collections. auth:setup uses separate operator DB credentials; auth:check and auth:operator use scoped runtime credential for reads and admission data changes. Operator CLI writes issuance plaintext only to an exclusive ignored private delivery file, never logs or returns it in API. Invitation issuance/disable/reconciliation require explicit operator action.
+- Preference defaults use approved Asia/Kolkata scheduling fallback and Indian English female preset preference; availability remains unverified. No F04 pages/protected routes, F17 preferences API, or job/publishing cancellation workflow implemented ahead of their milestones.
+
+### Verification results
+
+| Check | Actual result |
+|---|---|
+| npm.cmd run test:auth | 7 passed, 0 failed/skipped; real local MongoDB 8.0.12 replica set, including migration/indexes, invitation hash and expiry, simultaneous registration, exact claim recovery, unrelated account denial, native signup rejection, secure cookies, seven-day expiry, disabled access, logout revocation and email/IP limits |
+| npm.cmd run test:db | 11 passed, 0 failed/skipped; 001-foundation and repository/transaction checks preserved |
+| npm.cmd test | 53 passed, 0 failed/skipped |
+| npm.cmd run typecheck | Exit 0 |
+| npm.cmd run build | Exit 0; existing routes and four dynamic Node.js session endpoints |
+| Production HTTP smoke | Built Next.js server on loopback port 3072 with disposable isolated MongoDB; signup 201, session 200, sign-out 204, revoked session 401, sign-in 200, cross-origin 403, native auth bypass 404; no-store confirmed. Script in ignored runs/f03-http-smoke.mjs. |
+| Actual configured Atlas Free database | npm.cmd run auth:setup completed 002-auth; npm.cmd run auth:check status ok; second auth:setup verified existing collections/indexes; enhanced runtime check collectionRead passed against all four Better Auth collections. No private account or invitation created remotely. |
+| git diff --check | Passed (line-ending notices only) |
+
+### Local operator review
+
+The actual Atlas auth migration and runtime connectivity checks passed, so no further database setup is required for F04. Run npm.cmd run auth:check if needed. For a real approved email, after verifying the owner out of band, run:
+
+```powershell
+npm.cmd run auth:operator -- invite --email "your-verified-email@example.com" --verified
+```
+
+The command prints the ignored delivery file path and 24-hour expiry, not the invitation secret. Deliver its contents privately to the verified owner; no invitation was issued by this milestone. For disabling, use auth:operator -- disable --email <verified-email>. After a failed uncertain registration has stopped and claim expires, explicitly verify exact owner then use reconcile-activate or reconcile-release with --verified --confirmed-stopped; reconciliation never attaches an unrelated account. Use npm.cmd run dev at the configured http://127.0.0.1:3000 origin. Authentication UI will submit the four session API routes in F04. Hosted HTTPS origin and production secret management remain deployment tasks; actual user account signup/login on Atlas is awaiting owner testing, not inferred from local tests.
+
+F03 backend implementation and Atlas schema verification complete; ready for owner review and F04. No paid API usage, AI request, real user creation, commit, push or merge.

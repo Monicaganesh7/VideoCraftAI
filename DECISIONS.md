@@ -134,3 +134,23 @@ Implemented on feature/p0-foundation and pending owner review. Evidence is recor
 | D055 | Extend the existing package with a root Next.js App Router application on dev. | Owner selected dev for full-stack milestones. Next 16.5.3 supports the existing React 19.1 and Node 24 baseline. Separate tsconfig.web.json retains the engine's original NodeNext configuration and tests; no second app or engine rewrite. |
 | D056 | Implement Midnight Plum and Citron via shared CSS tokens, local variable fonts and reusable UI elements. | Approved Stitch references specify Inter and Space Grotesk. Fontsource packages keep fonts local and Lucide supplies consistent navigation/control icons. Original artwork is identified as concept art; F21 retains the premium homepage animations. |
 | D057 | Keep F01 route shells explicitly preview-only until persistence and authentication are implemented. | No fake project data, user, saved status, voice availability or provider effects. Preview project ID is isolated and unknown IDs rejected. Future application services/repositories belong in src/server with route handlers under app/api; session ownership and persistence start in later milestones. |
+
+## F02 database foundation decisions
+
+| ID | Decision | Reason and evidence |
+|---|---|---|
+| D058 | Keep the native MongoDB client and repository module under src/db, with separate runtime and operator credential files. | Lazy bounded shared pool, server-only marker, safe errors, no database dependence during public builds. Runtime .env.local and operator-only .env.db-migration are ignored, avoiding accidental migration configuration in the Next.js runtime. |
+| D059 | Initialize eight phase-one collections with strict BSON and Zod validation and only initial correctness/access-path indexes. | Final Database Design requires incremental collections. Preserve engine schema with generated structural MongoDB validator and semantic Zod validation; BSON Long counters and canonical draft hashes protect consistency. Better Auth collections and later workflow/publishing collections remain for assigned milestones. |
+| D060 | Execute a named checksummed migration explicitly, with leased checkpoint and drift verification. | Initialization is repeatable and preserves existing data; no migration on ordinary web requests, no silent index/validator changes. Real replica-set tests verified lease recovery, duplicate protection and altered checksum/index rejection. |
+| D061 | Test against disposable MongoDB 8.0.12 replica set before requiring Atlas credentials. | Driver 7.7.0 and memory-server 11.3.0 pinned, 11 new DB tests and 53 existing regressions passed. Snapshot/majority transactions, rollback and stale CAS verified. Atlas Free cluster access and privileges remain pending owner setup; F03 not started. |
+
+| D062 | Retain Atlas Legacy connection URI after SRV ECONNREFUSED. | Owner confirmed separate configured runtime/operator credentials, all eight F02 collections created, migration 001-foundation completed and both transaction checks passed. Legacy standard connection string is supported by the existing driver configuration. F02 Atlas verification complete. |
+
+## F03 authentication decisions
+
+| ID | Decision | Reason and evidence |
+|---|---|---|
+| D063 | Pin Better Auth 1.7.31 with its bundled matching MongoDB adapter and nested Zod 4. | Avoids peer dependency conflicts while preserving the existing root Zod 3 engine and deployed F02 checksums. 53 pipeline and 11 database tests passed. |
+| D064 | Expose only four application session facade routes; store DB-backed seven-day sessions, use strict same-origin JSON and no cookie cache. | Supported Better Auth password/session APIs forward cookies without exposing tokens. Session creation and reads check enabled admission; middleware/page protection is reserved for F04. Real production HTTP smoke rejected the native route and cross-origin request. |
+| D065 | Use a single-use hashed invitation with atomic claim, exact preassigned auth user ID, and separate atomic activation/consumption plus preferences. | Better Auth signup transaction is distinct from application activation; auto sign-in disabled and no session until exact account is confirmed. Ambiguous claims require operator review; local concurrency, expiry, unrelated account and recovery tests passed. |
+| D066 | Use MongoDB rate-limit reservations and HMAC subjects, and explicit 002-auth operator migration. | Concurrent attempts cannot bypass thresholds or expose email/IP in counters. F02 validators remain unchanged. Atlas setup completed, second run verified, runtime reads passed across all four adapter collections. Seven authentication tests passed; no real accounts provisioned. |
