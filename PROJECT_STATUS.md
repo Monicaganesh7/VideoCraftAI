@@ -166,7 +166,7 @@ Actual: one model metadata GET and one successful generation POST. Usage: 1,838 
 
 Verification: npm.cmd run typecheck exit 0; npm.cmd test 53 passed, 0 failed/skipped (51 existing + 2 Groq adapter/journal tests); git diff --check exit 0 (line-ending notices only). New Groq provider and pipeline files, CLI, manifest/artifact contract, shared Gemini prompt/schema/validation exports, and generalized provider silent-review/stills routing. Existing generated media preserved. Next checkpoint: review the saved failure and agree on a provider/planning strategy before authorizing new generation. No major visual-engine redesign and no commit/push.
 
-## Full-stack feature backlog (dev branch)
+## Full-stack feature backlog
 
 F00 preserves the completed local prototype engineering capabilities and historical evidence above. Progression to application development is authorized; fresh automatic premium visual planning, verified Indian English voices, compliant 30/60/90-second production durations, revision/recovery evidence and hosted rendering feasibility remain production acceptance gates.
 
@@ -175,8 +175,8 @@ F00 preserves the completed local prototype engineering capabilities and histori
 | F00 — Core video generation prototype | Functional local foundation verified; production refinements and acceptance gates pending |
 | F01 — Next.js application foundation and design system | Completed, reviewed and pushed (owner confirmed) |
 | F02 — MongoDB configuration and database schemas | Completed; Atlas verified by owner |
-| F03 — Better Auth and invitation-based registration backend | Implemented and verified; pending owner review |
-| F04 — Authentication UI and protected routes | Planned |
+| F03 — Better Auth and invitation-based registration backend | Complete and Atlas verified |
+| F04 — Authentication UI and protected routes | Implemented and verified locally. Awaiting owner account verification. |
 | F05 — Project management APIs | Planned |
 | F06 — Dashboard and My Videos library | Planned |
 | F07 — Idea draft API and autosave | Planned |
@@ -288,3 +288,32 @@ npm.cmd run auth:operator -- invite --email "your-verified-email@example.com" --
 The command prints the ignored delivery file path and 24-hour expiry, not the invitation secret. Deliver its contents privately to the verified owner; no invitation was issued by this milestone. For disabling, use auth:operator -- disable --email <verified-email>. After a failed uncertain registration has stopped and claim expires, explicitly verify exact owner then use reconcile-activate or reconcile-release with --verified --confirmed-stopped; reconciliation never attaches an unrelated account. Use npm.cmd run dev at the configured http://127.0.0.1:3000 origin. Authentication UI will submit the four session API routes in F04. Hosted HTTPS origin and production secret management remain deployment tasks; actual user account signup/login on Atlas is awaiting owner testing, not inferred from local tests.
 
 F03 backend implementation and Atlas schema verification complete; ready for owner review and F04. No paid API usage, AI request, real user creation, commit, push or merge.
+
+## F04 — Authentication UI and protected routes
+
+The Stitch sign-in and invitation registration screens now call the existing Better Auth session endpoints. Both use shared validation, inline field feedback, password visibility, loading states, and safe failures for invalid credentials, rejected invitations, rate limits, and service interruptions. Registration uses the approved 12-character minimum and the original case of the invitation code. The desktop design uses approved Stitch artwork and the mobile layout uses a single form column. AGENTS.md records the tutorial path and read-only scope. Reviewed the tutorial sign-in and navigation patterns and implemented the VideoCraft flows using repository code and assets.
+
+Dashboard, library, scheduling, settings and project pages verify the database-backed session and enabled admission on the server. The sign-in redirect can return to an implemented private page. Sign-out is available in the studio menu and project header. Open private pages handle session expiry and recheck access when users return to the tab. The project workspace remains a layout preview pending F05.
+
+| Verification | Actual result |
+|---|---|
+| `npm.cmd run typecheck` | Exit 0 with zero diagnostics |
+| `npm.cmd test` | 53 passed, 0 failed, 0 skipped |
+| `npm.cmd run test:db` | 11 passed, 0 failed, 0 skipped on a disposable local MongoDB replica set |
+| `npm.cmd run test:auth` | 9 passed, 0 failed, 0 skipped. Two new tests cover shared form validation and allowed return destinations. |
+| `npm.cmd run build` | Exit 0. Auth, dashboard, project and settings pages are rendered on demand. |
+| `node --conditions=react-server runs/f04-browser.mjs` | Exit 0 with local HTTPS, production Next.js, headless Edge and disposable MongoDB 8.0.12. Eleven anonymous requests redirected with no-store. Desktop and mobile covered validation, password visibility, loading and errors, registration, wrong-email, invalid, expired and used invitations, secure cookies, sign-in, sign-out, expired sessions and disabled access. Zero browser runtime exceptions. |
+| Visual review | Inspected desktop at 1440px and mobile at 390px and 320px. Screenshots are in the ignored `runs/f04-browser/` directory. |
+| `git diff --check` | Exit 0 with a Git line-ending notice only |
+
+The initial Node type check exposed a Next.js module-resolution issue. Moving the page guard into the web layer resolved it. The first browser launch needed permission to start Edge. Later runs tightened sign-out coordination and corrected a disposable disabled-account fixture to satisfy the MongoDB validator. The final browser run passed. Browser verification used emulated mobile viewports.
+
+Changed `AGENTS.md`, `PROJECT_STATUS.md`, `DECISIONS.md`, `next.config.ts`, `app/globals.css`, `app/page.tsx`, both auth pages, the studio layout and five studio pages, the project layout and both project page entry points, `web/auth/page-session.ts`, the access shell and form, session controls, studio and project shells, `src/auth/credentials.ts`, `src/auth/navigation.ts`, `src/auth/http.ts`, `src/db/records.ts`, `tests/auth/access-ui.test.ts` and the storyboard artwork extracted from the approved sign-in Stitch export.
+
+Local `main` was fast-forwarded to the existing F03 commit before editing. F04 changes are uncommitted. No push, paid services or Atlas account provisioning occurred. F05 awaits owner review.
+
+### First authorized account
+
+1. Verify ownership of the intended email out of band. With the existing Atlas setup, run `npm.cmd run auth:operator -- invite --email "you@example.com" --verified` using the verified address. Open the reported ignored delivery file privately. The invitation is valid for 24 hours and can be used once.
+2. Run `npm.cmd run dev`. Open `/sign-up` at the exact `BETTER_AUTH_URL` configured in `.env.local` (normally `http://127.0.0.1:3000`). Enter your name, the verified email, a password of at least 12 characters, and the invitation. Successful registration opens the studio.
+3. Sign out, then open `/projects/new` in a private browser window. Confirm it redirects to sign-in. Sign in with the account you created and confirm the project page opens. After signing out again, try reusing the invitation and confirm registration is rejected.

@@ -18,7 +18,7 @@ export default function Home() {
         <div className="hero-copy"><div className="hero-kicker"><Sparkles size={17} aria-hidden="true" /> AI-powered video creation</div>
           <h1>From imagination<br /> to <span>motion.</span></h1>
           <p>Turn your ideas into captivating short-form animated videos with storytelling, motion graphics and natural voice narration.</p>
-          <div className="hero-actions"><ButtonLink href="/dashboard">Explore studio <ArrowRight size={19} aria-hidden="true" /></ButtonLink><ButtonLink href="#how-it-works" variant="secondary">See how it works</ButtonLink></div>
+          <div className="hero-actions"><ButtonLink href="/dashboard" prefetch={false}>Open studio <ArrowRight size={19} aria-hidden="true" /></ButtonLink><ButtonLink href="#how-it-works" variant="secondary">See how it works</ButtonLink></div>
           <small>30, 60 or 90 seconds · Portrait 9:16 · English narration</small>
         </div>
         <div className="hero-visual">

@@ -1,6 +1,13 @@
 import type { ReactNode } from 'react';
 import { StudioShell } from '@/ui/studio-shell';
+import { SessionMonitor } from '@/ui/session-controls';
+import { pageSession } from '@/auth/page-session';
 
-export default function StudioLayout({ children }: {children: ReactNode}) {
-  return <StudioShell>{children}</StudioShell>;
+export default async function StudioLayout({ children }: {children: ReactNode}) {
+  const { session } = await pageSession();
+  if (!session) return children;
+  return <StudioShell>
+    <SessionMonitor remainingMs={Date.parse(session.expiresAt) - Date.now()} />
+    {children}
+  </StudioShell>;
 }

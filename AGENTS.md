@@ -3,6 +3,8 @@
 ## Source of truth
 Before editing, inspect the repository and read `documents/VideoCraft_AI_PRD_V1.md`, `documents/VideoCraft_AI_Pipeline_Technical_Design_V1.md`, `PROJECT_STATUS.md` and `DECISIONS.md`. The PRD controls product scope; the pipeline design controls prototype implementation. If documents conflict or are missing, report the issue before making affected changes. Do not rewrite approved documents without permission.
 
+The permanent tutorial reference is `C:\Users\monic\Downloads\namaste-video-ai-dev`. Treat it as read-only and inspect only the files relevant to the assigned milestone. Adapt compatible logic where licensing permits, prioritizing VideoCraft AI's finalized requirements, existing pipeline and approved Stitch designs.
+
 ## Workflow
 - Work directly on main. Commit and push only with explicit owner approval.
 - Work only on the explicitly assigned milestone. Present a short plan before editing. Preserve existing work; do not scaffold a second app.

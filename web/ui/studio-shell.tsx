@@ -4,8 +4,9 @@ import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { CalendarClock, Clapperboard, Camera, LayoutDashboard, Library, Menu, Plus, Settings, X } from 'lucide-react';
+import { CalendarClock, Camera, LayoutDashboard, Library, Menu, Plus, Settings, X } from 'lucide-react';
 import { Brand, Button, ButtonLink } from './primitives';
+import { SignOutButton } from './session-controls';
 
 const navigation = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
@@ -41,7 +42,7 @@ export function StudioShell({ children }: {children: ReactNode}) {
           <Icon size={19} aria-hidden="true" /><span>{label}</span>
         </Link>)}
       </nav>
-      <div className="sidebar-footer"><Clapperboard size={18} aria-hidden="true" /><div><strong>Studio preview</strong><small>Application foundation</small></div></div>
+      <div className="sidebar-footer"><SignOutButton /></div>
     </aside>
     <main id="main-content" tabIndex={-1} className="studio-main">{children}</main>
   </div>;

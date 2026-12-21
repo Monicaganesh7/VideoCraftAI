@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowLeft, ChevronRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Brand } from './primitives';
+import { SignOutButton } from './session-controls';
 
 export const steps = [
   { slug: 'idea', name: 'Idea' },
@@ -16,7 +17,7 @@ export function ProjectShell({ step, children }: {step: ProjectStep; children: R
     <header className="project-header">
       <Link href="/dashboard" className="back-link"><ArrowLeft size={18} aria-hidden="true" /><span>Dashboard</span></Link>
       <Brand />
-      <span className="draft-status">Local layout preview</span>
+      <SignOutButton />
     </header>
     <main id="main-content" tabIndex={-1} className="project-main">
       <div className="project-title"><h1>New video</h1><span className="muted">No project is saved yet</span></div>

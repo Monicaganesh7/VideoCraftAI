@@ -1,8 +1,10 @@
 import { Film, Plus, Sparkles } from 'lucide-react';
 import { ButtonLink, Card, EmptyState, PageHeading } from '@/ui/primitives';
+import { requirePageSession } from '@/auth/page-session';
 
 export const metadata = { title: 'Studio' };
-export default function Dashboard() {
+export default async function Dashboard() {
+  await requirePageSession('/dashboard');
   return <>
     <PageHeading title="Your creative studio" description="A space to shape your next short-form story." action={<ButtonLink href="/projects/new"><Plus size={18} aria-hidden="true" /> Create video</ButtonLink>} />
     <Card className="create-card">

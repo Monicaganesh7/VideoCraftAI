@@ -5,6 +5,9 @@ import { draftSchema, inputSchema, planSchema, type InputConfig } from '../contr
 import { digest } from '../contracts/common.ts';
 import { key } from '../pipeline/hash.ts';
 import { DatabaseError } from './config.ts';
+import { normalizedEmail } from '../auth/credentials.ts';
+
+export { normalizedEmail };
 
 export const recordLimit = 256 * 1024;
 export const receiptLimit = 32 * 1024;
@@ -17,7 +20,6 @@ export const voicePreset = inputSchema.shape.voicePreset;
 export const timezone = text(100, 1).refine(zone => {
   try { new Intl.DateTimeFormat('en', { timeZone: zone }); return !/^[+-]/.test(zone); } catch { return false; }
 });
-export const normalizedEmail = z.string().email().max(254).refine(email => email === email.trim().toLowerCase());
 export const base = z.object({ _id: opaqueId, schemaVersion: z.literal(1), createdAt: z.date(), updatedAt: z.date() }).strict();
 const owned = base.extend({ ownerId: opaqueId });
 const projectOwned = owned.extend({ projectId: opaqueId });

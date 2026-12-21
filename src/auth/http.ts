@@ -2,7 +2,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { DatabaseError } from '../db/config.ts';
-import { normalizedEmail } from '../db/records.ts';
+import { signInSchema, signUpSchema } from './credentials.ts';
 import type { DatabaseConnection } from '../db/client.ts';
 import { createAuth, isAdmitted, type AuthEngine } from './engine.ts';
 import type { AuthConfig } from './config.ts';
@@ -19,14 +19,6 @@ export class AuthFailure extends Error {
 const invalid = () => new AuthFailure(401, 'INVALID_CREDENTIALS', 'Invalid credentials.');
 const registrationDenied = () => new AuthFailure(403, 'REGISTRATION_NOT_ALLOWED', 'Registration is not available for these details.');
 const unavailable = () => new AuthFailure(503, 'SERVICE_UNAVAILABLE', 'Authentication is temporarily unavailable.');
-const email = z.string().transform(value => value.trim().toLowerCase()).pipe(normalizedEmail);
-const password = z.string().min(1).max(128);
-const signInSchema = z.object({ email, password }).strict();
-const signUpSchema = z.object({
-  email, password: password.refine(value => [...value].length >= 12),
-  name: z.string().trim().refine(value => [...value].length >= 1 && [...value].length <= 100),
-  invitation: z.string().min(1).max(128)
-}).strict();
 const maxBody = 256 * 1024;
 
 async function jsonBody(request: Request) {
