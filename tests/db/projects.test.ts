@@ -14,7 +14,12 @@ import { key } from '../../src/pipeline/hash.ts';
 import { fixture } from '../../src/pipeline/fixture.ts';
 import { encodeProjectCursor } from '../../src/projects/cursor.ts';
 import { handleProject } from '../../src/projects/http.ts';
-import { setupProjectCleanup } from '../../src/projects/setup.ts';
+import { setupProjectCleanup, setupIdeas, setupVoiceCatalog } from '../../src/projects/setup.ts';
+import { ideaService } from '../../src/ideas/service.ts';
+import { brainstormProvider, type BrainstormInput, type BrainstormProvider } from '../../src/ideas/provider.ts';
+import { registerVoiceSample, grantVoiceSample, readVoiceSample } from '../../src/ideas/voices.ts';
+import { execFileSync } from 'node:child_process';
+import { mediaBin } from '../../src/validation/audio.ts';
 
 const origin = 'https://projects.example.test';
 const config = { origin, secure: true, secret: 'disposable-project-tests-'.repeat(3) };
@@ -59,7 +64,7 @@ after(async () => { await pool?.close(); await replica?.stop(); });
 type Action = Parameters<typeof handleProject>[1];
 const methods = {
   list: 'GET', create: 'POST', read: 'GET', patch: 'PATCH', delete: 'DELETE', 'cleanup-status': 'GET',
-  'draft-read': 'GET', 'draft-patch': 'PATCH'
+  'draft-read': 'GET', 'draft-patch': 'PATCH', messages: 'GET', brainstorm: 'POST', 'idea-select': 'POST', voices: 'GET', 'voice-grant': 'POST'
 };
 function call(action: Action, owner?: Owner, options: {
   id?: string; query?: string; body?: object | string; idempotencyKey?: string; origin?: string; contentType?: string;
@@ -430,13 +435,218 @@ test('parallel idea saves provide revision details and a tombstone fences subseq
   assert.equal(await database().collection('drafts').countDocuments({ projectId: id }), 0);
 });
 
+test('F08 migration extends cleanup validators; durable brainstorming replays, persists ordered context, and explicitly selects a saved idea', async () => {
+  assert.equal((await setupIdeas(database())).state, 'completed');
+  assert.equal((await setupIdeas(database())).state, 'verified');
+  assert.equal((await setupProjectCleanup(database())).state, 'verified');
+  const env = { VIDEOCRAFT_BRAINSTORM_MODE: 'fixture' };
+  const fixtureProvider = brainstormProvider(env);
+  const inputs: BrainstormInput[] = [];
+  const provider: BrainstormProvider = { ...fixtureProvider, async run(input) { inputs.push(input); return fixtureProvider.run(input); } };
+  const service = ideaService(dependencies.connection, first.id, config.secret, () => provider);
+  const { id, conversationId } = await create(first, 'brainstorm');
+  const request = { expectedDraftRevision: 1, prompt: 'Give me ideas for beginners' };
+  const firstJob = await service.accept(id, request, testKey('brainstorm-job'));
+  assert.equal((await service.accept(id, request, testKey('brainstorm-job'))).replayed, true);
+  await assert.rejects(service.accept(id, { ...request, prompt: 'Different' }, testKey('brainstorm-job')), { code: 'IDEMPOTENCY_KEY_REUSED' });
+  await assert.rejects(service.accept(id, request, testKey('brainstorm-busy')), { code: 'PROJECT_BUSY' });
+  await expectError(await call('cleanup-status', second, { id: firstJob.data.jobId }), 404, 'NOT_FOUND');
+  await expectError(await call('messages', second, { id, query: '?conversationId=' + conversationId }), 404, 'NOT_FOUND');
+  await Promise.all([service.dispatch(firstJob.data.jobId), service.dispatch(firstJob.data.jobId)]);
+  assert.equal(inputs.length, 1);
+  const completed = await service.job(firstJob.data.jobId);
+  assert.equal(completed?.state, 'succeeded');
+  assert.equal((await readProjectDraft(dependencies.connection, first.id, id))?.config.topic, '');
+  const firstPage = await service.list(id, conversationId, 1);
+  assert.equal(firstPage.data[0].role, 'user');
+  assert.ok(firstPage.page.nextCursor);
+  const secondPage = await service.list(id, conversationId, 1, firstPage.page.nextCursor!);
+  assert.equal(secondPage.data[0].role, 'assistant');
+  assert.equal(secondPage.data[0].sequence, 2);
+  await assert.rejects(service.list(id, conversationId, 1, firstPage.page.nextCursor! + 'x'), { code: 'INVALID_CURSOR' });
+  const follow = await service.accept(id, { expectedDraftRevision: 1, prompt: 'Make the second one more interesting' }, testKey('brainstorm-follow'));
+  await service.dispatch(follow.data.jobId);
+  assert.equal(inputs[1].context.length, 2);
+  assert.match(inputs[1].context[1].text, /2\./);
+  const idea = completed!.result!.suggestions[1];
+  await expectError(await call('idea-select', second, { id, body: { expectedDraftRevision: 1, jobId: firstJob.data.jobId, ideaId: idea.id } }), 404, 'NOT_FOUND');
+  const selected = await call('idea-select', first, { id, body: { expectedDraftRevision: 1, jobId: firstJob.data.jobId, ideaId: idea.id } });
+  assert.equal(selected.status, 200);
+  assert.equal((await selected.json()).data.config.topic, idea.topic);
+  await expectError(await call('idea-select', first, { id, body: { expectedDraftRevision: 1, jobId: firstJob.data.jobId, ideaId: idea.id } }), 409, 'REVISION_CONFLICT');
+  assert.equal(await database().collection('stageAttempts').countDocuments({ projectId: id, state: 'succeeded' }), 2);
+  assert.equal(await database().collection('outbox').countDocuments({ projectId: id, state: 'sent' }), 2);
+  const removed = await call('delete', first, { id, idempotencyKey: testKey('brainstorm-delete'), body: { expectedRevision: 1, confirm: true } });
+  assert.equal(removed.status, 202);
+  assert.equal(await database().collection('messages').countDocuments({ projectId: id }), 0);
+  await expectError(await call('cleanup-status', first, { id: firstJob.data.jobId }), 404, 'NOT_FOUND');
+});
+
+test('F08 Gemini uses bounded saved context and structured suggestions without a live request; unavailable and invalid results fail safely', async () => {
+  const { id } = await create(first, 'brainstorm-mock');
+  const draft = await readProjectDraft(dependencies.connection, first.id, id);
+  const input: BrainstormInput = { sourceDraftRevision: 1, config: draft!.config, prompt: 'Refine the second idea', conversationId: 'conv_test',
+    context: [{ role: 'assistant', text: '1. First proposal\n2. Earlier second proposal' }], model: 'gemini-3.8-flash', mode: 'live', promptVersion: 1 };
+  const fixture = [{ topic: 'Plan A', hook: 'Hook A', angle: 'Angle A', takeaway: 'Takeaway A' }, { topic: 'Plan B', hook: 'Hook B', angle: 'Angle B', takeaway: 'Takeaway B' }, { topic: 'Plan C', hook: 'Hook C', angle: 'Angle C', takeaway: 'Takeaway C' }];
+  const env = { VIDEOCRAFT_BRAINSTORM_MODE: 'live', VIDEOCRAFT_BRAINSTORM_DAILY_LIMIT: '2', VIDEOCRAFT_GEMINI_FREE_TIER_CONFIRMED: '1', GEMINI_MODEL: 'gemini-3.8-flash', GEMINI_API_KEY: 'disposable-mock-key' };
+  assert.throws(() => brainstormProvider({}), { code: 'AI_NOT_CONFIGURED' });
+  let calls = 0;
+  const provider = brainstormProvider(env, async (_url, options) => {
+    calls++;
+    const request = JSON.parse(String(options?.body));
+    assert.equal(request.generationConfig.maxOutputTokens, 4096);
+    assert.equal(request.generationConfig.candidateCount, undefined);
+    assert.equal(request.generationConfig.thinkingConfig.thinkingLevel, 'LOW');
+    assert.match(request.contents[0].parts[0].text, /Earlier second proposal/);
+    assert.match(request.systemInstruction.parts[0].text, /cannot verify current trends/);
+    return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ suggestions: fixture }) }] } }], usageMetadata: { totalTokenCount: 100 } });
+  });
+  assert.deepEqual((await provider.run(input)).suggestions, fixture);
+  assert.equal(calls, 1);
+  const rejected = brainstormProvider(env, async () => Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{"suggestions":[]}' }] } }] }));
+  await assert.rejects(rejected.run(input));
+  let failureCalls = 0;
+  const failureProvider = brainstormProvider(env, async () => {
+    failureCalls++;
+    // HTTP status must come from the transport, not arbitrary response text.
+    return Response.json({ error: { message: 'private prompt disposable-mock-key returned HTTP 429' } }, { status: 503 });
+  });
+  const service = ideaService(dependencies.connection, first.id, config.secret, () => failureProvider);
+  const accepted = await service.accept(id, { expectedDraftRevision: 1, prompt: 'Mock failure' }, testKey('brainstorm-failure'));
+  await service.dispatch(accepted.data.jobId);
+  const failed = await service.job(accepted.data.jobId);
+  assert.equal(failed?.error?.code, 'PROVIDER_OUTCOME_UNKNOWN');
+  assert.equal(failed?.error?.retryable, false);
+  assert.match(failed!.error!.message, /HTTP 503 after \d+ ms.*temporarily unavailable/);
+  assert.doesNotMatch(failed!.error!.message, /private prompt|disposable-mock-key|HTTP 429/);
+  const attempt = await database().collection('stageAttempts').findOne({ jobId: accepted.data.jobId });
+  const stage = await database().collection('jobStages').findOne({ jobId: accepted.data.jobId });
+  assert.deepEqual(attempt?.error, failed!.error);
+  assert.deepEqual(stage?.error, failed!.error);
+  assert.equal(attempt?.state, 'outcome_unknown');
+  assert.equal((await service.accept(id, { expectedDraftRevision: 1, prompt: 'Mock failure' }, testKey('brainstorm-failure'))).replayed, true);
+  await service.dispatch(accepted.data.jobId);
+  assert.equal(failureCalls, 1);
+  assert.equal(await database().collection('stageAttempts').countDocuments({ jobId: accepted.data.jobId }), 1);
+  const deletion = await call('delete', first, { id, idempotencyKey: testKey('unknown-brainstorm-delete'), body: { expectedRevision: 1, confirm: true } });
+  assert.equal(deletion.status, 202);
+  assert.equal(await database().collection('stageAttempts').countDocuments({ jobId: accepted.data.jobId, state: 'outcome_unknown' }), 1);
+  await expectError(await call('cleanup-status', first, { id: accepted.data.jobId }), 404, 'NOT_FOUND');
+});
+
+test('F08 Groq uses the existing conversation, draft and job path, pins provider identity and shares the live budget across selections', async () => {
+  const { id, conversationId } = await create(first, 'groq-brainstorm');
+  const previousReservations = (await database().collection('rateLimitBuckets').findOne({ action: 'brainstorm-live-day' }))?.count ?? 0;
+  const dailyLimit = String(previousReservations + 4);
+  const common = { VIDEOCRAFT_BRAINSTORM_MODE: 'live', VIDEOCRAFT_BRAINSTORM_DAILY_LIMIT: dailyLimit };
+  const groqEnv = { ...common, VIDEOCRAFT_BRAINSTORM_PROVIDER: 'groq', VIDEOCRAFT_GROQ_FREE_TIER_CONFIRMED: '1', GROQ_MODEL: 'openai/gpt-oss-120b', GROQ_API_KEY: 'mock-groq-key' };
+  const suggestions = ['The hidden mechanism', 'An everyday comparison', 'A character-driven explanation'].map(topic => ({ topic, hook: 'Open with a question', angle: 'Use a clear visual example', takeaway: 'Remember one concrete principle' }));
+  const sent: Array<{ previousMessages: Array<{ role: string; text: string }>; currentRequest: string }> = [];
+  let groqCalls = 0, geminiCalls = 0;
+  const groq = brainstormProvider(groqEnv, async (url, init) => {
+    groqCalls++;
+    assert.equal(String(url), 'https://api.groq.com/openai/v1/chat/completions');
+    sent.push(JSON.parse(JSON.parse(String(init?.body)).messages[1].content));
+    if (groqCalls === 3) return new Response('private mock-groq-key returned HTTP 429', { status: 503 });
+    return Response.json({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({ suggestions }) } }], usage: { prompt_tokens: 400, completion_tokens: 200, total_tokens: 600 } });
+  });
+  const gemini = brainstormProvider({ ...common, VIDEOCRAFT_BRAINSTORM_PROVIDER: 'gemini', VIDEOCRAFT_GEMINI_FREE_TIER_CONFIRMED: '1', GEMINI_MODEL: 'gemini-3.8-flash', GEMINI_API_KEY: 'mock-gemini-key' }, async () => { geminiCalls++; assert.fail('Provider switch must never submit a pinned Groq job'); });
+  let selected = groq;
+  const service = ideaService(dependencies.connection, first.id, config.secret, () => selected);
+  const request = { expectedDraftRevision: 1, prompt: 'Find creative hooks for a beginner' };
+  const firstJob = await service.accept(id, request, testKey('groq-first'));
+  assert.equal((await service.accept(id, request, testKey('groq-first'))).replayed, true);
+  await service.dispatch(firstJob.data.jobId);
+  const job = await service.job(firstJob.data.jobId);
+  assert.equal(job?.state, 'succeeded');
+  assert.equal(job?.result?.suggestions.length, 3);
+  assert.equal((await database().collection('jobs').findOne({ projectId: id, type: 'brainstorm' }))?.inputSnapshot.model, groqEnv.GROQ_MODEL);
+  assert.deepEqual((await database().collection('stageAttempts').findOne({ jobId: firstJob.data.jobId }))?.usage, { inputTokens: 400, outputTokens: 200, totalTokens: 600 });
+  const savedIdea = job!.result!.suggestions[1];
+  const applied = await service.select(id, { expectedDraftRevision: 1, jobId: firstJob.data.jobId, ideaId: savedIdea.id });
+  assert.equal(applied.config.topic, savedIdea.topic);
+  const follow = await service.accept(id, { expectedDraftRevision: 2, prompt: 'Improve the second opening hook' }, testKey('groq-follow'));
+  await service.dispatch(follow.data.jobId);
+  assert.equal((await service.job(follow.data.jobId))?.state, 'succeeded');
+  assert.equal(sent[1].currentRequest, 'Improve the second opening hook');
+  assert.match(sent[1].previousMessages[1].text, /2\. An everyday comparison/);
+  assert.equal((await service.list(id, conversationId, 10)).data.filter(message => message.role === 'assistant').length, 2);
+
+  const failedInput = { expectedDraftRevision: 2, prompt: 'Another hook' };
+  const failed = await service.accept(id, failedInput, testKey('groq-unknown'));
+  await service.dispatch(failed.data.jobId);
+  const failedJob = await service.job(failed.data.jobId);
+  assert.equal(failedJob?.error?.code, 'PROVIDER_OUTCOME_UNKNOWN');
+  assert.match(failedJob!.error!.message, /Groq returned HTTP 503/);
+  assert.doesNotMatch(failedJob!.error!.message, /mock-groq-key|private|HTTP 429/);
+  assert.equal((await database().collection('stageAttempts').findOne({ jobId: failed.data.jobId }))?.state, 'outcome_unknown');
+  const queued = await service.accept(id, { expectedDraftRevision: 2, prompt: 'Queued before provider switch' }, testKey('groq-queued'));
+  selected = gemini;
+  assert.equal((await service.accept(id, failedInput, testKey('groq-unknown'))).replayed, true);
+  await service.dispatch(failed.data.jobId);
+  await service.dispatch(queued.data.jobId);
+  assert.equal((await service.job(queued.data.jobId))?.error?.code, 'AI_NOT_CONFIGURED');
+  assert.equal(await database().collection('stageAttempts').countDocuments({ jobId: queued.data.jobId }), 0);
+  await assert.rejects(service.accept(id, failedInput, testKey('groq-budget-after-switch')), { code: 'RATE_LIMITED' });
+  assert.equal((await database().collection('rateLimitBuckets').findOne({ action: 'brainstorm-live-day' }))?.count, Number(dailyLimit));
+  assert.equal(groqCalls, 3);
+  assert.equal(geminiCalls, 0);
+});
+
+test('F08 narration labels preserve preset IDs and only correctly labeled approved samples receive owner-bound grants', async () => {
+  const env = { ELEVENLABS_MODEL: 'eleven_multilingual_v2',
+    ELEVENLABS_VOICE_ID_INDIAN_FEMALE: 'RG4VuwKelg1Q811mZnNm', ELEVENLABS_VOICE_ID_INDIAN_MALE: 'hT9SOhNAbuDcTvYnRDpM' };
+  const audio = execFileSync(path.join(mediaBin, 'ffmpeg.exe'), ['-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=0.5', '-f', 'mp3', 'pipe:1']);
+  const original = { ...process.env };
+  try {
+    Object.assign(process.env, env);
+    delete process.env.ELEVENLABS_API_KEY;
+    const before = await call('voices', first);
+    assert.equal(before.status, 200);
+    assert.deepEqual((await before.json()).data.map(({ preset, label, accent, available }: { preset: string; label: string; accent: string; available: boolean }) =>
+      ({ preset, label, accent, available })), [
+      { preset: 'indian-english-male', label: 'Rohan · Indian English · male', accent: 'Indian English', available: false },
+      { preset: 'indian-english-female', label: 'Meera · Indian English · female', accent: 'Indian English', available: false }
+    ]);
+    await assert.rejects(registerVoiceSample(database(), 'indian-english-female', audio, 'offline-test', env), { code: 'VOICE_SETUP_REQUIRED' });
+    assert.equal((await setupVoiceCatalog(database())).state, 'completed');
+    assert.equal((await setupVoiceCatalog(database())).state, 'verified');
+    assert.equal((await setupIdeas(database())).state, 'verified');
+    assert.equal((await setupProjectCleanup(database())).state, 'verified');
+    await assert.rejects(registerVoiceSample(database(), 'indian-english-female', audio, 'offline-test',
+      { ...env, ELEVENLABS_VOICE_ID_INDIAN_FEMALE: env.ELEVENLABS_VOICE_ID_INDIAN_MALE }), /does not match/);
+    const sample = await registerVoiceSample(database(), 'indian-english-female', audio, 'offline-test', env);
+    const catalog = await call('voices', first);
+    assert.equal(catalog.status, 200);
+    assert.equal((await catalog.json()).data.find((voice: {preset: string}) => voice.preset === 'indian-english-female').sampleAssetId, sample.sampleAssetId);
+    const grant = await grantVoiceSample(dependencies.connection, first.id, sample.sampleAssetId, config.secret);
+    const token = grant.url.split('/').at(-1)!;
+    assert.deepEqual(await readVoiceSample(database(), first.id, token), audio);
+    assert.equal(await readVoiceSample(database(), second.id, token), null);
+    await database().collection('mediaGrants').updateMany({ ownerId: first.id }, { $set: { expiresAt: new Date(0) } });
+    assert.equal(await readVoiceSample(database(), first.id, token), null);
+    await database().collection('voiceSamples').updateOne({ preset: 'indian-english-female' },
+      { $set: { accent: 'American English', label: 'Sarah · American English · female' } });
+    await assert.rejects(grantVoiceSample(dependencies.connection, first.id, sample.sampleAssetId, config.secret), { code: 'NOT_FOUND' });
+    assert.equal((await registerVoiceSample(database(), 'indian-english-female', audio, 'offline-test', env)).sampleAssetId, sample.sampleAssetId);
+    process.env.ELEVENLABS_VOICE_ID_INDIAN_FEMALE = 'different-fixture';
+    await assert.rejects(grantVoiceSample(dependencies.connection, first.id, sample.sampleAssetId, config.secret), { code: 'NOT_FOUND' });
+  } finally { for (const name of [...Object.keys(env), 'ELEVENLABS_API_KEY']) { if (original[name] === undefined) delete process.env[name]; else process.env[name] = original[name]; } }
+});
+
 test('expired or disabled sessions cannot read projects or replay commands', async () => {
   const idempotencyKey = testKey('initial');
+  const { id } = await create(first, 'disabled-queued-brainstorm');
+  const service = ideaService(dependencies.connection, first.id, config.secret, () => brainstormProvider({ VIDEOCRAFT_BRAINSTORM_MODE: 'fixture' }));
+  const queued = await service.accept(id, { expectedDraftRevision: 1, prompt: 'Pending before disabling account' }, testKey('disabled-queued'));
   // Keep the session present so the API must also check the admission row.
   await database().collection('internalAccess').updateOne({ provisionedUserId: first.id },
     { $set: { enabled: false, provisioningState: 'disabled' } });
   await expectError(await call('create', first, { body: { title: 'Example 🎬' }, idempotencyKey }), 403, 'ACCESS_DISABLED');
   await disableAccess(dependencies.connection, first.email);
+  await service.dispatch(queued.data.jobId);
+  assert.equal((await database().collection('jobs').findOne({ projectId: id }))?.state, 'cancelled');
+  assert.equal(await database().collection('stageAttempts').countDocuments({ projectId: id }), 0);
   await database().collection('session').updateMany({ userId: second.id }, { $set: { expiresAt: new Date(0) } });
   await expectError(await call('list', second), 401, 'SESSION_EXPIRED');
 });

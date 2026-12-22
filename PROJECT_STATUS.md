@@ -392,3 +392,197 @@ Recovered the existing browser harness and completed verification. Corrected the
 Changed the draft API route, shared input choices and draft schema/service, project HTTP adapter, database records/repository, saved Idea page, project and studio layouts, project shell and session controls, shared form primitives, workspace preview, Idea editor/form, autosave and recovery storage modules, global Idea styles, autosave and database tests, and project documentation. The existing browser harness and four reviewed screenshots are in ignored `runs/f07-browser*` paths. No dependency, database migration or pipeline execution change was required. All 91 automated tests passed in the recovered session. Atlas data was untouched and no AI, speech or other paid service was called.
 
 F07 is ready for owner review. P07 currently accepts Idea configuration only; editable storyboard mutations, AI brainstorming, voice samples, generation and approval remain for their designated milestones. The Storyboard page remains a layout preview. No commit or push was made, and F08 was not started.
+
+The owner subsequently completed all five F07 manual review checks successfully, committed the milestone and pushed it to GitHub. The clean `dev` baseline is `7214ff6`. F07 is accepted.
+
+## F08 — AI brainstorming and voice previews
+
+Implemented on `dev` and verified offline. The existing Idea workspace now has a persistent creative assistant for hooks, angles and takeaways, contextual follow-ups, explicit topic confirmation, loading and failure feedback, and responsive setup/assistant switching. Applying an idea uses S03 and the F07 revision-aware save controller, preserving other settings and edits typed during the request. Generation remains a disabled storyboard action.
+
+- S01 messages, S02 brainstorm, S03 selection and G04 job read use the existing authenticated project HTTP facade. S02 atomically pins the current draft and bounded recent context, reserves usage, allocates the user message sequence, creates the job/outbox and records the idempotent command. Local Next.js `after` dispatch and same-job replay/status recovery use a persisted request-started stage and attempt; only one active job per project. The bounded provider result is validated before storing suggestions and an assistant message. Uncertain calls remain recorded without automatic repeat. Deleted projects and disabled accounts cannot initiate or apply work. Queued brainstorms cancel on deletion or access disable; unresolved external evidence is retained for reconciliation.
+- `004-idea-assistant` explicitly extends the F05 jobs/outbox validators and adds messages, stage/attempt history, voice samples and media grants. The existing 001–003 migration checksums are retained; the setup commands verify the successor schema after upgrade. `npm.cmd run ideas:setup` requires the existing operator connection with `collMod` permission on jobs/outbox in addition to collection/index creation privileges. Atlas has not been migrated during this milestone.
+- A07 returns both curated Indian English presets with availability and sample asset IDs. V05 grants an owner-bound, ten-minute preview for enabled samples matching the configured voice/model/settings and rights version. The local media route validates the session, grant expiry, catalog and immutable sample hash/size and supports single byte ranges. The player uses an abortable blob and revokes it when replaced/unmounted. No preview synthesizes speech. The operator imports an existing auditioned, eligible, rights-approved MP3 into ignored local storage. Actual synthesis eligibility and rights remain external validation gates.
+- Gemini uses the existing `src/providers/gemini.ts` request transport and structured envelope validation with a dedicated 3–5-suggestion schema. Live use is disabled by default. To enable it only after authorized Free Tier/model/quota review, set the existing Gemini key/model, `VIDEOCRAFT_BRAINSTORM_MODE=live`, `VIDEOCRAFT_GEMINI_FREE_TIER_CONFIRMED=1`, and an explicit `VIDEOCRAFT_BRAINSTORM_DAILY_LIMIT` of 1–20 in the ignored server environment. The existing MongoDB rate buckets enforce 10 requests per owner/minute, the configured global daily budget, 60 brainstorm job reads per owner/minute and 30 voice grants per owner/minute. Browser fixture mode was explicitly enabled with `VIDEOCRAFT_F08_OFFLINE_TEST=1` and was clearly labeled. No secrets or provider prompts were logged.
+
+### Tutorial reuse
+
+Read-only reference under `apps/web/`: `src/ideas/contracts.ts` (bounded input/output schemas), `src/ideas/providers.ts` (current prompt versus saved context, structured suggestions and bounded sample handling), `src/ideas/service.ts` (durable claim/idempotency and provider execution outside a transaction), `components/idea/brainstorm.tsx` (same-key recovery, saved-draft gate and explicit idea selection), and `components/idea/voice-preview.tsx` (abortable fetch, blob playback and URL cleanup). These patterns were adapted to VideoCraft's approved schemas and existing Gemini/ElevenLabs configuration, F07 controller and Midnight Plum Stitch workspace. No tutorial assets or source files were copied.
+
+### Verification
+
+| Check | Actual result |
+|---|---|
+| `npm.cmd test` | 59 passed, 0 failed, 0 skipped, including selection rejection and in-flight autosave regression |
+| `npm.cmd run test:db` | 27 passed, 0 failed, 0 skipped on disposable MongoDB 8.0.12; migration upgrade/replay, idempotency, owner isolation, active job fencing, contextual snapshots, selection CAS, ambiguous outcome, deletion/access disable, verified voice catalog and grant expiry |
+| `npm.cmd run test:auth` | 9 passed, 0 failed, 0 skipped |
+| `npm.cmd run typecheck` | Exit 0, zero diagnostics |
+| `npm.cmd run build` | Exit 0; new brainstorm, messages, ideas/select, voices, sample access and media routes dynamic. Final build had no tracing warnings. |
+| `node --conditions=react-server runs/f08-browser.mjs` | Exit 0, production Next.js, local HTTPS, two disposable accounts and headless Edge. F07 autosave, navigation, conflict and refresh recovery passed; F08 persisted conversation and follow-up, explicit cancel/apply, both registered test MP3s decoded and played through owner grants, disabled sample state, mobile assistant switch at 390px and setup at 390/320px; no horizontal overflow or browser runtime exceptions. Reviewed desktop assistant/voice and mobile assistant screenshots under ignored `runs/f08-browser/`. The audio files are offline tone fixtures, not real narrator auditions. |
+| `git diff --check` | Exit 0 with Git line-ending notices only |
+
+The first database run exposed an empty required-list validator for optional usage counters, corrected before the final 27-test run. Browser harness retries corrected a DOM serialization assertion and the order of the two catalog presets. Code review also corrected dynamic local sample build tracing, added explicit Free Tier confirmation, preserved draft state on definite suggestion rejection, enforced poll backoff and cancelled queued work on access disable. All 95 automated tests passed in the final run.
+
+Changed `src/ideas/{model,provider,rate,service,voices}.ts`, the new app API/media routes, existing project HTTP/draft/cleanup/setup and DB migration/schema modules, auth admission cancellation, Gemini structured request method, `web/ui/{brainstorm,voice-previews,idea-editor,idea-form}.tsx`, autosave/client/recovery storage, global styles, the F08 setup and sample import scripts, package scripts, `.env.example`, regression tests and milestone documents. No dependencies or package lock changes.
+
+### Owner review and remaining gates
+
+F08 implementation and offline verification are complete. The owner must approve and run the 004 migration against Atlas, verify the exact Gemini Free Tier model/key and quota before enabling live brainstorming, and audition/verify both Indian English ElevenLabs presets and sample-use rights. Register each approved existing local MP3 with `npm.cmd run voices:register -- indian-english-female "path-to-approved-sample.mp3" rights-v1 --eligible --rights-approved` (repeat with `indian-english-male`). The configured voice IDs/model must match the imported sample. Review actual provider suggestions and both real samples before accepting the live capability. No new provider call, paid credit consumption or Atlas mutation occurred in F08 verification. Local dispatch and sample storage are implemented; hosted dispatch/sweep and R2 delivery remain for the designated infrastructure milestones. F09 was not started. No commit, push or merge was made.
+
+### F08 live Gemini failure investigation — 2026-12-21
+
+Owner confirmed Atlas migration `004-idea-assistant`, database connectivity/transactions, Gemini Free Tier and available 3.8 Flash quota, and an authenticated model metadata GET returning HTTP 200 using `.env.local`. The owner reported two failed live brainstorms after HTTP 202 acceptance. Read-only Atlas inspection confirmed the configured live model `gemini-3.8-flash`, explicit Free Tier confirmation and unchanged daily limit of five. Both saved snapshots matched their hashes. Each job had one accepted command, one sent outbox event and one request-started attempt ending in `outcome_unknown`, with no result, provider response ID, token usage, artifact or HTTP/transport diagnostic. Both were terminal `failed`, revision 3, and non-retryable.
+
+| Recorded job | Job duration | Attempt duration | Error |
+|---|---:|---:|---|
+| `job_81a93667-6411-4d1d-bbb5-cc47c808a3b5` | 1,856 ms | 1,380 ms | `PROVIDER_OUTCOME_UNKNOWN` |
+| `job_95aaf1ea-1b43-4e28-9e95-3420d3598055` | 3,776 ms | 3,222 ms | `PROVIDER_OUTCOME_UNKNOWN` |
+
+The confirmed application defect was F08's catch block discarding the shared Gemini transport's detailed HTTP and network failure information. It mapped selected 4xx statuses by matching error-message text, while HTTP 5xx, TLS/socket and other unclassified transport failures all became the same generic unknown outcome. Neither the job records nor the local Next.js trace/log retained the original status or error. The earlier P2.3 prototype reports independently record two Gemini 3.8 Flash HTTP 503 high-demand responses (1,819 and 2,565 ms). These provide a plausible provider-availability explanation for the short F08 failures, but the actual failure status of either F08 POST cannot be recovered from the saved evidence. Available quota and a successful model lookup establish access; they do not establish generateContent success. Google documents temporary overload for HTTP 503. [API troubleshooting](https://aistudio.google.com/docs/troubleshooting), [API errors](https://aistudio.google.com/docs/api-errors).
+
+Fixed `src/providers/gemini.ts`, `src/ideas/provider.ts` and `src/ideas/service.ts`. The shared transport now carries typed HTTP status, elapsed time, timeout/body-read phase and an allowlisted transport code. F08 deliberately discards error response bodies and builds bounded, sanitized messages in the existing SafeError field persisted on the job, stage and attempt. HTTP 503 is explicitly described as temporary unavailability while preserving unknown execution state, non-retryability and the original one-attempt fence. Known rejection/auth/quota statuses are classified by the actual HTTP status. Malformed/blocked/oversized successful responses fail strict validation. The F08 structured request also omits the explicit candidate-count field documented as unsupported for Gemini 3 models; the API default remains one. LOW thinking, 4,096 output token cap, 30-second timeout, 3–5 result schema, model, daily quota reservation and original prototype generation request/report behavior remain intact. This payload compatibility correction does not establish the historical failure cause. [Thinking levels](https://aistudio.google.com/docs/thinking), [structured output](https://aistudio.google.com/docs/structured-output), [GenerateContent reference](https://aistudio.google.com/api-reference/generate-content).
+
+| Targeted verification | Actual result |
+|---|---|
+| `node --conditions=react-server --test tests/db/ideas-provider.test.ts` | 3 passed, zero failures; actual mock HTTP status including 503 despite misleading body, authorization/quota, transport timeout/socket/body failure, strict invalid/blocked/oversized response and redaction |
+| `node --test tests/gemini.test.ts` | 8 passed, zero failures; existing prototype transport, deadline, journal, normalization, replay and request-budget behavior |
+| `node --conditions=react-server --test --test-name-pattern 'F08 migration extends\|F08 Gemini' tests/db/projects.test.ts` | 2 matching tests passed, zero failures using disposable MongoDB. Performed migration setup and verified the persisted HTTP 503 diagnostic on job/stage/attempt, one call after replay and dispatch, no raw provider text and retained unknown-outcome evidence after deletion. Other project tests were not rerun. |
+| `npm.cmd run typecheck` | Exit 0, zero diagnostics |
+| `git diff --check` | Exit 0, Git line-ending notices only |
+
+Existing Atlas records and reservations were read only. The diagnostic script is in ignored `runs/f08-live-evidence.mjs`. No further live Gemini request, model switch, limit increase, paid service, Atlas write, commit, push or merge occurred. No new migration is required. Live F08 acceptance still requires explicit authorization of one new, controlled brainstorming request with the updated transport, then review of its safe HTTP/transport diagnostic or validated suggestions. Preserve both original ambiguous jobs. Voice eligibility/sample registration remains pending. F09 has not started.
+
+### F08 post-D084 end-to-end isolation — 2026-12-21
+
+After the owner restarted the app, read-only Atlas inspection located two additional live jobs. Both pinned the approved model and current draft correctly, reached `request_started` once, and terminated under the existing 30-second client deadline **before response headers**. D084 preserved the diagnostic on the job, stage and attempt. No HTTP status, generated suggestion, assistant message, provider usage or response ID was received. The parent active slot was released, the user's message remained saved, and neither request was retried.
+
+| Job | Total duration | Exact transport result |
+|---|---:|---|
+| `job_7991d3a8-c556-4c74-ae59-9616bb4163b6` | 31,063 ms | Timed out before response headers after 30,019 ms (deadline 30,000 ms) |
+| `job_a0079db9-23e6-4ad9-9f4b-1baf88602061` (latest, different project) | 30,885 ms | Timed out before response headers after 30,005 ms (deadline 30,000 ms) |
+
+The exact failure precedes JSON parsing, suggestion validation, persistence and display. No response content reached the backend. The existing tutorial `apps/web/src/ideas/{providers,service}.ts` and `components/idea/brainstorm.tsx` use a 30-second provider timeout, check HTTP status before decoding, validate structured output, persist completed suggestions and display the saved result. The VideoCraft F08 path follows those same fundamentals with bounded context and durable jobs. The previously successful prototype used the same configured model/transport and a 300-second deadline; its saved second response was written 80,161 ms after request start for the larger storyboard workload. That timing identifies a potential latency constraint if a future brainstorming request succeeds slowly, but does not prove that either timed-out F08 request would have succeeded with a longer deadline.
+
+The owner explicitly approved exactly one minimal direct Free Tier request to isolate provider availability. Executed outside Next.js with the existing `.env.local` model/key, `gemini-3.8-flash`, a synthetic one-word prompt, LOW thinking, a 256-output-token cap, a 120-second diagnostic deadline and no response schema. One reservation was made atomically under the existing owner-minute and global-day limits before one POST. **Actual HTTP 503 Service Unavailable after 1,852 ms to response headers, 1,856 ms total.** No generated content or token usage was returned and no retry was made. This isolates a real Gemini endpoint availability failure from the application's parsing, database and frontend. See [Gemini API errors](https://aistudio.google.com/docs/api-errors). The existing daily bucket was independently read afterwards and contains 5/5 reservations, resetting 2026-12-22 00:00 UTC. No paid service or upgrade was used. Historical job/attempt records were preserved. The only Atlas writes were the approved diagnostic's existing rate reservations; the diagnostic script, exclusive one-attempt marker and sanitized result are in ignored `runs/f08-direct-gemini-once*` paths.
+
+Targeted verification on unchanged application code: `node --conditions=react-server --test tests/db/ideas-provider.test.ts` passed 3/3; `node --conditions=react-server --test --test-name-pattern 'F08 migration extends\|F08 Gemini' tests/db/projects.test.ts` passed both matching tests on disposable MongoDB, including successful mocked suggestions/persistence and exact 503 journaling without retry. The D084 type check and prior browser checks remain valid. `git diff --check` passed with existing Git line-ending notices. No new application defect was established, so no speculative transport, parser, UI, timeout or quota change and no duplicate regression test was introduced. F08 live acceptance is blocked by upstream availability. After the daily allowance resets, any further live diagnostic requires separate owner approval and Free Tier confirmation; if successful brainstorming still exceeds the current deadline, measure its actual latency before aligning the request/job/route deadlines. Voice sample eligibility remains pending. F09 not started; no commit, push or merge.
+
+### F08 Groq brainstorming alternative — 2026-12-21
+
+The owner approved an explicit Groq evaluation limited to F08 brainstorming following D085. The approved PRD describes Gemini for brainstorming and storyboard planning. Gemini remains the default and the existing storyboard/pipeline provider. The alternative is an isolated server configuration for this evaluation, without rewriting the approved designs or enabling any automatic failover.
+
+Reused `src/providers/groq.ts` and its existing `openai/gpt-oss-120b` chat-completions transport, model validation and response envelope. Added a dedicated strict structured-suggestion request using the same F08 system instruction and saved draft/recent conversation context, LOW reasoning and the existing 4,096-output-token cap. The Groq wire schema uses closed, required objects and the application independently enforces the existing 3–5 suggestions, topic/hook/angle/takeaway text limits and rejection of additional fields. Incomplete/refused/invalid responses stop safely. Shared typed diagnostics in `src/providers/request-diagnostics.ts` retain actual HTTP status, elapsed time and safe transport metadata without provider bodies, prompts or keys. Existing Gemini and Groq prototype generation payloads and budgets are preserved.
+
+`VIDEOCRAFT_BRAINSTORM_PROVIDER=gemini|groq` selects the adapter on the server (Gemini by default). Fixture/disabled modes remain independent of live selection. The chosen model is already pinned in the hashed job snapshot; supported Gemini and Groq IDs are disjoint, so the existing model/mode comparison rejects dispatch of a queued job after a provider switch. The same idempotency receipt, jobs, stages, attempts, conversation messages, S03 draft CAS, UI and shared `brainstorm-live-day` budget are reused. An unknown Groq result stays unknown and cannot be reissued through Gemini. No database migration or dependency change. User-facing setup feedback is provider-neutral.
+
+Read-only tutorial reference `apps/web/src/ideas/providers.ts` and `apps/web/src/ideas/service.ts`: retained the injected adapter factory, shared prompt/validation, status-first sanitized diagnostics, transactional command acceptance and provider execution outside the transaction. The tutorial `components/idea/brainstorm.tsx` result/recovery patterns remain covered by the existing F08 UI. No tutorial source files/assets were copied. The existing F08 30-second deadline was reviewed against the 80,161-ms successful Gemini storyboard prototype (larger workload) and the saved successful Groq prototype response (2,454 ms). The F08 deadline stays 30 seconds pending measured live brainstorming latency; no arbitrary timeout, token or rate limit changes.
+
+**Free Tier evidence:** Groq's published Free Plan lists GPT-OSS 120B at 10 RPM, 100 RPD, 8,000 TPM and 200,000 TPD, and its docs list the model as supporting strict structured output. The owner confirmed the existing `.env.groq` key's organization is still Free Plan with quota for one test. One authenticated non-generating model metadata GET using the existing key returned HTTP 200, `openai/gpt-oss-120b`, `active=true`. No quota headers were supplied by that lookup; account-specific availability is the owner's dashboard confirmation. The model-check script is in ignored `runs/f08-groq-model-check.mjs`. No generation POST was made. [Groq rate limits](https://console.groq.com/docs/rate-limits), [strict structured outputs](https://console.groq.com/docs/structured-outputs).
+
+| Targeted verification | Result |
+|---|---|
+| `node --conditions=react-server --test tests/db/ideas-provider.test.ts` | 6 passed, 0 failed; provider selection/gates, strict prompt/schema, valid result and usage, malformed/refused/incomplete response, exact HTTP/transport diagnostics and no cross-provider retry |
+| `node --test tests/groq.test.ts tests/gemini.test.ts` | 10 passed, 0 failed; both existing prototype transports, journals and validation behavior |
+| `node --conditions=react-server --test --test-name-pattern 'F08 migration extends\|F08 Gemini\|F08 Groq' tests/db/projects.test.ts` | 3 matching tests passed, 0 failed; disposable MongoDB conversation persistence/follow-up, usage, explicit S03 selection, pinned model, replay and shared daily cap after switching |
+| `npm.cmd run typecheck` | Exit 0, no diagnostics |
+| `npm.cmd run build` | Exit 0, production app compiled with existing dynamic endpoints |
+| `git diff --check` | Exit 0 (existing Git line-ending notices only) |
+
+Changed `src/providers/{request-diagnostics,gemini,groq}.ts`, `src/ideas/{provider,service}.ts`, the assistant setup message in `web/ui/brainstorm.tsx`, placeholder `.env.example`, provider/database tests and project documentation. All 19 targeted automated checks passed. No full browser or unrelated regression suite repeated. No live Groq suggestion quality claim is made from mocks; actual creative quality requires the owner review below.
+
+#### Controlled owner verification (one new request)
+
+The existing shared application allowance was 5/5 on 2026-12-21 after D085, resetting at 2026-12-22 00:00 UTC (05:30 IST). Switching provider does not create a new allowance. Wait for the existing reset and confirm provider quota remains available. Preserve the existing `.env.local` database/auth/Gemini configuration and daily limit of five. Add to the ignored `.env.local`:
+
+```dotenv
+VIDEOCRAFT_BRAINSTORM_MODE=live
+VIDEOCRAFT_BRAINSTORM_PROVIDER=groq
+VIDEOCRAFT_GROQ_FREE_TIER_CONFIRMED=1
+VIDEOCRAFT_BRAINSTORM_DAILY_LIMIT=5
+```
+
+Keep `GROQ_API_KEY` and `GROQ_MODEL=openai/gpt-oss-120b` in the ignored `.env.local`. The existing `.env.groq` remains available to the prototype CLI. Stop the current dev server and restart Next.js, which loads `.env.local`:
+
+```powershell
+npm.cmd run dev
+```
+
+Sign in, create a fresh disposable Idea project, set topic `Why does the Moon affect ocean tides?`, category Educational, duration 30 seconds, audience Beginners and leave notes/script blank. Send exactly one assistant message: `Suggest three distinct opening hooks and creative angles for this topic, each with a useful takeaway. Avoid unsupported facts.` Allow the job to finish and review the 3–5 relevant, distinct, understandable suggestions against the saved configuration. Refresh to verify persistence and optionally apply one suggestion with explicit confirmation. If the job fails, inspect its preserved diagnostic before any further request; do not resend an uncertain job. To select Gemini again for future brainstorming, change only `VIDEOCRAFT_BRAINSTORM_PROVIDER=gemini` and restart, retaining its verified configuration. The storyboard pipeline still uses its original Gemini provider.
+
+F08 live Groq acceptance awaits the single controlled owner request and review. No new live generation, paid credits or Atlas writes were made; only the model metadata GET was performed. No F09, commit, push or merge.
+
+### F08 initial narration choices
+
+Historical record. D088 below supersedes the Adam/Sarah selection and sample setup.
+
+The owner made Indian English a preference for V1 and selected **Adam (male)** and **Sarah (female)** as the initial options, subject to plan eligibility and sample-use rights. The owner's ElevenLabs metadata identifies both as American English premade voices and found no Indian-accent match in the available premade catalog. The Idea form and A07 preview catalog now use the actual names and accents. The persisted male/female preset identifiers, draft revisions, existing audio and pipeline contracts remain compatible. The existing ignored `.env.elevenlabs` voice mappings were checked locally and match Adam and Sarah. No credentials were displayed or changed.
+
+Migration `005-voice-catalog-accent` adds American English to the deployed voice-sample validator. It preserves legacy rows and prior migration checksums. The catalog serves only approved samples whose accent, label, voice ID, model and settings match the selected narrator. Legacy labels and mismatched configurations are excluded from playback. The import CLI requires explicit attestations for eligibility, reuse rights and ElevenLabs provenance. Synthesis rights and quota must still be checked separately.
+
+**Offline sample audit.** Four original Sarah MP3s from the P2.1 solar prototype matched their recorded audio hashes, ElevenLabs origin, Sarah voice ID and Multilingual v2 model, and decoded to 4.65, 5.85, 9.48 and 5.12 seconds. The shortest candidate is `runs/local/solar-panel/speech-0b0efff9dbd879307522104ed7a243d2e1c6afa7/audio/speech.mp3`. Reuse it after reviewing the clip and confirming rights for the intended audience. No real Adam MP3 was found. Windows mock narration and the browser tone fixtures remain test assets. No real sample was registered, no Atlas migration was applied, and no speech request or credit consumption occurred.
+
+**Availability and rights.** ElevenLabs lists the exact Sarah voice used in the prototype among its Default voices scheduled to expire December 31, 2026. Verify that the precise voice IDs are still selectable before generation and seek owner approval for any replacement. ElevenLabs' Free Plan output is limited to noncommercial use and has attribution requirements when published. Confirm the permitted preview use before importing either sample. [Default voice retirement](https://elevenlabs.io/docs/help-center/product/voices/my-voices/what-are-default-voices), [ElevenLabs output rights](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform).
+
+#### Owner sample verification
+
+1. With approved operator credentials, run `npm.cmd run voices:setup` after migration 004. It needs `collMod` on `voiceSamples`. Run it again to verify. Keep the existing Adam/Sarah settings in ignored `.env.elevenlabs` and load that file when starting Next.js, for example `node --env-file=.env.elevenlabs node_modules/next/dist/bin/next dev --hostname 127.0.0.1`.
+2. If Sarah's cached clip is acceptable and its reuse is approved, use that MP3. For any missing sample, confirm the account is Free Plan, overage is disabled, the exact voice and Multilingual v2 are eligible, and the displayed cost fits the current balance. Upon approval, use ElevenLabs Text to Speech with Multilingual v2, stability 50% and similarity 75%, and generate once per missing voice using exactly: “The Moon pulls on Earth through gravity. That pull helps create the rise and fall of ocean tides.” This is 97 input characters per voice. Check the displayed cost before submitting, then download and audition each MP3 privately. If both clips are needed, the estimated total at one credit per character is 194 credits. Stop on timeout or rejection and inspect the usage history before any separately approved repeat. [Text to Speech guide](https://elevenlabs.io/docs/eleven-creative/playground/text-to-speech), [credit pricing](https://elevenlabs.io/pricing).
+3. After audition and rights review, import the corresponding original MP3 with the legacy preset key. Replace the file path and rights version with the reviewed values:
+
+   ```powershell
+   node --conditions=react-server --env-file=.env.elevenlabs --env-file=.env.db-migration scripts/voice-sample.ts indian-english-female "path-to-reviewed-sarah.mp3" rights-v1 --eligible --rights-approved --elevenlabs-sample
+   node --conditions=react-server --env-file=.env.elevenlabs --env-file=.env.db-migration scripts/voice-sample.ts indian-english-male "path-to-reviewed-adam.mp3" rights-v1 --eligible --rights-approved --elevenlabs-sample
+   ```
+
+4. Open a saved Idea and check that both names and accents are accurate. Play each registered preview, select a narrator and refresh to confirm the preference was saved.
+
+Verification used disposable MongoDB and offline audio fixtures. The complete projects test file passed 17 tests including migration 005 install/replay, legacy draft compatibility, both A07 labels before migration, unavailable or wrong-identity denial and owner-scoped sample grants. An initial narrowed invocation omitted the test that seeds the legacy male preference and failed its dependent assertion. The full projects file passed. The narrated pipeline and autosave suites passed 12 tests. Type checking, the production build and `git diff --check` passed. Live voice eligibility, rights approval, Atlas migration 005 and real sample playback remain owner gates. The separate F08 brainstorming acceptance gates remain recorded above.
+
+### F08 Meera and Rohan previews — 2026-12-22
+
+The owner confirmed Atlas migration 005 completed, ElevenLabs Free Plan, and `en-indian` metadata for the custom Voice Design narrators **Meera** (female) and **Rohan** (male). The owner generated and auditioned both original MP3s using `eleven_multilingual_v2`. These voices supersede Adam and Sarah. The Idea form and A07 now use the owner-verified names and Indian English accent. The persisted preset IDs and synthesis contracts remain compatible. No schema migration is needed. Migration definitions 004 and 005 retain their checksums.
+
+The configured Meera and Rohan IDs and model match in both ignored `.env.local` and `.env.elevenlabs`. Local sample registration and playback use the configured voice identity and model without a synthesis API key. The pipeline still requires its API key and existing preflight when generating. Both files are mono 44.1 kHz MP3s and passed a full local decode. The MP3 tags carry no voice or model identifier, so provenance comes from the owner's generation and audition evidence. The hashes record the exact reviewed bytes.
+
+| Narrator | File | Decoded duration | SHA-256 |
+|---|---|---:|---|
+| Meera | `runs/owner-voice-samples/female.mp3` | 6.897 s | `d9b9fc12e304d3b35519444bc580d76f8064a3c3a3267781fd33a8176e38a757` |
+| Rohan | `runs/owner-voice-samples/male.mp3` | 6.479 s | `6c65e5a29831411fd3f8568b1b0ee374ca06743544dfceadade82fb93df7516f` |
+
+ElevenLabs permits use of downloaded Free Plan output outside its service for private noncommercial testing, subject to its applicable terms. Keep these previews within that scope. Published Free Plan output requires ElevenLabs attribution. [ElevenLabs terms](https://elevenlabs.io/terms-of-use), [ElevenLabs output rights](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform).
+
+From the repository root, register the verified files using the existing operator configuration. These commands import local files and write catalog records:
+
+```powershell
+npm.cmd run voices:register -- indian-english-female "runs/owner-voice-samples/female.mp3" private-noncommercial-v1 --eligible --rights-approved --elevenlabs-sample
+npm.cmd run voices:register -- indian-english-male "runs/owner-voice-samples/male.mp3" private-noncommercial-v1 --eligible --rights-approved --elevenlabs-sample
+npm.cmd run dev
+```
+
+Play both previews in an authenticated Idea workspace, then select a narrator and refresh to verify the saved preference. The separate F08 live brainstorming acceptance gate remains pending. No provider requests or Atlas writes were made in this pass.
+
+Targeted verification passed: 2 matching tests in `tests/db/projects.test.ts` (F08 migration and narration labels/grants, including playback without a synthesis API key) and 6 in `tests/narrated.test.ts`. `npm.cmd run typecheck` and `git diff --check` passed. A before-and-after comparison confirmed the 004 and 005 checksums are identical.
+
+### F08 owner acceptance — 2026-12-22
+
+The owner accepted F08 on `dev`. Live Groq GPT-OSS 120B brainstorming returned suggestions that displayed correctly in the Idea workspace. The owner verified explicit suggestion selection and conversation persistence. On Atlas, migrations `004-idea-assistant` and `005-voice-catalog-accent` completed and both Meera and Rohan samples were registered. The owner verified playback of both real Indian English previews and confirmed that the selected voice persisted after refresh. This closes the owner verification items above.
+
+Groq is the live-verified brainstorming option. Gemini remains the configured default in code and the planned storyboard provider. Its live availability issue remains open. The latest recorded F08 Gemini attempts timed out before response headers, and the separately authorized direct generation control returned HTTP 503. F08 acceptance covers the owner-verified Groq workflow.
+
+The registered Meera and Rohan recordings are approved for private, noncommercial testing only. Keep the files in ignored local storage and playback behind authenticated sample grants. This acceptance grants no commercial or public distribution rights. The shared preset IDs, saved drafts and existing migration checkpoints are preserved.
+
+| Final consolidated check | Result |
+|---|---|
+| `npm.cmd test` | 59 passed, 0 failed, 0 skipped |
+| `npm.cmd run test:db` | 34 passed, 0 failed, 0 skipped on disposable MongoDB or mocked providers |
+| `npm.cmd run test:auth` | 9 passed, 0 failed, 0 skipped |
+| `npm.cmd run typecheck` | Exit 0 |
+| `npm.cmd run build` | Exit 0 with the production Next.js build |
+| `git diff --check` | Exit 0 with Git line-ending notices only |
+
+The consolidated closeout recheck passed all 102 automated regression tests, type checking and the production build. This closeout updated only the project records, with no additional live requests or narrator sample regeneration. Local credential files and owner audio samples remain Git-ignored. F08 is ready for commit with owner approval. F09 remains pending.
+
+### Next milestone provider decision — F09 evaluation pending
+
+F08 owner acceptance is recorded above and in D089. Groq GPT-OSS 120B is the verified live brainstorming provider. Gemini brainstorming remains unreliable based on the recorded timeouts and direct HTTP 503. Atlas migrations 004 and 005, Meera and Rohan registration and playback, and private noncommercial preview use are confirmed by the owner.
+
+The owner selected OpenRouter model `nvidia/nemotron-3-ultra-550b-a55b:free` as the first candidate for a future F09 storyboard evaluation. The OpenRouter key is present in ignored `.env.local`. Account access, free availability and storyboard quality have yet to be verified. Once F09 is authorized, use only verified free models and evaluate storyboard quality before selecting a primary model. Preserve the Gemini and Groq integrations. An ambiguous request outcome must never trigger automatic fallback. No paid API calls are authorized. This decision records the evaluation scope while F09 remains unstarted.

@@ -3,15 +3,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { CircleCheck, CircleAlert, Clock3 } from 'lucide-react';
-import { localDraftConfig } from '../../src/projects/draft-model';
+import { draftCheckpoint, localDraftConfig } from '../../src/projects/draft-model';
+import { z } from 'zod';
 import type { ProjectView } from '../../src/projects/model';
 import { signInLocation } from '../../src/auth/navigation';
 import { createIdeaAutosave, draftRecovery, draftTransport, ideaChanges, type AutosaveState } from '../projects/autosave';
-import { ProjectRequestError } from '../projects/client';
+import { ProjectRequestError, requestProject } from '../projects/client';
 import { ideaRecoveryKey } from '../projects/recovery-storage';
 import { IdeaForm, ideaLabels } from './idea-form';
 import { Button, ButtonLink, Card } from './primitives';
 import { ProjectShell } from './project-shell';
+import { Brainstorm } from './brainstorm';
+import { VoicePreviews } from './voice-previews';
 
 const labels = { saved: 'Saved', dirty: 'Unsaved changes', saving: 'Saving…', failed: 'Save failed', conflict: 'Draft conflict' };
 function message(error: string) {
@@ -125,6 +128,16 @@ export function IdeaEditor({ project, ownerId }: { project: ProjectView; ownerId
           }}>Try again</Button>}
       </> : <p role="status">Loading draft…</p>}
     </Card> : <IdeaForm config={state.local} edit={changes => controller.current?.edit(changes)} errors={state.fieldErrors}
+      voicePreviews={<VoicePreviews />}
+      assistant={<Brainstorm projectId={project.id} conversationId={project.conversationId} ownerId={ownerId} topic={state.local.topic} canApply={state.status === 'saved'} activeJobId={project.activeJobId}
+        saveDraft={async () => { const current = controller.current; return current && await current.flushBeforeLeaving() ? current.snapshot().saved.revision : null; }}
+        apply={async (jobId, idea) => controller.current?.selectIdea(idea.topic, async expectedDraftRevision => {
+          const { data } = await requestProject(`/api/projects/${encodeURIComponent(project.id)}/ideas/select`, z.object({ data: draftCheckpoint }), {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expectedDraftRevision, jobId, ideaId: idea.id })
+          });
+          if (data.projectId !== project.id) throw new ProjectRequestError('CONNECTION', true);
+          return data;
+        }) ?? false} />}
       feedback={<div className="idea-feedback">
         <div className="idea-save-state" role="status">
           <StatusIcon size={17} aria-hidden="true" />

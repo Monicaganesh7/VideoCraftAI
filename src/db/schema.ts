@@ -163,3 +163,57 @@ export const projectCleanupDefinitions: CollectionDefinition[] = [
     { $or: [{ state: 'pending', sentAt: { $exists: false } }, { state: 'sent', sentAt: { $type: 'date' } }] }
   ])
 ];
+
+const brainstormSuggestion = obj({ id, topic: str(2000, 1), hook: str(500, 1), angle: str(500, 1), takeaway: str(500, 1) });
+function voiceSampleDefinition(...accents: string[]) {
+  return define('voiceSamples', obj({ ...base, preset, voiceConfigurationHash: hash, label: str(100, 1), accent: choice(...accents), objectKey: str(1024, 1),
+    sha256: hash, bytes: positiveLong, contentType: choice('audio/mpeg'), enabled: bool, rightsConfigurationVersion: str(100, 1)
+  }), [index('sample_preset', { preset: 1, voiceConfigurationHash: 1 }, { unique: true })]);
+}
+export const narrationSampleDefinition = voiceSampleDefinition('Indian English', 'American English');
+const safeError = obj({ code: str(80, 1), message: str(500, 1), retryable: bool, correlationId: id });
+const brainstormJob = define('jobs', obj({
+  ...projectOwned, type: choice('brainstorm'), state: choice('queued', 'running', 'succeeded', 'failed', 'needs_input', 'cancelled'),
+  revision: int(1), stage: choice('queued', 'planning', 'finalize'), executionAttempt: int(1), activeSlot: choice(true),
+  inputSnapshot: obj({ sourceDraftRevision: int(1), config, prompt: str(2000, 1), conversationId: id,
+    context: list(obj({ role: choice('user', 'assistant'), text: str(12000, 1) }), 8), model: str(100, 1), mode: choice('live', 'fixture'), promptVersion: int(1, 1) }),
+  inputHash: hash, deadlineAt: date, progress: { bsonType: 'object', maxProperties: 0 },
+  result: obj({ kind: choice('ideas'), suggestions: { ...list(brainstormSuggestion, 5), minItems: 3 } }), error: safeError, finishedAt: date
+}, ['activeSlot', 'result', 'error', 'finishedAt']), [], [
+  { $or: [
+    { state: { $in: ['queued', 'running'] }, activeSlot: true, finishedAt: { $exists: false }, result: { $exists: false }, error: { $exists: false } },
+    { state: 'succeeded', activeSlot: { $exists: false }, finishedAt: { $type: 'date' }, result: { $type: 'object' }, error: { $exists: false } },
+    { state: { $in: ['failed', 'needs_input', 'cancelled'] }, activeSlot: { $exists: false }, finishedAt: { $type: 'date' }, result: { $exists: false }, error: { $type: 'object' } }
+  ] }
+]);
+const brainstormEvent = define('outbox', obj({
+  ...projectOwned, eventId: id, aggregateId: id, eventType: choice('brainstorm.requested'),
+  payloadIds: obj({ jobId: id, projectId: id }), state: choice('pending', 'sent'), attempts: int(), availableAt: date, sentAt: date
+}, ['sentAt']), [], [
+  { $expr: { $and: [{ $eq: ['$aggregateId', '$payloadIds.jobId'] }, { $eq: ['$projectId', '$payloadIds.projectId'] }] } },
+  { $or: [{ state: 'pending', sentAt: { $exists: false } }, { state: 'sent', sentAt: { $type: 'date' } }] }
+]);
+
+// Retain the exact F05 definitions/checksum; 004 explicitly upgrades the two validators.
+export const ideaDefinitions: CollectionDefinition[] = [
+  { ...projectCleanupDefinitions[0], validator: { $or: [projectCleanupDefinitions[0].validator, brainstormJob.validator] }, indexes: [
+    ...projectCleanupDefinitions[0].indexes, index('job_active_project', { ownerId: 1, projectId: 1, activeSlot: 1 }, { unique: true, partialFilterExpression: { activeSlot: true } })
+  ] },
+  { ...projectCleanupDefinitions[1], validator: { $or: [projectCleanupDefinitions[1].validator, brainstormEvent.validator] } },
+  define('messages', obj({ ...projectOwned, conversationId: id, sequence: positiveLong, role: choice('user', 'assistant'), text: str(12000, 1),
+    sourceStoryboardId: id, sourceVideoId: id, jobId: id, messageKey: str(100, 1)
+  }, ['sourceStoryboardId', 'sourceVideoId', 'jobId', 'messageKey']), [
+    index('message_sequence', { ownerId: 1, projectId: 1, conversationId: 1, sequence: 1 }, { unique: true }),
+    index('message_once', { jobId: 1, messageKey: 1 }, { unique: true, partialFilterExpression: { jobId: { $type: 'string' }, messageKey: { $type: 'string' } } })
+  ]),
+  define('jobStages', obj({ ...projectOwned, jobId: id, stageKey: choice('plan'), state: choice('request_started', 'succeeded', 'failed', 'outcome_unknown', 'cancelled'),
+    fingerprint: hash, currentAttemptId: id, fence: positiveLong, lease, artifactIds: list(id, 30), error: safeError
+  }, ['lease', 'error']), [index('stage_logical', { jobId: 1, stageKey: 1 }, { unique: true }), index('stage_recovery', { state: 1, 'lease.until': 1 }), index('stage_owner', { ownerId: 1, projectId: 1, _id: 1 })]),
+  define('stageAttempts', obj({ ...projectOwned, jobId: id, stageId: id, attemptNumber: int(1), fence: positiveLong, fingerprint: hash,
+    state: choice('request_started', 'succeeded', 'failed', 'outcome_unknown', 'cancelled'), outputKeys: list(str(1024, 1), 30), artifactIds: list(id, 30),
+    startedAt: date, finishedAt: date, error: safeError, usage: { bsonType: 'object', additionalProperties: false, properties: { inputTokens: int(), outputTokens: int(), totalTokens: int() } }
+  }, ['finishedAt', 'error', 'usage']), [index('attempt_sequence', { stageId: 1, attemptNumber: 1 }, { unique: true }), index('attempt_owner', { ownerId: 1, projectId: 1, _id: 1 })]),
+  voiceSampleDefinition('Indian English'),
+  define('mediaGrants', obj({ ...owned, assetId: id, tokenHash: hash, purpose: choice('voice_sample'), expiresAt: date, revokedAt: date
+  }, ['revokedAt']), [index('grant_token', { tokenHash: 1 }, { unique: true }), index('grant_expiry', { expiresAt: 1 }, { expireAfterSeconds: 0 }), index('grant_revoke', { ownerId: 1, revokedAt: 1 })])
+];

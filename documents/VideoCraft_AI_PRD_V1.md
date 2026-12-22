@@ -85,7 +85,7 @@ The workflow is designed for independent creators. Separate accounts are require
 | Duration | User chooses 30, 60 or 90 seconds as the target duration; hard maximum 90 seconds |
 | Audience | Optional target audience context |
 | Language | English narration and captions |
-| Narrator | Two curated Indian English presets: Male and Female, with samples |
+| Narrator | Rohan (male) and Meera (female), Indian English, with samples after eligibility and rights review. Indian English remains a preference. |
 | Storyboard | Combined script, ordered scenes, visual intent, estimated timing, review and approval |
 | Visuals | Hybrid reusable components and validated AI-generated visual/animation data |
 | Editing | Basic manual scene controls plus natural-language revisions |
@@ -289,14 +289,14 @@ Test in Phase 0 if Levels 1 and 2 cannot express a meaningful scene. This is not
 
 **Acceptance:** A video can mix prebuilt title/summary scenes and a dynamically generated diagram in a single composition. A previously unknown illustration can be rendered through the constrained data engine without executing AI-generated JavaScript. Invalid graphics are rejected and no unrelated scene is modified.
 
-### FR-07 — Indian English narration
+### FR-07 — English narration
 
-- Provide two curated, previewable ElevenLabs voice presets: Indian English — Male and Indian English — Female.
+- Provide two curated ElevenLabs voice presets with playable samples after eligibility and rights review. The selected voices are Rohan and Meera, both Indian English. Indian English is a V1 preference.
 - Use the same selected voice and model for the entire video; exact voice IDs must be auditioned and verified for API access in Phase 0.
 - After approval, send narration to ElevenLabs per scene using supported speech-with-timestamps functionality. Reuse unchanged scene audio and alignment rather than generating all scenes again.
 - Store audio and alignment artifacts with source text, voice/model settings, actual duration and immutable asset references.
 - Keep pronunciation hints separate from the displayed narration where appropriate; support pronunciation corrections for Indian names, acronyms, technical terms, units, numbers and mathematical notation. Store spoken form separately where visual notation differs (e.g., an equation).
-- Indian English is an English voice/accent choice, not Hindi or Hinglish support. Select two permitted curated voices and audition pronunciation and delivery before committing model/voice settings.
+- Audition both permitted voices for pronunciation and delivery before enabling them. Narration is in English.
 - Validate decodable, nonempty audio and usable alignment. A missing voice or failed synthesis must be visible; do not silently substitute a different voice or paid provider.
 - Identify narration as AI-generated where required and enforce output-use conditions.
 
@@ -528,7 +528,7 @@ Cache by relevant content/settings identifiers; never reuse assets across users 
 | Structured data | MongoDB Atlas | Users, conversations, project drafts, versions, statuses, settings and publish intents |
 | Object storage | Cloudflare R2 | Large binary audio/MP4 and associated media data; private signed access |
 | AI planning | Gemini API, eligible Flash-class model | Brainstorm, script, storyboard JSON, custom visual data, revisions, publishing copy |
-| Narration | ElevenLabs API, initially Multilingual v2 candidate | Speech generation and timestamps; two curated Indian English presets |
+| Narration | ElevenLabs API, initially Multilingual v2 candidate | Speech generation and timestamps for two curated English presets |
 | Motion graphics | React + Remotion | Reusable components, deterministic frame-based composition, Player, MP4 rendering |
 | Background workflows | Inngest | Durable orchestration, retries, progress handoff and scheduled publishing |
 | Rendering infrastructure | Local Remotion initially; Vercel Sandbox hosted candidate | Separate bounded media compute; benchmark before committing |
@@ -827,7 +827,7 @@ Provisional internal criteria, revisable after Phase 0 measurements:
 
 - [ ] Approved-email registration/login, individual sessions, dashboard and preferences work.
 - [ ] Users can create from topic, pasted script or optional brainstorming; conversation context remains private.
-- [ ] All four categories, three duration choices and two tested Indian English voices are available.
+- [ ] All four categories, three duration choices and two tested English voices are available.
 - [ ] Valid JSON storyboard displays content/visuals/timing and approval freezes exact version.
 - [ ] Prebuilt and validated custom-data graphics coexist; unsafe generated input blocked.
 - [ ] Narration is intelligible and aligned; measured durations define global timeline.
@@ -893,7 +893,7 @@ Product scope is locked. The following are setup or feasibility decisions, not r
 | Project name/deployment URL | VideoCraft AI; optional domain registration/configuration separately | Initial hosting |
 | Provider credentials | Local/server environment settings; no secrets in repository or creator UI | First relevant integration |
 | Gemini | Verify an accessible Flash-class model, structured output and free limits/data terms | First live planning test |
-| ElevenLabs | Audition two Indian English voices, test timestamp synthesis and allowed output use | Phase 0 exit |
+| ElevenLabs | Audition two English voices, test timestamp synthesis and allowed output use | Phase 0 exit |
 | Remotion | Confirm license, local rendering and deterministic composition profile | Phase 0 exit |
 | Hosted rendering | Benchmark Vercel Sandbox and R2 handoff; verify runtime and quota restrictions | Phase 3 hosted render |
 | Better Auth/MongoDB | Configure allowlist, sessions, owner-scoped records and recovery | Phase 1 |
@@ -953,7 +953,7 @@ Recheck account-specific terms and API version requirements before running live 
 
 ## 16. Definition of done
 
-VideoCraft AI V1 is complete when an approved user can sign in to their own private workspace, create a project from an idea/script or AI brainstorming, select a content category, 30/60/90-second target and Indian English narrator, review and approve a valid storyboard, generate a hybrid motion-graphics composition with synchronized narration/captions, edit scenes and appearance, preview and download a validated portrait MP4 of no more than 90 seconds, prepare editable Instagram copy, connect an eligible professional account, and publish or schedule the exact approved video through the official integration.
+VideoCraft AI V1 is complete when an approved user can sign in to their own private workspace, create a project from an idea/script or AI brainstorming, select a content category, 30/60/90-second target and English narrator, review and approve a valid storyboard, generate a hybrid motion-graphics composition with synchronized narration/captions, edit scenes and appearance, preview and download a validated portrait MP4 of no more than 90 seconds, prepare editable Instagram copy, connect an eligible professional account, and publish or schedule the exact approved video through the official integration.
 
 Provider failures preserve work and previous valid outputs; ownership and scheduling rules prevent cross-user or duplicate external actions. The tested workflow stays within the authorized free-use policy and licensing constraints. Level 3 generated executable code is not a release requirement. No public subscription system, advanced animation editor, collaboration or extra AI generation provider is required.
 

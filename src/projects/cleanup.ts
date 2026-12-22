@@ -1,7 +1,7 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import type { ClientSession, Db } from 'mongodb';
+import { Long, type ClientSession, type Db } from 'mongodb';
 import { inTransaction, type DatabaseConnection } from '../db/client.ts';
 import { DatabaseError } from '../db/config.ts';
 import { base, int, opaqueId, validateRecord, type CommandRecord, type ProjectRecord } from '../db/records.ts';
@@ -81,13 +81,42 @@ export async function finishLocalCleanup(connection: DatabaseConnection, ownerId
     const target = { _id: projectId, ownerId, deletedAt: { $type: 'date' as const } };
     const tombstone = await projects.findOne(target, { session });
     if (!tombstone) throw new DatabaseError('DB_REFERENCE_MISMATCH', 'Cleanup requires a tombstoned project.');
-    // Later milestones own these records and their external effects. Retain all
-    // content and the durable job if this local worker cannot prove it is safe.
-    if (tombstone.activeJobId || tombstone.currentStoryboardId || tombstone.latestReadyVideoId ||
-        tombstone.selectedVideoId || await jobs.findOne({ ...scope, type: { $ne: 'cleanup' } }, { session })) return;
-    for (const name of laterDependencies) {
+    // Cancel a pending brainstorm after tombstoning. A request already sent to
+    // Gemini cannot be repeated or assumed cancelled; retain its unknown evidence.
+    const ideaJobs = db.collection<{ _id: string; ownerId: string; projectId: string; type: string; state: string }>('jobs');
+    if (tombstone.activeJobId) {
+      const active = await ideaJobs.findOne({ ...scope, _id: tombstone.activeJobId, type: 'brainstorm', state: { $in: ['queued', 'running'] } }, { session });
+      if (!active) return;
+      const error = { code: active.state === 'running' ? 'PROVIDER_OUTCOME_UNKNOWN' : 'PROJECT_DELETED',
+        message: active.state === 'running' ? 'The project was deleted while the request was running.' : 'The project was deleted before dispatch.', retryable: false, correlationId: active._id };
+      await ideaJobs.updateOne({ ...scope, _id: active._id, state: active.state }, { $set: { state: 'cancelled', stage: 'finalize', error, finishedAt: updatedAt, updatedAt },
+        $unset: { activeSlot: '' }, $inc: { revision: 1 } }, { session });
+      await projects.updateOne(target, { $unset: { activeJobId: '' }, $set: { 'flags.generating': false }, $inc: { contentRevision: Long.ONE } }, { session });
+      await db.collection('jobStages').updateOne({ ...scope, jobId: active._id, state: 'request_started' }, { $set: { state: 'outcome_unknown', error, updatedAt }, $unset: { lease: '' } }, { session });
+      await db.collection('stageAttempts').updateOne({ ...scope, jobId: active._id, state: 'request_started' }, { $set: { state: 'outcome_unknown', error, finishedAt: updatedAt, updatedAt } }, { session });
+      await db.collection('outbox').updateOne({ ...scope, aggregateId: active._id, state: 'pending' }, { $set: { state: 'sent', sentAt: updatedAt, updatedAt } }, { session });
+      if (active.state === 'running') return;
+    }
+    // Preserve dependencies belonging to later milestones or uncertain requests.
+    if (tombstone.currentStoryboardId || tombstone.latestReadyVideoId || tombstone.selectedVideoId ||
+        await ideaJobs.findOne({ ...scope, type: { $nin: ['cleanup', 'brainstorm'] } }, { session })) return;
+    const completedIdeas = await ideaJobs.find({ ...scope, type: 'brainstorm' }, { session }).toArray();
+    if (completedIdeas.some(job => !['succeeded', 'failed', 'needs_input', 'cancelled'].includes(job.state)) ||
+        await db.collection('stageAttempts').findOne({ ...scope, state: { $in: ['request_started', 'outcome_unknown'] } }, { session })) return;
+    const ideaIds = completedIdeas.map(job => job._id);
+    for (const name of laterDependencies.filter(name => name !== 'messages')) {
       if (await db.collection(name).findOne(scope, { session, projection: { _id: 1 } })) return;
     }
+    if (ideaIds.length) {
+      if (await db.collection('messages').findOne({ ...scope, jobId: { $nin: ideaIds } }, { session })) return;
+      await db.collection('messages').deleteMany({ ...scope, jobId: { $in: ideaIds } }, { session });
+      await db.collection('jobStages').deleteMany({ ...scope, jobId: { $in: ideaIds } }, { session });
+      await db.collection('stageAttempts').deleteMany({ ...scope, jobId: { $in: ideaIds } }, { session });
+      await db.collection('outbox').deleteMany({ ...scope, eventType: 'brainstorm.requested', aggregateId: { $in: ideaIds } }, { session });
+      await ideaJobs.deleteMany({ ...scope, type: 'brainstorm', _id: { $in: ideaIds } }, { session });
+      await db.collection<CommandRecord>('commands').updateMany({ ...scope, scope: `POST /api/projects/${projectId}/brainstorm` }, { $set: { responseBody: {}, updatedAt } }, { session });
+    }
+    if (await db.collection('messages').findOne(scope, { session, projection: { _id: 1 } })) return;
     await db.collection('drafts').deleteOne(scope, { session });
     await db.collection('conversations').deleteOne({ ...scope, kind: 'project' }, { session });
     // Keep the key and target as a tombstone for create-command authorization

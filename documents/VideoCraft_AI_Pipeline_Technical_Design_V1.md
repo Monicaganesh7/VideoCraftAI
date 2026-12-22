@@ -6,7 +6,7 @@
 
 ## 1. Purpose and decision
 
-Prove the core idea-to-video engine locally before designing the full application infrastructure. The prototype must turn an approved idea into a meaningful portrait MP4 with AI-planned visuals, Indian English narration, synchronized animations and captions. It is a developer-operated TypeScript/Node.js pipeline with React/Remotion, not a production website. Gemini and ElevenLabs are external APIs even when the pipeline runs locally.
+Prove the core idea-to-video engine locally before designing the full application infrastructure. The prototype must turn an approved idea into a meaningful portrait MP4 with AI-planned visuals, English narration, synchronized animations and captions. It is a developer-operated TypeScript/Node.js pipeline with React/Remotion, not a production website. Gemini and ElevenLabs are external APIs even when the pipeline runs locally.
 
 The first live milestone is a 30-second educational video. The exit gate includes three live videos spanning 30/60/90-second targets, both voice presets, required hybrid visual levels, targeted revision, recovery and a budget-bounded hosted rendering/storage benchmark. Fixture output is useful engineering evidence but is not evidence of live AI quality. The PRD remains the product source of truth; any feasibility-driven scope change requires explicit approval.
 

@@ -29,7 +29,7 @@ This is a design document, not a deployment report. Database collections and end
 | Experience | Idea → Storyboard → Generate & Review → Publish |
 | AI | Gemini, using a server-configured eligible Flash-class model |
 | Visuals | Trusted React/Remotion component library and declarative custom vector/animation data; premium stylized animation, not photorealism |
-| Narrator | Two curated Indian English presets (male/female), availability and usage rights verified before enabling; no silent substitution |
+| Narrator | Rohan (male) and Meera (female), both Indian English, subject to current availability and usage rights. Indian English is preferred. Voice replacement requires explicit approval. |
 | Preview/export | Interactive Remotion Player prior to expensive final MP4; final file reviewed separately |
 | Export | 1080 × 1920, 9:16, 30 FPS, H.264/AAC MP4 with burned-in synchronized captions |
 | Publishing | Optional title, caption, hashtags and CTA; one eligible Instagram professional account per owner; publish now or schedule once within seven days |
@@ -755,7 +755,7 @@ Every required PRD feature is mapped below; the system design adds infrastructur
 | FR-04 AI brainstorming assistant | 6.2, 7, 8 |
 | FR-05 Gemini storyboard/structured outputs | 6.1–6.3, 7, 8 |
 | FR-06 Hybrid visual/animation system | 6.3, 9, 17 |
-| FR-07 Indian English narration | 6.4, 8, 14, 17 |
+| FR-07 English narration | 6.4, 8, 14, 17 |
 | FR-08 Timeline/audio synchronization | 6.4, 8, 9 |
 | FR-09 Captions/themes | 1.2, 6.4–6.5, 9, 17 |
 | FR-10 Scene/manual/conversational editing | 3.3, 6.5, 7, 8 |
@@ -784,7 +784,7 @@ Every required PRD feature is mapped below; the system design adds infrastructur
 |---|---|
 | Dependency/runtime compatibility | Actual lockfile baseline, matching Remotion packages, supported Next/React/Node, transaction-capable Mongo |
 | Automatic AI output quality | Fresh valid relevant plans on representative topics, accurate/narrative visuals, motion acceptance, bounded usage; independently verify revised schema |
-| Voice and duration | Two eligible auditioned Indian English presets, rights/attribution, real 30/60/90 acceptance and revision reuse |
+| Voice and duration | Two eligible auditioned English presets, rights/attribution, real 30/60/90 acceptance and revision reuse |
 | Hosted render and budget | Sandbox actual account eligibility, scoped transfers, detached status/recovery, font/codec parity, resource/cost benchmark |
 | Private media | Configured R2 and Worker, correct range delivery and authorization/revocation, Meta fetch capability |
 | Inngest and database durability | Verified SDK/config, bounded jobs/dispatch/schedule scans, claims and recovery |

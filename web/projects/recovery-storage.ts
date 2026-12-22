@@ -1,12 +1,15 @@
 const ideaPrefix = 'videocraft:unsaved-idea:';
+const brainstormPrefix = 'videocraft:brainstorm-pending:';
 
 export const ideaRecoveryKey = (ownerId: string, projectId: string) => `${ideaPrefix}${ownerId}:${projectId}`;
+export const brainstormRecoveryKey = (ownerId: string, projectId: string) => `${brainstormPrefix}${ownerId}:${projectId}`;
 
 export function purgeIdeaRecovery(keepOwner?: string) {
   try {
     for (let index = sessionStorage.length - 1; index >= 0; index--) {
       const key = sessionStorage.key(index);
-      if (key?.startsWith(ideaPrefix) && (!keepOwner || !key.startsWith(`${ideaPrefix}${keepOwner}:`))) {
+      const prefix = [ideaPrefix, brainstormPrefix].find(value => key?.startsWith(value));
+      if (key && prefix && (!keepOwner || !key.startsWith(`${prefix}${keepOwner}:`))) {
         sessionStorage.removeItem(key);
       }
     }

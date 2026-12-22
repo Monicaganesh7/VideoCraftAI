@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {assetNames} from '../visuals/semantic.ts';
 import { count } from '../contracts/common.ts';
+import { ProviderRequestError, safeTransportCode, type ProviderRequestDiagnostic } from './request-diagnostics.ts';
 
 export const geminiModel = z.enum(['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
 const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/';
@@ -81,12 +82,12 @@ export const geminiResponse = z.object({
 
 const generationTimeout = z.number().int().min(1000).max(300000);
 const defaultGenerationTimeoutMs = 300000;
-const transportCodes = new Set([
-  'ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ECONNRESET', 'EPIPE', 'ETIMEDOUT',
-  'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_HEADERS_TIMEOUT', 'UND_ERR_BODY_TIMEOUT', 'UND_ERR_SOCKET',
-  'CERT_HAS_EXPIRED', 'SELF_SIGNED_CERT_IN_CHAIN', 'DEPTH_ZERO_SELF_SIGNED_CERT',
-  'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY', 'ERR_TLS_CERT_ALTNAME_INVALID'
-]);
+export type GeminiDiagnostic = ProviderRequestDiagnostic;
+export class GeminiRequestError extends ProviderRequestError {
+  constructor(message: string, diagnostic: GeminiDiagnostic) {
+    super('Gemini', message, diagnostic);
+  }
+}
 
 export function geminiTimeoutMs(value?: string) {
   const result = generationTimeout.safeParse(value?.trim() ? Number(value) : defaultGenerationTimeoutMs);
@@ -94,31 +95,22 @@ export function geminiTimeoutMs(value?: string) {
   return result.data;
 }
 
-function safeTransportCode(error: unknown): string | undefined {
-  if (!(error instanceof Error)) return undefined;
-  const code = (error as NodeJS.ErrnoException).code;
-  if (typeof code === 'string' && transportCodes.has(code)) return code;
-  const causes: unknown[] = [error.cause];
-  if (error.cause instanceof AggregateError) causes.push(...error.cause.errors);
-  for (const cause of causes) {
-    const code = (cause as NodeJS.ErrnoException | undefined)?.code;
-    if (typeof code === 'string' && transportCodes.has(code)) return code;
-  }
-}
-
 export function geminiProvider(model: z.infer<typeof geminiModel>, key: string, fetcher = fetch,
   generationTimeoutMs = defaultGenerationTimeoutMs) {
-  async function request(suffix = '', body?: object) {
+  async function request(suffix = '', body?: object, includeErrorDetail = true) {
     const method = body ? 'POST' : 'GET';
     const timeoutMs = body ? generationTimeout.parse(generationTimeoutMs) : 15000;
     const signal = AbortSignal.timeout(timeoutMs);
     const start = performance.now();
     const elapsed = () => Math.round(performance.now() - start);
-    function failure(error: unknown, phase: string): never {
+    function failure(error: unknown, phase: 'before response headers' | 'while reading the response body', status?: number): never {
       const code = safeTransportCode(error);
-      const detail = signal.aborted || code === 'ETIMEDOUT' || code?.endsWith('_TIMEOUT') ? 'timed out' : 'transport failed';
-      throw Error('Gemini ' + method + ' ' + detail + ' ' + phase + ' after ' + elapsed() +
-        ' ms (deadline ' + timeoutMs + ' ms)' + (code ? ' [' + code + ']' : '') + '. It was not automatically retried.');
+      const timedOut = signal.aborted || code === 'ETIMEDOUT' || Boolean(code?.endsWith('_TIMEOUT'));
+      const detail = timedOut ? 'timed out' : 'transport failed';
+      const elapsedMs = elapsed();
+      throw new GeminiRequestError('Gemini ' + method + ' ' + detail + ' ' + phase + ' after ' + elapsedMs +
+        ' ms (deadline ' + timeoutMs + ' ms)' + (code ? ' [' + code + ']' : '') + '. It was not automatically retried.',
+      { kind: 'transport', phase, elapsedMs, timeoutMs, timedOut, status, transportCode: code });
     }
     let response: Response;
     try {
@@ -132,39 +124,56 @@ export function geminiProvider(model: z.infer<typeof geminiModel>, key: string, 
     }
     if (!response.ok) {
       let detail = '';
+      // F08 persists only allowlisted diagnostic metadata. Preserve the existing
+      // prototype's reviewed, key-redacted report behavior for its CLI callers.
+      if (includeErrorDetail) {
+        try {
+          const payload = await response.json();
+          const message = payload?.error?.message;
 
-      try {
-        const payload = await response.json();
-        const message = payload?.error?.message;
-
-        if (typeof message === 'string') {
-          detail = message
-            .split(key).join('[REDACTED]')
-            .slice(0, 2000);
+          if (typeof message === 'string') {
+            detail = message.split(key).join('[REDACTED]').slice(0, 2000);
+          }
+        } catch {
+          // Keep the HTTP status if error details are unavailable.
         }
-      } catch {
-        // Keep the HTTP status if error details are unavailable.
+      } else {
+        void response.body?.cancel().catch(() => undefined);
       }
-
-      throw Error(
+      const elapsedMs = elapsed();
+      throw new GeminiRequestError(
         'Gemini ' + method +
         ' returned HTTP ' + response.status +
-        ' after ' + elapsed() + ' ms.' +
-        (detail ? ' Details: ' + detail : '')
+        ' after ' + elapsedMs + ' ms.' +
+        (detail ? ' Details: ' + detail : ''),
+        { kind: 'http', status: response.status, elapsedMs }
       );
     } try {
       const raw = await response.text();
       if (Buffer.byteLength(raw) <= 512000) return raw;
     } catch (error) {
-      failure(error, 'while reading the response body');
+      failure(error, 'while reading the response body', response.status);
     }
-    throw Error('Gemini response exceeded the local size limit.');
+    throw new GeminiRequestError('Gemini response exceeded the local size limit.',
+      { kind: 'response-size', status: response.status, elapsedMs: elapsed() });
   }
   return {
     async checkModel() {
       const schema = z.object({ name: z.literal('models/' + model), supportedGenerationMethods: z.array(z.string()) });
       const result = schema.parse(JSON.parse(await request()));
       if (!result.supportedGenerationMethods.includes('generateContent')) throw Error('Gemini model does not support generateContent.');
+    },
+    // Shared structured-output transport; each caller supplies its own bounded schema.
+    generateStructured(prompt: string, responseJsonSchema: object, maxOutputTokens: number, systemInstruction?: string) {
+      return request(':generateContent', {
+        ...(systemInstruction ? { systemInstruction: { parts: [{ text: systemInstruction }] } } : {}),
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          // Gemini 3 models default to one candidate and do not support selecting a candidate count.
+          maxOutputTokens, thinkingConfig: { thinkingLevel: 'LOW' },
+          responseMimeType: 'application/json', responseJsonSchema
+        }
+      }, false);
     },
     generate(prompt: string) {
       return request(':generateContent', {

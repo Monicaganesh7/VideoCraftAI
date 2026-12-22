@@ -5,11 +5,13 @@ import { signInLocation } from '../../src/auth/navigation.ts';
 export class ProjectRequestError extends Error {
   readonly code: string;
   readonly uncertain: boolean;
+  readonly retryAfter?: number;
 
-  constructor(code: string, uncertain = false) {
+  constructor(code: string, uncertain = false, retryAfter?: number) {
     super(code);
     this.code = code;
     this.uncertain = uncertain;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -38,7 +40,8 @@ export async function requestProject<T extends z.ZodTypeAny>(path: string, schem
   if (!response.ok) {
     const error = responseError.safeParse(body);
     const code = error.success ? error.data.error.code : 'SERVICE_UNAVAILABLE';
-    throw new ProjectRequestError(code, response.status >= 500 || code === 'COMMAND_IN_PROGRESS');
+    const retryAfter = Number(response.headers.get('Retry-After'));
+    throw new ProjectRequestError(code, response.status >= 500 || code === 'COMMAND_IN_PROGRESS', Number.isSafeInteger(retryAfter) && retryAfter > 0 ? retryAfter : undefined);
   }
   const result = schema.safeParse(body);
   if (!result.success) throw new ProjectRequestError('CONNECTION', true);

@@ -115,6 +115,17 @@ export async function disableAccess(connection: DatabaseConnection, rawEmail: st
       $set: { enabled: false, provisioningState: 'disabled', updatedAt: new Date() }
     }, { session, returnDocument: 'after' });
     if (!record) throw new DatabaseError('ACCOUNT_NOT_FOUND', 'Account admission record is unavailable.');
-    if (record.provisionedUserId) await connection.db.collection('session').deleteMany({ userId: record.provisionedUserId }, { session });
+    if (record.provisionedUserId) {
+      const ownerId = record.provisionedUserId, at = new Date();
+      await connection.db.collection('session').deleteMany({ userId: ownerId }, { session });
+      const jobs = connection.db.collection<{ _id: string; projectId: string }>('jobs');
+      const queued = await jobs.find({ ownerId, type: 'brainstorm', state: 'queued' }, { session }).toArray();
+      for (const job of queued) {
+        await jobs.updateOne({ _id: job._id, ownerId, state: 'queued' }, { $set: { state: 'cancelled', stage: 'finalize', finishedAt: at, updatedAt: at,
+          error: { code: 'ACCESS_DISABLED', message: 'Account access is unavailable.', retryable: false, correlationId: job._id } }, $inc: { revision: 1 }, $unset: { activeSlot: '' } }, { session });
+        await connection.db.collection('projects').updateOne({ ownerId, activeJobId: job._id }, { $unset: { activeJobId: '' }, $set: { 'flags.generating': false }, $inc: { contentRevision: Long.ONE } }, { session });
+        await connection.db.collection('outbox').updateOne({ ownerId, projectId: job.projectId, aggregateId: job._id, state: 'pending' }, { $set: { state: 'sent', sentAt: at, updatedAt: at } }, { session });
+      }
+    }
   });
 }

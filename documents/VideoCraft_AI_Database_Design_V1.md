@@ -32,7 +32,7 @@ Use owner-scoped records, immutable versions, approvals, durable jobs, outbox, l
 | Caption presets | Config and frozen render spec | Local style change, no AI/TTS |
 | Visual themes | Config and frozen render spec | Local style change, no AI/TTS |
 
-Gemini remains sole production planner, ElevenLabs the voice provider. No production Groq fallback. No billing, credit ledger, public onboarding, shared teams, advanced editor, vector database, image/video AI provider, recurring schedules or backup product. Free-tier guards use existing operation records and modest internal counters. The prototype is reusable but its automatic quality, both eligible Indian English voices, accepted durations and hosted pipeline remain verification gates.
+Gemini remains sole production planner, ElevenLabs the voice provider. No production Groq fallback. No billing, credit ledger, public onboarding, shared teams, advanced editor, vector database, image/video AI provider, recurring schedules or backup product. Free-tier guards use existing operation records and modest internal counters. The prototype is reusable but its automatic quality, two eligible English voices, accepted durations and hosted pipeline remain verification gates.
 
 ### 1.1 Persistence decisions
 
@@ -676,7 +676,7 @@ Refinements to align before coding: separate contentKey from schedule-inclusive 
 | FR-04 Brainstorming | conversations/messages, job snapshot/results |
 | FR-05 Gemini storyboard | storyboards, content hashes, story approval |
 | FR-06 Hybrid visual animation | Existing registry/versioned validated plan |
-| FR-07 Indian English narration | VoiceConfig, sample catalog, speech bindings |
+| FR-07 English narration | VoiceConfig, sample catalog, speech bindings |
 | FR-08 Timeline/audio sync | alignment/timeline assets and measured QA |
 | FR-09 Captions/themes | preset/config, overrides and render spec |
 | FR-10 Manual/conversational editing | draft CAS, stable IDs/version lineage |

@@ -18,12 +18,15 @@ export const responseSchema = z.object({
   normalized_alignment: alignmentSchema.nullable().optional()
 });
 export const settings = { stability: 0.5, similarity_boost: 0.75 } as const;
+export function voiceConfig(env: NodeJS.ProcessEnv, preset: InputConfig['voicePreset']) {
+  const voiceId=z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/).parse(env[preset==='indian-english-male'?'ELEVENLABS_VOICE_ID_INDIAN_MALE':'ELEVENLABS_VOICE_ID_INDIAN_FEMALE']);
+  const modelId=z.literal('eleven_multilingual_v2').parse(env.ELEVENLABS_MODEL?.trim()||'eleven_multilingual_v2');
+  return {voiceId, modelId};
+}
 export function liveConfig(env: NodeJS.ProcessEnv, preset:InputConfig['voicePreset']) {
   const apiKey=env.ELEVENLABS_API_KEY?.trim();
   if(!apiKey)throw Error('ELEVENLABS_API_KEY is required in .env.elevenlabs');
-  const voiceId=z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/).parse(env[preset==='indian-english-male'?'ELEVENLABS_VOICE_ID_INDIAN_MALE':'ELEVENLABS_VOICE_ID_INDIAN_FEMALE']);
-  const modelId=z.literal('eleven_multilingual_v2').parse(env.ELEVENLABS_MODEL?.trim()||'eleven_multilingual_v2');
-  return {apiKey, voiceId, modelId};
+  return {apiKey, ...voiceConfig(env, preset)};
 }
 export function elevenLabs(config:ReturnType<typeof liveConfig>, fetcher=fetch) {
   async function request(route:string,body?:object){

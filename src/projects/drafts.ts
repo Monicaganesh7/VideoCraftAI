@@ -1,5 +1,6 @@
 import 'server-only';
 import { inTransaction, type DatabaseConnection } from '../db/client.ts';
+import type { ClientSession } from 'mongodb';
 import { readProjectDraft, replaceProjectDraft } from '../db/repositories.ts';
 import type { DraftRecord } from '../db/records.ts';
 import { HttpFailure } from '../http/request.ts';
@@ -21,9 +22,9 @@ export async function getIdeaDraft(connection: DatabaseConnection, owner: string
   return draftView(draft);
 }
 
-export function saveIdeaDraft(connection: DatabaseConnection, owner: string, id: string, patch: DraftPatch) {
+export function saveIdeaDraft(connection: DatabaseConnection, owner: string, id: string, patch: DraftPatch, transaction?: ClientSession) {
   const updatedAt = new Date();
-  return inTransaction(connection.client, async session => {
+  async function save(session: ClientSession) {
     const current = await readProjectDraft(connection, owner, id, session);
     if (!current) throw projectNotFound();
     const conflict = () => new HttpFailure(409, 'REVISION_CONFLICT', 'This draft changed. Reload the saved version.', {
@@ -46,5 +47,6 @@ export function saveIdeaDraft(connection: DatabaseConnection, owner: string, id:
     };
     if (!await replaceProjectDraft(connection, owner, id, patch.expectedRevision, next, session)) throw conflict();
     return draftView(next);
-  });
+  }
+  return transaction ? save(transaction) : inTransaction(connection.client, save);
 }

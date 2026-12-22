@@ -146,3 +146,28 @@ test('invalid text remains editable and keeps navigation from treating it as sav
     assert.equal(writes, 1);
   } finally { autosave.dispose(); }
 });
+
+test('explicit suggestion selection serializes with autosave and a definite rejection retains the original topic', async () => {
+  let saved = initial;
+  const attempts: DraftPatch[] = [];
+  const autosave = createIdeaAutosave(initial, {
+    read: async () => saved,
+    save: async patch => { attempts.push(patch); return saved = apply(saved, patch); }
+  }, () => {});
+  try {
+    assert.equal(await autosave.selectIdea('Rejected candidate', async () => { throw new ProjectRequestError('NOT_FOUND'); }), false);
+    assert.equal(autosave.snapshot().local.topic, '');
+    assert.equal(autosave.snapshot().status, 'saved');
+    const selection = Promise.withResolvers<void>();
+    const selected = autosave.selectIdea('Selected topic', async revision => {
+      await selection.promise;
+      return saved = apply(saved, { expectedRevision: revision, changes: { config: { topic: 'Selected topic' } } });
+    });
+    autosave.edit({ notes: 'New typing during selection' });
+    selection.resolve();
+    assert.equal(await selected, true);
+    assert.equal(await autosave.flushBeforeLeaving(), true);
+    assert.deepEqual(attempts, [{ expectedRevision: 2, changes: { config: { notes: 'New typing during selection' } } }]);
+    assert.equal(saved.config.topic, 'Selected topic');
+  } finally { autosave.dispose(); }
+});

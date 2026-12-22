@@ -11,7 +11,8 @@ export const migrationChecksum = hash(BSON.EJSON.stringify([migrationDefinition,
 const same = (a: unknown, b: unknown) => canonical(BSON.EJSON.serialize(a)) === canonical(BSON.EJSON.serialize(b));
 const leaseMs = 300_000;
 
-type MigrationCollection = { name: string; validator?: CollectionDefinition["validator"]; indexes: IndexDescription[] };
+type MigrationCollection = { name: string; validator?: CollectionDefinition["validator"]; indexes: IndexDescription[];
+  previousValidator?: CollectionDefinition['validator'] };
 async function ensureCollection(db: Db, definition: MigrationCollection, create: boolean) {
   const { name, validator, indexes } = definition;
   if (create) {
@@ -21,7 +22,12 @@ async function ensureCollection(db: Db, definition: MigrationCollection, create:
       if (!(error instanceof MongoServerError) || error.code !== 48) throw error;
     }
   }
-  const current = await db.listCollections({ name }, { nameOnly: false }).next();
+  let current = await db.listCollections({ name }, { nameOnly: false }).next();
+  if (create && definition.previousValidator && current?.options?.validationLevel === 'strict' &&
+      current.options.validationAction === 'error' && same(current.options.validator, definition.previousValidator)) {
+    await db.command({ collMod: name, validator, validationLevel: 'strict', validationAction: 'error' });
+    current = await db.listCollections({ name }, { nameOnly: false }).next();
+  }
   if (!current || (validator ? (current.options?.validationLevel !== 'strict' || current.options?.validationAction !== 'error' ||
       !same(current.options.validator ?? null, validator)) : Boolean(Object.keys(current.options?.validator ?? {}).length)))
     throw new DatabaseError('DB_SCHEMA_DRIFT', 'Collection validator differs for ' + name + '. Review an explicit migration.');

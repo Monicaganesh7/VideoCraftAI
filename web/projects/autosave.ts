@@ -67,7 +67,7 @@ export function createIdeaAutosave(initial: DraftCheckpoint, transport: DraftTra
     }
   }
 
-  function flush(): Promise<void> {
+  function flush(write = transport.save): Promise<void> {
     clearTimer();
     if (saving) return saving;
     if (disposed || state.checking || state.status !== 'dirty') return Promise.resolve();
@@ -90,7 +90,7 @@ export function createIdeaAutosave(initial: DraftCheckpoint, transport: DraftTra
     }
     const patch = { expectedRevision: state.saved.revision, changes: { config } };
     state = { ...state, status: 'saving', attempted: sent, error: undefined, fieldErrors: undefined };
-    saving = Promise.resolve().then(() => transport.save(patch)).then(saved => {
+    saving = Promise.resolve().then(() => write(patch)).then(saved => {
       if (!disposed) accept(saved);
     }).catch((cause: unknown) => {
       if (disposed) return;
@@ -112,6 +112,19 @@ export function createIdeaAutosave(initial: DraftCheckpoint, transport: DraftTra
 
   return {
     snapshot,
+    async selectIdea(topic: string, write: (revision: number) => Promise<DraftCheckpoint>) {
+      if (disposed || saving || state.checking || state.status !== 'saved') return false;
+      if (state.saved.config.topic === topic) return true;
+      state = { ...state, local: { ...state.local, topic }, status: 'dirty' };
+      await flush(patch => write(patch.expectedRevision));
+      const result = snapshot();
+      if (!disposed && result.status === 'failed' && !result.attempted) {
+        // A definite selection rejection must not become a normal P07 save.
+        state = { ...state, local: { ...state.local, topic: state.local.topic === topic ? state.saved.config.topic : state.local.topic } };
+        accept(state.saved); emit(); schedule();
+      }
+      return !disposed && (result.status === 'saved' || result.status === 'dirty');
+    },
     edit(changes: Partial<DraftConfig>) {
       if (disposed) return;
       state = { ...state, local: { ...state.local, ...changes }, fieldErrors: undefined };
@@ -122,7 +135,7 @@ export function createIdeaAutosave(initial: DraftCheckpoint, transport: DraftTra
       emit();
       schedule();
     },
-    flush,
+    flush: () => flush(),
     async flushBeforeLeaving() {
       while (!disposed && (state.status === 'dirty' || state.status === 'saving')) await flush();
       return !disposed && state.status === 'saved';

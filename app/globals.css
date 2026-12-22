@@ -163,6 +163,28 @@ textarea { resize: vertical; }
 .idea-compare pre { margin: 6px 0 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 165px; overflow-y: auto; }
 .setup-fields [aria-invalid="true"] { border-color: var(--error); }
 .idea-voice-options .choice { flex-basis: 180px; }
+.workspace-mobile-switch { display: none; }
+.brainstorm-panel { min-width: 0; display: grid; gap: 16px; }
+.brainstorm-messages { display: grid; gap: 14px; min-width: 0; max-height: 640px; overflow-y: auto; }
+.brainstorm-user { justify-self: end; max-width: 90%; padding: 12px 14px; border: 1px solid var(--outline-strong); border-radius: 14px 14px 4px 14px; background: var(--surface-highest); overflow-wrap: anywhere; }
+.brainstorm-reply { display: grid; gap: 10px; min-width: 0; }
+.brainstorm-suggestion { padding: 14px; border-radius: var(--radius); border: 1px solid var(--outline); background: var(--surface-low); display: grid; gap: 9px; overflow-wrap: anywhere; }
+.brainstorm-suggestion h3 { font-size: 1rem; margin: 0; }
+.brainstorm-suggestion p, .brainstorm-user p { margin: 0; white-space: pre-wrap; }
+.brainstorm-suggestion strong { color: var(--secondary); }
+.brainstorm-suggestion .button { justify-self: start; }
+.brainstorm-input { display: grid; gap: 10px; border-top: 1px solid var(--outline); padding-top: 16px; }
+.brainstorm-input .button { justify-self: end; }
+.voice-preview-panel { display: grid; gap: 10px; min-width: 0; }
+.voice-preview-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 12px; border: 1px solid var(--outline); border-radius: var(--radius); }
+.voice-preview-item small { grid-column: 1 / -1; }
+.voice-preview-panel audio { width: 100%; max-width: 100%; }
+@media (max-width: 760px) {
+  .workspace-mobile-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; padding: 5px; border: 1px solid var(--outline); border-radius: var(--radius); }
+  .interactive-workspace.panel-setup > .assistant-card, .interactive-workspace.panel-assistant > .setup-card { display: none; }
+  .voice-preview-item { grid-template-columns: 1fr; }
+  .voice-preview-item .button { justify-self: start; }
+}
 .choice-group { border: 0; padding: 0; margin: 0; min-width: 0; }
 .choice-group legend { margin-bottom: 10px; }
 .choices { display: flex; gap: 8px; flex-wrap: wrap; }

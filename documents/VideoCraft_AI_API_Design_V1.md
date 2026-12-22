@@ -10,7 +10,7 @@ Database alignment: exact collection fields and indexes must be reconciled with 
 
 Same-origin Next.js App Router route handlers under `/api`, backed by server-only domain services, Better Auth, MongoDB Atlas, Inngest, Gemini, ElevenLabs, Remotion, private Cloudflare R2 and Worker media gateway. Isolated rendering uses a local development adapter and Vercel Sandbox as the hosted candidate. No separate Express server, public developer API, billing subsystem or production Groq fallback.
 
-V1 supports approved individual accounts, English educational/facts/motivational/storytelling content, 30/60/90-second targets, curated male/female Indian English voices, manual and AI scene revisions, three themes and caption presets, interactive preview, final MP4, publishing assistant and one-time Instagram scheduling. Provider availability, licensing and free-budget gates remain mandatory.
+V1 supports approved individual accounts, English educational/facts/motivational/storytelling content, 30/60/90-second targets, curated male/female English voices, manual and AI scene revisions, three themes and caption presets, interactive preview, final MP4, publishing assistant and one-time Instagram scheduling. Provider availability, licensing and free-budget gates remain mandatory.
 
 ```mermaid
 flowchart LR
@@ -70,6 +70,8 @@ Use supported Better Auth email/password and MongoDB adapter. Facade must forwar
 | A06 | PATCH /api/preferences | expectedRevision, name?, timezone?, defaultVoicePreset? | 200 Preferences |
 | A07 | GET /api/voices | — | 200 verified preset catalog |
 | A08 | GET /api/capabilities | — | 200 Capabilities |
+
+A07 exposes the actual narrator label and accent. The catalog maps the existing `indian-english-male` and `indian-english-female` preset IDs to Rohan and Meera respectively, both Indian English. Those IDs remain stable for draft and pipeline compatibility. Preview availability requires an approved sample that matches the configured provider voice and model.
 
 Email <=254, password <=128; initial registration minimum 12 characters, name 1–100. Login generic INVALID_CREDENTIALS; rate limit initial 5 failed attempts/15min/email hash, 30/IP hash. Invitation is never logged or returned; rate-limit registration attempts using the same initial thresholds as sign-in. Registration denial generic; do not expose allowlist. Recovery through operator, no public reset route. SessionView `{user:{id,email,name},expiresAt,workspaceId,capabilities:{planning,preparation,rendering,instagramPublishing}}`; workspaceId equals user ID. Preferences `{revision,name,timezone,defaultVoicePreset}`; timezone IANA; default changes affect new projects only. Voice catalog returns `{preset,label,accent,available,sampleAssetId,unavailableReason}` for male/female presets; no arbitrary provider IDs, no silent substitution. Samples only from authorized catalog. Capabilities includes enabled components/versions, engine schema versions, categories, targetSeconds [30,60,90], themes, caption presets, limits, capability availability/reasons and post caption maximum. Never claim quota availability without evidence.
 
@@ -340,7 +342,7 @@ Test implemented shared Zod contracts against this document before dashboard int
 | FR-04 Brainstorming | S02–S03 |
 | FR-05 Gemini storyboard | S04–S07 |
 | FR-06 Hybrid visual animation | A08, section 4.1, G01–G03 |
-| FR-07 Indian English narration | A07, P07, G01 |
+| FR-07 English narration | A07, P07, G01 |
 | FR-08 Timeline/audio sync | G01–G02, V03 |
 | FR-09 Captions/themes | P07, G07, V03 |
 | FR-10 Manual/conversational editing | P07, S01/S07/S09 |
