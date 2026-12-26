@@ -147,6 +147,7 @@ export async function replaceProjectDraft(connection: DatabaseConnection, owner:
     const projects = connection.db.collection<ProjectRecord>('projects');
     const parent = await projects.updateOne({ _id: projectId, ownerId: owner, deletedAt: null, draftRevision: expectedRevision }, {
       $set: { draftRevision: record.revision, 'flags.drafts': true },
+        ...(!record.editablePlan ? { $unset: { currentStoryboardId: '' } } : {}),
       $max: { updatedAt: record.updatedAt }, $inc: { contentRevision: Long.ONE }
     }, { session });
     if (!parent.matchedCount) return false;

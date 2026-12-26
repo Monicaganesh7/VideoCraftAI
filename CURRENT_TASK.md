@@ -1,6 +1,28 @@
-﻿# F09 — Storyboard generation and persistence
+﻿# F10 — Storyboard review and manual scene editing
 
-**26 December 2026 · dev · Uncommitted.** F09 is functionally implemented and verified. The evaluation phase is closed. Automatic visual quality acceptance remains pending for final integration. F10 is planned and awaits owner direction in a new chat.
+**26 December 2026 · dev · Uncommitted.** F10 implementation is ready for owner review. The starting checkpoint was F09 commit `957bbf4`. F09 automatic visual quality acceptance remains pending for final integration.
+
+The Storyboard workspace shows the working copy after explicit Apply. It supports combined narration, scene selection, narration blocks, headlines, labels, appearance and motion controls, reordering and confirmed deletion. Estimates are read-only. P07 saves the complete working plan with expected revision. It rejects unsafe structure, invalid references, unknown or duplicate scene IDs and removal of the final scene. A missing phrase can persist as an issue on an incomplete working copy. Strict candidate and engine validation still require resolved cues.
+
+Autosave debounces by one second, serializes writes and checks the saved revision after an uncertain response. Compare copies on conflict before choosing one. The editor allows replacing the remote copy only for the same source. Tab recovery is scoped to owner and project. Invalid field values that fail structural checks stay in memory until corrected.
+
+**Owner review**. Apply an offline fixture, edit narration and labels, check total duration and combined narration, then reload. Reorder with drag or keyboard buttons. Cancel and confirm removal, check the last-scene guard and correct a missing cue. Compare conflicting changes in two tabs. Review the mobile panels and original immutable version.
+
+No paid calls, live database changes, new dependencies, F11 or F16 work. The settled ledger remains $0.040221 committed and $0.059779 available. No further generation, commit, push or merge is authorized. Stop for owner review.
+
+## F10 owner review fixes
+
+Delete now keeps its icon and label together beside long scene headings. Earlier generation failures appear in collapsed diagnostics with the source revision, message, code and correlation ID. Working draft issues remain visible in their own alert and clear when corrected.
+
+Focused checks passed with `node --test tests/storyboard-autosave.test.ts` (2/2) and `node --conditions=react-server runs/f10-review.mjs` against the production build and disposable fixtures. The browser verified current and previous failure labels, diagnostic access, reload and cue correction. Delete stayed on one line at 320, 390, 541, 768, 851, 1024 and 1440 px. Review captures are under ignored `runs/f10-ui/review-*.png`.
+
+Next action is owner review on dev. Defer a sticky scene preview and beginner-friendly motion labels to final UI refinement. No paid calls, live writes, new dependencies, F11 work, commits or pushes. The settled ledger remains $0.040221 committed and $0.059779 available.
+
+## F10 verification
+
+`npm.cmd test` passed 63/63, `npm.cmd run test:db` passed 55/55, `npm.cmd run test:auth` passed 9/9. `npm.cmd run typecheck`, `npm.cmd run build` and `git diff --check` passed. The production browser check `node --conditions=react-server runs/f10-ui.mjs` passed using offline fixtures and disposable MongoDB. Desktop and 320/390 px screenshots are under ignored `runs/f10-ui`. Keyboard button reordering was exercised through button activation. Manual drag and keyboard focus order remain owner review items.
+
+## F09 historical handoff
 
 ## Settlement complete · 26 December 2026
 

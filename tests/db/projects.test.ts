@@ -390,8 +390,7 @@ test('idea validation enforces allowed settings and merged Unicode limits while 
     { captionPreset: 'other' }, { audience: 'x'.repeat(201) }, { topic: '🌊'.repeat(2001) },
     { notes: '\ud800' }, { ownerId: second.id }, { script: null }
   ]) await expectError(await patch(config), 422, 'VALIDATION_FAILED');
-  await expectError(await call('draft-patch', first, { id, body: {expectedRevision: 1, changes: {editablePlan: null}} }),
-    422, 'VALIDATION_FAILED');
+  assert.equal((await call('draft-patch', first, { id, body: {expectedRevision: 1, changes: {editablePlan: null}} })).status, 200);
   assert.equal((await patch({ topic: '🌊'.repeat(2000), notes: 'n'.repeat(14000) })).status, 200);
   const combined = await expectError(await patch({ script: 's'.repeat(6001) }, 2), 422, 'VALIDATION_FAILED');
   assert.equal(combined.details.fieldErrors[0].path, 'config.script');
@@ -757,6 +756,69 @@ test('F09 migration preserves F08 receipts and persists owner-scoped candidates 
   assert.equal(await database().collection('storyboards').countDocuments({ projectId: project.id }), 0);
   assert.equal(await database().collection('storyboardApplications').countDocuments({ projectId: project.id }), 0);
   await expectError(await call('storyboard-read', owner, { id }), 404, 'NOT_FOUND');
+});
+
+test('F10 saves only edits to an applied copy and fences concurrent changes', async () => {
+  await setupIdeas(database());
+  await setupStoryboards(database());
+  const owner = await register('f10-owner@example.test');
+  const outsider = await register('f10-foreign@example.test');
+  const project = await create(owner, 'f10-brief');
+  const id = project.id;
+  const seed = await saveIdeaDraft(dependencies.connection, owner.id, id, {
+    expectedRevision: project.draftRevision, changes: { config: brief }
+  });
+  const service = storyboardService(dependencies.connection, owner.id, config.secret, () => ({
+    mode: 'fixture', model: 'test-water-cycle', async run() { return { output }; }
+  }));
+  const { data: job } = await service.accept(id, { expectedDraftRevision: seed.revision }, testKey('f10-generate'));
+  await service.dispatch(job.jobId);
+  const version = await service.read((await service.job(job.jobId))!.result!.storyboardId);
+  const patch = (editablePlan: unknown, expectedRevision: number, user = owner) =>
+    call('draft-patch', user, { id, body: { expectedRevision, changes: { editablePlan } } });
+  await expectError(await patch(version.content, seed.revision), 422, 'VALIDATION_FAILED');
+  const { data: applied } = await service.apply(id, {
+    expectedDraftRevision: seed.revision, storyboardId: version.id, expectedContentHash: version.contentHash
+  }, testKey('f10-apply'));
+  const plan = structuredClone(version.content);
+  const [firstScene, middle, last] = plan.scenes;
+  plan.scenes = [firstScene, last, middle];
+  middle.narration[0].text += ' It cools.';
+  middle.composition!.tone = 'light';
+  const subject = middle.visual.objects[0];
+  assert.equal(subject.kind, 'semantic');
+  if (subject.kind === 'semantic') subject.label = 'Cloud';
+  await expectError(await patch(plan, applied.revision, outsider), 404, 'NOT_FOUND');
+  for (const scenes of [[], [middle, middle], [{ ...middle, id: 'added' }]]) {
+    await expectError(await patch({ ...plan, scenes }, applied.revision), 422, 'VALIDATION_FAILED');
+  }
+  for (const change of [{ x: -1 }, { id: 'different' }, { asset: 'sun' }]) {
+    const unsafe = structuredClone(plan);
+    Object.assign(unsafe.scenes[2].visual.objects[0], change);
+    await expectError(await patch(unsafe, applied.revision), 422, 'VALIDATION_FAILED');
+  }
+  const edited = await patch(plan, applied.revision);
+  assert.equal(edited.status, 200);
+  const saved = (await edited.json()).data;
+  assert.equal(saved.validation.valid, true);
+  assert.equal(saved.contentHash, key({ config: saved.config, editablePlan: plan }));
+  assert.deepEqual(saved.editablePlan, plan);
+  assert.equal((await (await patch(plan, saved.revision)).json()).data.revision, saved.revision);
+  await expectError(await patch(plan, applied.revision), 409, 'REVISION_CONFLICT');
+  middle.narration[0].text = middle.narration[0].text.replace('moist air rises', 'warm air rises');
+  const incomplete = (await (await patch(plan, saved.revision)).json()).data;
+  assert.equal(incomplete.validation.valid, false);
+  assert.ok(incomplete.validation.issues.some((issue: {code: string}) => issue.code === 'UNRESOLVED_CUE'));
+  middle.composition!.beats[0].cue.phrase = 'warm air rises';
+  const repaired = (await (await patch(plan, incomplete.revision)).json()).data;
+  assert.equal(repaired.validation.valid, true);
+  const shortened = (await (await patch({ ...plan, scenes: [firstScene] }, repaired.revision)).json()).data;
+  assert.equal(shortened.validation.valid, false);
+  assert.equal(shortened.validation.issues[0].code, 'STORYBOARD_PACING');
+  const cleared = (await (await patch(null, shortened.revision)).json()).data;
+  assert.equal(cleared.sourceStoryboardId, null);
+  assert.equal((await service.status(id)).currentStoryboardId, null);
+  assert.deepEqual(await service.read(version.id), version);
 });
 
 test('F09 uses one approval, rejects invalid output, and retains unknown attempts without retry', async () => {

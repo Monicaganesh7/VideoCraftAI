@@ -7,13 +7,16 @@ import { z } from 'zod';
 import type { Scene } from '../../src/contracts/plan';
 import type { storyboardService } from '../../src/storyboards/service';
 import type { ProjectView } from '../../src/projects/model';
-import { draftCheckpoint } from '../../src/projects/draft-model';
+import { workingDraft } from '../../src/projects/draft-model';
 import {
   acceptedStoryboard, applyRequest, generateRequest, pilotTopic, storyboardJobView, storyboardList, storyboardView,
   type StoryboardJobView, type StoryboardView
 } from '../../src/storyboards/model';
 import { Diagram } from '../../src/video/Film';
 import { ProjectRequestError, redirectProjectAccess, requestProject } from '../projects/client';
+import { createStoryboardAutosave, storyboardRecovery, storyboardTransport, type EditorState } from '../projects/storyboard-autosave';
+import { storyboardRecoveryKey } from '../projects/recovery-storage';
+import { SceneEditor } from './scene-editor';
 import { Button, ButtonLink, Card, EmptyState } from './primitives';
 import { ProjectShell } from './project-shell';
 
@@ -25,7 +28,8 @@ type Pending = z.infer<typeof pendingSchema>;
 const jobResponse = z.object({ data: storyboardJobView });
 const acceptedResponse = z.object({ data: acceptedStoryboard });
 const versionResponse = z.object({ data: storyboardView });
-const appliedResponse = z.object({ data: draftCheckpoint.extend({ stale: z.boolean(), sourceStoryboardId: z.string() }) });
+const appliedResponse = z.object({ data: workingDraft });
+const saveLabels = { saved: 'Saved', dirty: 'Unsaved changes', saving: 'Saving…', failed: 'Save failed', conflict: 'Draft conflict' };
 const isRunning = (job?: StoryboardJobView | null) => job?.state === 'queued' || job?.state === 'running';
 const retrySame = (error: unknown) => error instanceof ProjectRequestError &&
   ['CONNECTION', 'COMMAND_IN_PROGRESS', 'SERVICE_UNAVAILABLE'].includes(error.code);
@@ -86,19 +90,97 @@ export function StoryboardWorkspace({ project, ownerId, status, initialHistory, 
   const [revisionIssue, setRevisionIssue] = useState<number | null>(null);
   const [historyPage, setHistoryPage] = useState<History | null>(null);
   const [selected, setSelected] = useState<StoryboardView | null>(null);
-  const [sceneIndex, selectScene] = useState(0);
-  const [applied, setApplied] = useState<{ id: string; revision: number; stale: boolean } | null>(null);
+  const [sceneId, setSceneId] = useState<string>();
+  const [panel, setPanel] = useState<'sequence' | 'preview' | 'editor'>('sequence');
+  const [editor, setEditor] = useState<EditorState>({ saved: status.draft, local: status.draft.editablePlan, status: 'saved' });
+  const [storageAvailable, setStorageAvailable] = useState(true);
+  const controller = useRef<ReturnType<typeof createStoryboardAutosave> | null>(null);
+  const leaving = useRef(false);
+  const recoveryKey = storyboardRecoveryKey(ownerId, project.id);
   const applyKey = useRef<{ key: string; hash: string; revision: number } | null>(null);
-  const adopted = applied && applied.revision >= status.revision ? applied : null;
-  const draftRevision = adopted?.revision ?? status.revision, draftStoryboard = adopted?.id ?? status.currentStoryboardId;
+  const draftRevision = editor.saved.revision, draftStoryboard = editor.saved.sourceStoryboardId;
+  const unsaved = editor.status !== 'saved';
   const job = status.job && (!requestJob || requestJob.id === status.job.id && !isRunning(status.job))
     ? status.job : requestJob ?? status.job;
   const pollingId = requestedId ?? (isRunning(job) ? job?.id : null);
   const history = historyPage ?? initialHistory;
   const version = selected ?? initialVersion;
-  const scene = version?.content.scenes[sceneIndex] ?? version?.content.scenes[0];
+  const editing = Boolean(editor.local && (unsaved || !selected || selected.id === draftStoryboard));
+  const content = editing ? editor.local : version?.content;
+  const scenes = content?.scenes ?? [];
+  const sceneIndex = Math.max(0, scenes.findIndex(item => item.id === sceneId));
+  const scene = scenes[sceneIndex];
+  const total = scenes.reduce((sum, item) => sum + item.estimatedSeconds, 0);
+  const start = scenes.slice(0, sceneIndex).reduce((sum, item) => sum + item.estimatedSeconds, 0);
   const busy = Boolean(pollingId || status.busy);
+  const earlierFailure = editing || job?.sourceDraftRevision !== draftRevision;
   const conflict = revisionIssue === draftRevision;
+
+  const initialDraft = useRef(status.draft);
+  useEffect(() => {
+    let recovery;
+    try {
+      const raw = sessionStorage.getItem(recoveryKey);
+      if (raw) recovery = storyboardRecovery.parse(JSON.parse(raw));
+    } catch { setStorageAvailable(false); }
+    controller.current = createStoryboardAutosave(initialDraft.current, storyboardTransport(project.id), next => {
+      setEditor(next);
+      try {
+        if (next.status === 'saved') sessionStorage.removeItem(recoveryKey);
+        else {
+          const { saved, local, attempted } = next;
+          sessionStorage.setItem(recoveryKey, JSON.stringify(storyboardRecovery.parse({ saved, local, attempted })));
+        }
+        setStorageAvailable(true);
+      } catch { setStorageAvailable(false); }
+    }, recovery);
+    return () => { controller.current?.dispose(); controller.current = null; };
+  }, [project.id, recoveryKey]);
+
+  useEffect(() => {
+    if (status.draft.revision > (controller.current?.snapshot().saved.revision ?? 0))
+      controller.current?.replace(status.draft);
+  }, [status.draft]);
+
+  useEffect(() => {
+    if (!unsaved) return;
+    function warn(event: BeforeUnloadEvent) {
+      if (controller.current?.snapshot().status === 'saved') return;
+      event.preventDefault();
+      event.returnValue = true;
+    }
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsaved]);
+
+  async function finishEditing() {
+    const saved = await controller.current?.flushBeforeLeaving();
+    if (!saved) setIssue('Resolve the draft save before leaving this workspace.');
+    return Boolean(saved);
+  }
+
+  function navigate(href: string, event: { preventDefault(): void }) {
+    if (controller.current?.snapshot().status === 'saved') return;
+    event.preventDefault();
+    if (leaving.current) return;
+    leaving.current = true;
+    void finishEditing().then(saved => { if (saved) router.push(href); }).finally(() => { leaving.current = false; });
+  }
+
+  function editScenes(next: Scene[]) {
+    if (!editing || !editor.local || working || pending || editor.status === 'conflict' || editor.checking) return;
+    setIssue('');
+    controller.current?.edit({ ...editor.local, scenes: next });
+  }
+
+  function move(from: number, to: number) {
+    if (from < 0 || to < 0 || from >= scenes.length || to >= scenes.length || from === to) return;
+    const next = [...scenes];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    setSceneId(item.id);
+    editScenes(next);
+  }
 
   useEffect(() => {
     try {
@@ -110,26 +192,31 @@ export function StoryboardWorkspace({ project, ownerId, status, initialHistory, 
 
   useEffect(() => {
     if (!pollingId || pollIssue) return;
-    const controller = new AbortController();
+    const polling = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     async function poll(id: string) {
       try {
-        const { data } = await requestProject('/api/jobs/' + encodeURIComponent(id), jobResponse, { signal: controller.signal });
-        if (controller.signal.aborted) return;
+        const { data } = await requestProject('/api/jobs/' + encodeURIComponent(id), jobResponse, { signal: polling.signal });
+        if (polling.signal.aborted) return;
         if (data.id !== id || data.projectId !== project.id) throw new ProjectRequestError('CONNECTION', true);
         setRequestJob(data);
         if (isRunning(data)) timer = setTimeout(() => void poll(id), 2500);
         else {
           setRequestedId(null);
-          if (data.result) { setSelected(null); setHistoryPage(null); selectScene(0); }
+          if (data.result) {
+            setSelected(null);
+            setHistoryPage(null);
+            setSceneId(undefined);
+            if (controller.current?.snapshot().status === 'saved') await loadVersion(data.result.storyboardId);
+          }
           router.refresh();
         }
       } catch (error) {
-        if (!controller.signal.aborted && !redirectProjectAccess(error)) setPollIssue(true);
+        if (!polling.signal.aborted && !redirectProjectAccess(error)) setPollIssue(true);
       }
     }
     void poll(pollingId);
-    return () => { controller.abort(); clearTimeout(timer); };
+    return () => { polling.abort(); clearTimeout(timer); };
   }, [pollingId, pollIssue, project.id, router]);
 
   function clearPending() {
@@ -138,7 +225,7 @@ export function StoryboardWorkspace({ project, ownerId, status, initialHistory, 
   }
 
   async function generate() {
-    if (working || (!pending && (busy || conflict || status.unavailable || !status.hasBrief))) return;
+    if (working || unsaved || (!pending && (busy || conflict || status.unavailable || !status.hasBrief))) return;
     setWorking(true);
     setIssue('');
     const command = pending ?? { key: crypto.randomUUID(), body: {
@@ -166,7 +253,8 @@ export function StoryboardWorkspace({ project, ownerId, status, initialHistory, 
       const { data } = await requestProject('/api/storyboards/' + encodeURIComponent(id), versionResponse);
       if (data.projectId !== project.id || data.id !== id) throw new ProjectRequestError('CONNECTION');
       setSelected(data);
-      selectScene(0);
+      setSceneId(undefined);
+      setPanel('sequence');
     } catch (error) { if (!redirectProjectAccess(error)) setIssue(feedback(error)); }
     finally { setWorking(false); }
   }
@@ -194,7 +282,9 @@ export function StoryboardWorkspace({ project, ownerId, status, initialHistory, 
     try {
       const { data } = await requestProject(url + '/draft/apply', appliedResponse, post(body, key));
       if (data.projectId !== project.id || data.sourceStoryboardId !== version.id) throw new ProjectRequestError('CONNECTION', true);
-      setApplied({ id: version.id, revision: data.revision, stale: data.stale });
+      controller.current?.replace(data);
+      setSelected(version);
+      setPanel('editor');
       applyKey.current = null;
       router.refresh();
     } catch (error) {
@@ -205,7 +295,11 @@ export function StoryboardWorkspace({ project, ownerId, status, initialHistory, 
     } finally { setWorking(false); }
   }
 
-  return <ProjectShell step="storyboard" project={project} beforeSignOut={async () => { clearPending(); return true; }}>
+  return <ProjectShell step="storyboard" project={project} navigate={navigate} beforeSignOut={async () => {
+    if (!await finishEditing()) return false;
+    clearPending();
+    return true;
+  }}>
     <Card className="storyboard-toolbar">
       <div><h2>Storyboard</h2>
         {status.pilot && !status.unavailable && <p className="muted">Provider evaluation · “{pilotTopic}” · Educational · 30 seconds. Leave notes, script and audience empty.</p>}
@@ -215,54 +309,120 @@ export function StoryboardWorkspace({ project, ownerId, status, initialHistory, 
         <div role="status">
           {busy && <p>{job?.state === 'queued' ? 'Storyboard generation queued…' : status.busy ? 'Another content operation is running.' : 'Generating storyboard…'}</p>}
           {!busy && job?.state === 'succeeded' && job.result?.storyboardId !== draftStoryboard && <p>Storyboard saved. Review it before applying.</p>}
-          {adopted && <p>{adopted.stale ? 'Storyboard applied. It uses earlier Idea settings.' : 'Storyboard applied to the working draft.'}</p>}
+          {editing && <p className="scene-status">{saveLabels[editor.status]} · Revision {draftRevision}</p>}
         </div>
-        {job?.error && !busy && <p role="alert">{job.error.message}</p>}
+        {job?.error && !busy && <details className="generation-diagnostics" key={job.id}>
+          <summary>{earlierFailure ? 'Previous generation failed' : 'Generation failed'} · Revision {job.sourceDraftRevision}</summary>
+          <p>{job.error.message}</p>
+          <p>{job.error.code} · {job.error.correlationId}</p>
+        </details>}
         {issue && <p role="alert">{issue}</p>}
         {pollIssue && <p role="alert">Couldn’t check storyboard status.</p>}
       </div>
       <div className="storyboard-actions">
-        {(conflict || status.busy) && <Button variant="secondary" onClick={() => router.refresh()}>Refresh workspace</Button>}
+        {(conflict || status.busy) && <Button variant="secondary" disabled={unsaved} onClick={() => router.refresh()}>Refresh workspace</Button>}
         {pollIssue && <Button variant="secondary" onClick={() => setPollIssue(false)}>Check status</Button>}
-        {pending ? <Button disabled={working} onClick={() => void generate()}>Check submission</Button>
-          : <Button disabled={!ready || busy || conflict || working || Boolean(status.unavailable) || !status.hasBrief}
+        {pending ? <Button disabled={working || unsaved} onClick={() => void generate()}>Check submission</Button>
+          : <Button disabled={!ready || busy || conflict || working || unsaved || Boolean(status.unavailable) || !status.hasBrief}
             onClick={() => void generate()}><Sparkles size={18} aria-hidden="true" /> {status.paidQuote ? 'Approve paid generation' : 'Generate storyboard'}</Button>}
       </div>
     </Card>
-    {version && scene ? <div className="storyboard-grid">
+    {unsaved && !storageAvailable && <p role="alert">This tab cannot store these changes for recovery. Keep it open until saved.</p>}
+    {editor.error && <Card className="scene-recovery">
+      <p role="alert">{editor.remote ? 'The saved draft changed. Compare both copies before choosing one.' :
+        editor.error === 'INVALID_SCENE' || editor.error === 'VALIDATION_FAILED' ? 'Check the highlighted fields and scene limits.' :
+        editor.error === 'PAYLOAD_TOO_LARGE' ? 'The draft is too large. Shorten the text before saving.' :
+        'Could not confirm the save. Check the saved draft to recover your changes.'}</p>
+      {!editor.remote && <Button variant="secondary" disabled={editor.checking} onClick={() => void controller.current?.recover()}>
+        {editor.checking ? 'Checking…' : 'Check saved draft'}</Button>}
+      {editor.remote && <div className="scene-pair">
+        {[editor.remote.editablePlan, editor.local].map((plan, index) => <details key={index}>
+          <summary>{index ? 'Your changes' : 'Saved draft'} · {plan?.scenes.length ?? 0} scenes</summary>
+          {plan?.scenes.map(item => <div key={item.id}>
+            <h4>{item.composition?.headline.join(' ') ?? item.purpose}</h4>
+            {item.narration.map(block => <p key={block.id}>{block.text}</p>)}
+            <p>{item.visual.objects.map(object => object.kind === 'label' ? object.text : object.kind === 'semantic'
+              ? object.label ?? object.asset : object.kind === 'connector' ? object.text : '').filter(Boolean).join(' · ')}</p>
+          </div>)}
+        </details>)}
+        <Button variant="secondary" onClick={() => { controller.current?.resolve(false); setSelected(null); setIssue(''); router.refresh(); }}>
+          Use saved draft</Button>
+        {editor.remote.sourceStoryboardId === draftStoryboard && editor.remote.editablePlan &&
+          <Button onClick={() => { controller.current?.resolve(true); setIssue(''); }}>Replace with my edits</Button>}
+      </div>}
+    </Card>}
+    {content && scene ? <div className="storyboard-grid" data-panel={panel}>
+      <div className="scene-tabs" role="group" aria-label="Storyboard panels">
+        {(['sequence', 'preview', 'editor'] as const).map(name => <Button key={name} variant="secondary"
+          aria-pressed={panel === name} onClick={() => setPanel(name)}>
+          {name === 'sequence' ? 'Scenes' : name === 'editor' && !editing ? 'Script' : name}
+        </Button>)}
+      </div>
       <Card className="storyboard-sequence">
         <h3>Storyboard sequence</h3>
-        <ol>{version.content.scenes.map((item, index) => <li key={item.id}>
-          <Button variant="secondary" aria-pressed={item.id === scene.id} onClick={() => selectScene(index)}>
+        <p className="muted">{scenes.length} {scenes.length === 1 ? 'scene' : 'scenes'} · {total}s estimated</p>
+        <ol>{scenes.map((item, index) => <li key={item.id} draggable={editing && !working && !pending && !editor.remote}
+          onDragStart={event => event.dataTransfer.setData('application/x-videocraft-scene', item.id)}
+          onDragOver={event => { if (editing && event.dataTransfer.types.includes('application/x-videocraft-scene')) event.preventDefault(); }}
+          onDrop={event => {
+            event.preventDefault();
+            const id = event.dataTransfer.getData('application/x-videocraft-scene');
+            move(scenes.findIndex(value => value.id === id), index);
+          }}>
+          <Button variant="secondary" aria-pressed={item.id === scene.id} onClick={() => setSceneId(item.id)}>
             <strong>{index + 1}. {item.composition?.headline.join(' ') ?? item.purpose}</strong><span>{item.estimatedSeconds}s</span>
           </Button>
         </li>)}</ol>
       </Card>
-      <Card className="storyboard-panel">
+      <Card className="storyboard-panel scene-preview-panel">
         <h3>Scene preview</h3><ScenePreview scene={scene} />
+        <h4>Scene visual description</h4>
+        <p>{scene.purpose} · {scene.visual.mode === 'component' ? scene.visual.component.replace(/([a-z])([A-Z])/g, '$1 $2')
+          : scene.visual.objects.filter(item => item.kind === 'semantic').map(item => item.asset.replaceAll('-', ' ')).join(' · ')}</p>
         <h4>Motion</h4>
         <ul>{scene.composition?.beats.map(beat => <li key={beat.id}>
           {beat.preset === 'trace' ? 'Trace connection' : beat.preset === 'activate' ? 'Activate subject' : 'Focus'} on “{beat.cue.phrase}”
         </li>)}</ul>
       </Card>
-      <Card className="storyboard-panel">
+      {editing ? <SceneEditor key={scene.id} scene={scene} index={sceneIndex} count={scenes.length} start={start}
+        disabled={working || Boolean(pending) || editor.status === 'conflict' || Boolean(editor.checking)}
+        update={next => editScenes(scenes.map(item => item.id === scene.id ? next : item))}
+        move={to => move(sceneIndex, to)}
+        remove={() => {
+          if (scenes.length < 2) return;
+          const next = scenes.filter(item => item.id !== scene.id);
+          setSceneId(next[Math.min(sceneIndex, next.length - 1)].id);
+          editScenes(next);
+        }} /> : <Card className="storyboard-panel scene-editor">
         <h3>{scene.purpose}</h3>
         <h4>Narration script</h4>
         {scene.narration.map(block => <p key={block.id}>{block.text}</p>)}
-        {version.warnings.length > 0 && <><h4>Planner notes</h4><ul>{version.warnings.map((warning, index) => <li key={index}>{warning.message}</li>)}</ul></>}
-      </Card>
+      </Card>}
       <Card className="storyboard-apply">
-        <div><h3>{version.content.title}</h3><p className="muted">{version.estimatedDurationSeconds}s estimated · {version.content.scenes.length} scenes{version.mode === 'fixture' ? ' · Offline fixture' : ''}</p>
-          {draftStoryboard === version.id ? <p>{(adopted?.stale ?? status.stale) ? 'Applied · earlier Idea settings' : 'Applied to the working draft'}</p>
-            : version.sourceDraftRevision !== draftRevision && <p>This version was generated from an earlier draft. Applying it keeps your current Idea settings.</p>}
+        <div><h3>{content.title}</h3><p className="muted">{total}s estimated · {scenes.length} scenes · Target {content.input.targetSeconds}s{version?.mode === 'fixture' ? ' · Offline fixture' : ''}</p>
+          {editing ? <p>Working draft · {editor.saved.stale ? 'Earlier Idea settings' : 'Applied storyboard'}</p>
+            : version && version.sourceDraftRevision !== draftRevision && <p>This version was generated from an earlier draft. Applying it keeps your current Idea settings.</p>}
+          {editing && editor.saved.validation.issues.length > 0 && <div role="alert">
+            <p><strong>Working draft issues</strong></p>
+            {editor.saved.validation.issues.map(item => <p key={item.path + item.message}>{item.message.replace('STORYBOARD_PACING: ', '')}</p>)}
+          </div>}
+          {content.warnings.map((warning, index) => <p key={index}>{warning}</p>)}
         </div>
-        <Button disabled={working || conflict || draftStoryboard === version.id} onClick={() => void apply(version)}>Apply storyboard</Button>
+        {version && !editing && <Button disabled={working || conflict || unsaved || busy || Boolean(pending)}
+          onClick={() => void apply(version)}>Apply storyboard</Button>}
+        <details className="scene-script">
+          <summary>Combined narration</summary>
+          {scenes.map((item, index) => <p key={item.id}><strong>Scene {index + 1}</strong> {item.narration.map(block => block.text).join(' ')}</p>)}
+        </details>
       </Card>
     </div> : <EmptyState icon={<Film aria-hidden="true" />} title="No storyboard yet" description="Generate a storyboard to review the narration, scene visuals and estimated timing." />}
     {history.data.length > 0 && <Card className="storyboard-history">
       <h3>Storyboard versions</h3>
+      {!editing && editor.local && <Button variant="secondary" onClick={() => {
+        setSelected(null); setSceneId(undefined); setPanel('editor');
+      }}>Return to working draft</Button>}
       <ul>{history.data.map(item => <li key={item.id}><Button variant="secondary" aria-pressed={version?.id === item.id}
-        disabled={working} onClick={() => void loadVersion(item.id)}>{item.title} · {item.estimatedDurationSeconds}s{draftStoryboard === item.id ? ' · Applied' : ''}</Button></li>)}</ul>
+        disabled={working || unsaved} onClick={() => void loadVersion(item.id)}>{item.title} · {item.estimatedDurationSeconds}s{draftStoryboard === item.id ? ' · Applied' : ''}</Button></li>)}</ul>
       {history.page.nextCursor && <Button variant="quiet" disabled={working} onClick={() => void moreHistory(history.page.nextCursor!)}>More versions</Button>}
     </Card>}
   </ProjectShell>;

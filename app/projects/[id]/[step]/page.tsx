@@ -27,7 +27,7 @@ export default async function ProjectPage({ params }: {params: Promise<{id: stri
     if (selected.slug === 'storyboard') {
       const storyboards = storyboardService(connection, session.workspaceId, config.secret);
       const [status, history] = await Promise.all([storyboards.status(id), storyboards.list(id, 20)]);
-      const versionId = status.job?.result?.storyboardId ?? status.currentStoryboardId ?? history.data[0]?.id;
+      const versionId = status.currentStoryboardId ?? status.job?.result?.storyboardId ?? history.data[0]?.id;
       const version = versionId ? await storyboards.read(versionId) : null;
       return <StoryboardWorkspace key={project.id} project={project} ownerId={session.workspaceId} status={status}
         initialHistory={history} initialVersion={version} />;

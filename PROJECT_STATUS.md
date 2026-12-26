@@ -182,7 +182,7 @@ F00 preserves the completed local prototype engineering capabilities and histori
 | F07 — Idea draft API and autosave | In progress on dev |
 | F08 — Creation workspace, AI brainstorming and voice previews | Owner-accepted, committed and pushed on dev (`79bcb53`) |
 | F09 — Storyboard generation and persistence | Functionally implemented and verified on dev. Evaluation closed. Automatic visual quality acceptance pending. Paid mode disabled. All four Terra charges settled. |
-| F10 — Storyboard review and manual scene editing | Planned. Ready for offline implementation after owner direction. |
+| F10 — Storyboard review and manual scene editing | Implemented and verified offline on dev. Awaiting owner review. |
 | F11 — AI revisions, version management and storyboard approval | Planned |
 | F12 — Private R2 storage and media access | Planned |
 | F13 — Inngest background job orchestration | Planned |
@@ -816,3 +816,19 @@ The read-only tutorial review covered `apps/web/src/storyboards/contracts.ts` an
 - **Bounded correction.** The tutorial limits local normalization to identifier naming and unique cue capitalization. Preserve VideoCraft stable IDs and require exact unambiguous cues. Never infer missing facts, references or narration. Keep the production limit of one authorized, budgeted schema repair for a completed invalid response. Respect the deadline, exact quote, permits and all spending limits. Stop on exhaustion or uncertain outcomes and retain unresolved reservations. The tutorial's four-call loop and fallback are outside this design.
 
 These are future design notes. The evaluation remains closed, visual acceptance remains pending and F10 awaits owner direction.
+
+### F10 manual storyboard editing · 26 December 2026
+
+Extended the Stitch storyboard workspace with a scene sequence, live diagram, selected-scene controls and mobile panels. The working copy comes from explicit Apply. The editor supports narration, on-screen text, labels, tone, layout, camera, transitions and supported motion targets and cues. Reordering retains stable IDs and deletion requires confirmation. The combined script and total estimate follow the edited order.
+
+P07 accepts the complete editable plan, preserves omitted fields and clears the working plan and source pointer on explicit null. The draft and parent revision update atomically. Existing candidates remain immutable. Shared validation protects structure, geometry, references and motion boundaries. Working drafts report unresolved phrases, scene count, total duration and pacing issues. Strict validation remains mandatory for engine use. The existing database shape is sufficient.
+
+The tutorial's editor controller and revision checks informed recovery and scene identity checks. The local controller serializes saves, scopes recovery by owner and project, and reconciles uncertain responses against the persisted working copy. The browser check used a disposable fixture, production Next.js, local MongoDB and Edge. It passed Apply, edits, reload, lost-response recovery, conflict, reorder, deletion, mobile layouts and owner isolation. The first run exposed a missing duration issue when scene count was also invalid. The shared pacing checks now collect both issues for the editor. Generation retains its first-error behavior.
+
+The first full database run used an expired session for the foreign-owner assertion. A fresh second owner fixed the test setup. The final runs passed 63 application tests, 55 database tests and 9 auth tests, type checks, production build and diff checks. F11 revisions and approval and F16 caption display changes remain pending. No provider experiment, live database write or additional spend occurred.
+
+### F10 owner review follow-up
+
+Kept Delete on a single line and let the scene heading wrap. Separated generation diagnostics from current draft validation. The latest failure remains accessible by revision through a disclosure in the toolbar. The working draft alert shows only current validation issues. The offline browser check passed at seven widths from 320 to 1440 px, including a long heading, reload and cue correction. Both focused autosave tests passed. Awaiting owner review.
+
+Final UI refinement should keep the scene preview visible while scrolling through a long editor and use beginner-friendly motion labels that explain the visible effect. These refinements remain pending.

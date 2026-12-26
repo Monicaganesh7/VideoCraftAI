@@ -159,6 +159,9 @@ textarea { resize: vertical; }
 .storyboard-toolbar, .storyboard-apply { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; }
 .storyboard-toolbar h2, .storyboard-grid h3, .storyboard-history h3 { margin: 0 0 8px; }
 .storyboard-toolbar p, .storyboard-apply p { margin: 6px 0 0; }
+.storyboard-toolbar > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.generation-diagnostics { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.generation-diagnostics summary { cursor: pointer; color: var(--secondary); }
 .storyboard-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .storyboard-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.2fr); gap: 16px; align-items: start; }
 .storyboard-grid, .storyboard-history { overflow-wrap: anywhere; }
@@ -177,6 +180,36 @@ textarea { resize: vertical; }
 .storyboard-history ul { display: flex; flex-wrap: wrap; margin-bottom: 8px; }
 .storyboard-history li { min-width: 0; }
 .storyboard-history .button { max-width: 100%; white-space: normal; text-align: left; }
+.scene-tabs { display: none; }
+.scene-status { color: var(--primary); font-weight: 600; }
+.storyboard-sequence ol { margin-top: 16px; }
+.storyboard-sequence li[draggable="true"] .button { cursor: grab; }
+.storyboard-sequence li[draggable="true"] .button:active { cursor: grabbing; }
+.storyboard-sequence li[draggable="true"] .button::before { content: '⠿'; color: var(--muted); font-size: 19px; }
+.storyboard-sequence .button strong { flex: 1; min-width: 0; }
+.scene-editor fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 16px; }
+.scene-heading { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.scene-heading > div { min-width: 0; }
+.scene-heading .button { flex: none; white-space: nowrap; }
+.scene-heading h3 { margin-top: 5px; }
+.scene-heading .button, .scene-editor .storyboard-actions .button { padding-inline: 10px; }
+.scene-editor .input { min-width: 0; padding: 10px 12px; }
+.scene-editor .input[aria-invalid="true"] { border-color: var(--error); }
+.scene-editor [role="alert"], .scene-recovery [role="alert"], .storyboard-apply [role="alert"] { color: var(--error); }
+.scene-confirm, .scene-motion { padding: 12px; border: 1px solid var(--outline-strong); border-radius: var(--radius); background: var(--surface-low); }
+.scene-confirm { border-color: var(--error); }
+.scene-confirm p { margin: 0 0 10px; color: var(--text); }
+.scene-editor .scene-motion { padding: 12px; border: 1px solid var(--outline-strong); gap: 12px; }
+.scene-editor details > :not(summary) { margin-top: 12px; }
+.scene-editor details > label { display: block; }
+.scene-editor input[type="checkbox"] { accent-color: var(--primary); width: 18px; height: 18px; vertical-align: middle; margin-right: 6px; }
+.scene-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.scene-script { flex-basis: 100%; border-top: 1px solid var(--outline); padding-top: 12px; }
+.storyboard-grid summary, .scene-recovery summary { cursor: pointer; font-weight: 600; color: var(--secondary); }
+.scene-recovery { margin-bottom: 16px; overflow-wrap: anywhere; }
+.scene-recovery .scene-pair, .scene-recovery .button, .storyboard-history > .button { margin-top: 12px; }
+.scene-recovery details { min-width: 0; }
+.storyboard-history ul { margin-top: 12px; }
 @media (max-width: 850px) {
   .storyboard-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .storyboard-sequence { grid-column: 1 / -1; }
@@ -184,6 +217,14 @@ textarea { resize: vertical; }
 }
 @media (max-width: 540px) {
   .storyboard-grid { grid-template-columns: minmax(0, 1fr); }
+  .scene-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .scene-tabs .button { text-transform: capitalize; padding: 8px 4px; }
+  .scene-tabs [aria-pressed="true"] { color: var(--primary); border-color: var(--primary); }
+  .storyboard-grid:not([data-panel="sequence"]) .storyboard-sequence,
+  .storyboard-grid:not([data-panel="preview"]) .scene-preview-panel,
+  .storyboard-grid:not([data-panel="editor"]) .scene-editor { display: none; }
+  .scene-recovery .scene-pair { grid-template-columns: minmax(0, 1fr); }
+  .storyboard-grid .card { padding: 16px; }
 }
 .idea-conflict-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .idea-compare { display: grid; gap: 5px; }

@@ -1,7 +1,7 @@
 import 'server-only';
 import { BSON, Long } from 'mongodb';
 import { z } from 'zod';
-import { draftSchema, inputSchema, planSchema, type InputConfig } from '../contracts/plan.ts';
+import { draftSchema, inputSchema, planSchema, workingPlanSchema, type InputConfig } from '../contracts/plan.ts';
 import { digest } from '../contracts/common.ts';
 import { key } from '../pipeline/hash.ts';
 import { DatabaseError } from './config.ts';
@@ -66,12 +66,14 @@ export const projectSchema = owned.extend({
   selectedVideoId: opaqueId.optional(), activeJobId: opaqueId.optional(), deletedAt: z.date().nullable(), flags: projectFlags
 });
 export const draftRecordSchema = projectOwned.extend({
-  revision, config: configSchema, editablePlan: engineContentSchema.nullable(),
+  revision, config: configSchema, editablePlan: workingPlanSchema.nullable(),
   sourceStoryboardId: opaqueId.optional(), stale: z.boolean(), contentHash: digest,
   canonicalizationVersion: z.literal(1), validation
 }).superRefine((r, ctx) => {
   if (r.contentHash !== key({ config: r.config, editablePlan: r.editablePlan })) ctx.addIssue({ code: 'custom', message: 'Draft content hash mismatch' });
   if (r.validation.valid && (!r.editablePlan || r.stale || r.validation.issues.length)) ctx.addIssue({code:'custom',message:'Draft is not ready for validation success'});
+  if (r.validation.valid && !engineContentSchema.safeParse(r.editablePlan).success)
+    ctx.addIssue({ code: 'custom', message: 'A valid draft must pass strict engine checks' });
   if (!r.stale && r.editablePlan) {
     try {
       if (key(toEngineInput(r.config)) !== key(r.editablePlan.input)) throw Error();

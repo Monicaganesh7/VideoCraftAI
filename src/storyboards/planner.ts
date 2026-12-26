@@ -133,22 +133,34 @@ export function readGeneratedStoryboard(value: unknown, config: DraftConfig) {
   });
   if (!engine.success) throw new StoryboardValidationError(`Engine schema rejected at ${validationIssues(engine.error)}.`);
   const content = engine.data;
-  const range = pacing[config.targetSeconds], total = estimatedSeconds(content);
+  const issue = pacingIssues(content)[0];
+  if (issue) throw new StoryboardValidationError(issue.message);
+  return content;
+}
+
+export function pacingIssues(content: StoryboardContent) {
+  const issues: { path: string; message: string }[] = [];
+  const add = (message: string, path = 'scenes') => issues.push({ path, message });
+  const range = pacing[content.input.targetSeconds], total = estimatedSeconds(content);
   if (content.scenes.length < range.min || content.scenes.length > range.max)
-    throw new StoryboardValidationError('STORYBOARD_PACING: Scene count is outside the target range.');
-  if (total < range.seconds || total > config.targetSeconds)
-    throw new StoryboardValidationError('STORYBOARD_PACING: Total duration is outside the target range.');
+    add('STORYBOARD_PACING: Scene count is outside the target range.');
+  if (total < range.seconds || total > content.input.targetSeconds)
+    add('STORYBOARD_PACING: Total duration is outside the target range.');
   if (content.scenes[0].composition?.layout !== 'hook')
-    throw new StoryboardValidationError('STORYBOARD_PACING: The opening layout must be hook.');
+    add('STORYBOARD_PACING: The opening layout must be hook.');
   for (const [index, scene] of content.scenes.entries()) {
+    const path = 'scenes.' + index;
     const frames = scene.estimatedSeconds * 30;
     let spoken: ReturnType<typeof speechInput>;
     try { spoken = speechInput(scene); }
-    catch { throw new StoryboardValidationError(`Scene ${index + 1}: Pronunciation or speech validation failed.`); }
+    catch {
+      add(`Scene ${index + 1}: Pronunciation or speech validation failed.`, path + '.narration');
+      continue;
+    }
     const wordCount = [...spoken.text.matchAll(/\S+/gu)].length;
     const wordsPerMinute = wordCount * 60 / scene.estimatedSeconds;
     if (wordsPerMinute > 190 || wordsPerMinute < 85)
-      throw new StoryboardValidationError(`STORYBOARD_PACING: Scene ${index + 1} narration rate is outside 85–190 words per minute.`);
+      add(`STORYBOARD_PACING: Scene ${index + 1} narration rate is outside 85–190 words per minute.`, path + '.narration');
     // Estimate from the spoken wording while resolving anchors against the narration text.
     // Final rendering resolves the same anchors against measured audio alignment.
     let wordsBefore = 0;
@@ -161,12 +173,13 @@ export function readGeneratedStoryboard(value: unknown, config: DraftConfig) {
     try { resolveCues(scene, estimatedWords, 0, frames); }
     catch (error) {
       if (error instanceof MotionBeatBoundaryError)
-        throw new StoryboardValidationError(`Scene ${index + 1}: Motion beat extends beyond the estimated scene duration. ` +
-          `Beat ${error.beatNumber} runs from frame ${error.onsetFrame} to ${error.endFrame} (exclusive), scene ends at ${error.sceneFrames}.`);
-      throw new StoryboardValidationError(`Scene ${index + 1}: Phrase cue could not be resolved.`);
+        add(`Scene ${index + 1}: Motion beat extends beyond the estimated scene duration. ` +
+          `Beat ${error.beatNumber} runs from frame ${error.onsetFrame} to ${error.endFrame} (exclusive), scene ends at ${error.sceneFrames}.`,
+          path + '.composition.beats.' + (error.beatNumber - 1));
+      else add(`Scene ${index + 1}: Phrase cue could not be resolved.`, path);
     }
   }
-  return content;
+  return issues;
 }
 
 export function storyboardHashes(content: StoryboardContent) {

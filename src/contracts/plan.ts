@@ -30,7 +30,7 @@ const visual = z.discriminatedUnion('mode', [
     objects: z.array(vectorObject).min(1).max(60)
   }).strict()
 ]);
-export const sceneSchema = z.object({
+const sceneFields = z.object({
   id, artDirection:z.enum(['coastal','signal']).optional(), purpose: words(500), estimatedSeconds: z.number().positive().max(90),
   composition: composition.optional(),
   narration: z.array(z.object({ id, text: words(2000) }).strict()).min(1).max(40),
@@ -42,7 +42,9 @@ export const sceneSchema = z.object({
     offsetMs: z.number().int().min(-2000).max(2000), durationMs: z.number().int().positive().max(5000)
   }).strict()).max(120),
   sourceRefs: z.array(id).max(60)
-}).strict().superRefine((s, ctx) => {
+}).strict();
+
+function validateScene(s: z.infer<typeof sceneFields>, ctx: z.RefinementCtx, editing: boolean) {
   const issue = (message: string) => ctx.addIssue({ code: 'custom', message });
   const beats = s.composition?.beats ?? [];
   const ids = [...s.narration, ...s.visual.objects, ...s.events, ...beats].map(x => x.id);
@@ -101,20 +103,31 @@ export const sceneSchema = z.object({
   }
   for (const { cue } of [...s.events, ...s.pronunciation, ...beats]) {
     const block = s.narration.find(b => b.id === cue.blockId);
-    if (!block || block.text.split(cue.phrase).length - 1 < cue.occurrence) issue('Unresolved phrase occurrence');
+    if (!block || (!editing && block.text.split(cue.phrase).length - 1 < cue.occurrence)) issue('Unresolved phrase occurrence');
   }
-});
+}
+export const sceneSchema = sceneFields.superRefine((s, ctx) => validateScene(s, ctx, false));
 export const draftSchema = z.object({
   schemaVersion: version, title: words(300), objective: words(1000), input: inputSchema,
   sources: z.array(z.object({ id, note: words(2000) }).strict()).max(60), scenes: z.array(sceneSchema).min(1).max(12),
   warnings: z.array(words(500)).max(30)
 }).strict();
+// A working copy can retain a dangling phrase while narration is being edited.
+// Its block, target, geometry and source references must still be valid.
+function validateReferences(p: z.infer<typeof draftSchema>, ctx: z.RefinementCtx) {
+  const sources = new Set(p.sources.map(s => s.id));
+  if (sources.size !== p.sources.length || new Set(p.scenes.map(s => s.id)).size !== p.scenes.length)
+    ctx.addIssue({ code: 'custom', message: 'Duplicate source or scene ID' });
+  if (p.scenes.some(s => s.sourceRefs.some(ref => !sources.has(ref))))
+    ctx.addIssue({ code: 'custom', message: 'Invalid lineage or source reference' });
+}
+export const workingPlanSchema = draftSchema.extend({
+  scenes: z.array(sceneFields.superRefine((s, ctx) => validateScene(s, ctx, true))).min(1).max(12)
+}).superRefine(validateReferences);
 export const planSchema = draftSchema.extend({ ownerId: id, projectId: id, versionId: id, parentVersionId: id.nullable() })
   .superRefine((p, ctx) => {
-    const sources = new Set(p.sources.map(s => s.id));
-    if (sources.size !== p.sources.length || new Set(p.scenes.map(s => s.id)).size !== p.scenes.length)
-      ctx.addIssue({ code: 'custom', message: 'Duplicate source or scene ID' });
-    if (p.parentVersionId === p.versionId || p.scenes.some(s => s.sourceRefs.some(ref => !sources.has(ref))))
+    validateReferences(p, ctx);
+    if (p.parentVersionId === p.versionId)
       ctx.addIssue({ code: 'custom', message: 'Invalid lineage or source reference' });
   });
 export type InputConfig = z.infer<typeof inputSchema>;

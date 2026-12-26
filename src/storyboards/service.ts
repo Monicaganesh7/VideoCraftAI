@@ -340,7 +340,7 @@ export function storyboardService(connection: DatabaseConnection, ownerId: strin
               unavailable = 'The single approved evaluation request has been used.';
           } catch { unavailable = 'Storyboard generation is awaiting owner approval.'; }
         }
-        return { revision: draft.revision, stale: draft.stale, currentStoryboardId: parent.currentStoryboardId ?? null,
+        return { draft: draftView(draft), revision: draft.revision, stale: draft.stale, currentStoryboardId: parent.currentStoryboardId ?? null,
           busy: Boolean(parent.activeJobId && parent.activeJobId !== job?._id), job: job ? jobView(job) : null,
           unavailable, pilot, paidQuote, hasBrief: Boolean(draft.config.topic.trim() || draft.config.script.trim()) };
       });

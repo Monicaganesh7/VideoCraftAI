@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { timestamp } from '../contracts/common.ts';
+import { digest, timestamp } from '../contracts/common.ts';
+import { workingPlanSchema } from '../contracts/plan.ts';
 import { captionPreset, targetSeconds, voicePreset } from '../contracts/input-options.ts';
 import { projectId } from './model.ts';
 
@@ -21,12 +22,21 @@ const configPatch = configFields.extend({ topic: z.string().trim().pipe(textFiel
   .refine(value => Object.keys(value).length > 0);
 export const draftPatch = z.object({
   expectedRevision: revision,
-  changes: z.object({ config: configPatch }).strict()
+  changes: z.object({ config: configPatch.optional(), editablePlan: workingPlanSchema.nullable().optional() }).strict()
+    .refine(value => value.config !== undefined || value.editablePlan !== undefined)
 }).strict();
 export type DraftPatch = z.infer<typeof draftPatch>;
 
 export const draftCheckpoint = z.object({ projectId, revision, config: configSchema, updatedAt: timestamp });
 export type DraftCheckpoint = z.infer<typeof draftCheckpoint>;
+export const workingDraft = draftCheckpoint.extend({
+  editablePlan: workingPlanSchema.nullable(), sourceStoryboardId: projectId.nullable(), contentHash: digest,
+  stale: z.boolean(), validation: z.object({ valid: z.boolean(), issues: z.array(z.object({
+    path: z.string(), code: z.string(), message: z.string()
+  })).max(100) })
+});
+export type WorkingDraft = z.infer<typeof workingDraft>;
+export type EditablePlan = NonNullable<WorkingDraft['editablePlan']>;
 export const draftPath = (id: string) => '/api/projects/' + encodeURIComponent(id) + '/draft';
 // Recovery keeps invalid text as well, so a reload can restore input the API
 // would reject. Limit storage separately from the accepted draft.

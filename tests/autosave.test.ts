@@ -89,9 +89,9 @@ test('a reverted edit still resolves the pending write before reporting the orig
     autosave.edit({ topic: '' });
     await autosave.recover();
     assert.equal(await autosave.flushBeforeLeaving(), true);
-    assert.equal(attempts[1].changes.config.topic, 'Pending');
+    assert.equal(attempts[1].changes.config?.topic, 'Pending');
     assert.equal(attempts[2].expectedRevision, 2);
-    assert.equal(attempts[2].changes.config.topic, '');
+    assert.equal(attempts[2].changes.config?.topic, '');
     assert.equal(saved.config.topic, '');
   } finally { autosave.dispose(); }
 });

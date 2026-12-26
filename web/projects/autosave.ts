@@ -6,7 +6,9 @@ import {
 import { ProjectRequestError, requestProject } from './client.ts';
 
 const draftResponse = z.object({ data: draftCheckpoint });
-export type DraftTransport = { read: () => Promise<DraftCheckpoint>; save: (patch: DraftPatch) => Promise<DraftCheckpoint> };
+export type DraftTransport = { read: () => Promise<DraftCheckpoint>; save: (patch: DraftPatch & {
+  changes: { config: Partial<DraftConfig> }
+}) => Promise<DraftCheckpoint> };
 export function draftTransport(projectId: string): DraftTransport {
   async function request(options?: RequestInit) {
     const { data } = await requestProject(draftPath(projectId), draftResponse, options);
