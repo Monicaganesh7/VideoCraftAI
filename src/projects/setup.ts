@@ -3,7 +3,7 @@ import { BSON, type ClientSession, type Db } from 'mongodb';
 import { hash } from '../pipeline/hash.ts';
 import { DatabaseError } from '../db/config.ts';
 import { initializeDatabase, runMigration } from '../db/migrations.ts';
-import { projectCleanupDefinitions, ideaDefinitions, narrationSampleDefinition } from '../db/schema.ts';
+import { projectCleanupDefinitions, ideaDefinitions, narrationSampleDefinition, storyboardDefinitions, paidStoryboardDefinition } from '../db/schema.ts';
 import type { MigrationRecord } from '../db/records.ts';
 
 const migrationName = '003-project-cleanup';
@@ -15,11 +15,34 @@ const upgradedDefinitions = ideaDefinitions.map((definition, index) => ({ ...def
 const voiceMigration = '005-voice-catalog-accent';
 const voiceChecksum = hash(BSON.EJSON.stringify(narrationSampleDefinition, { relaxed: false }));
 const voiceUpgrade = { ...narrationSampleDefinition, previousValidator: ideaDefinitions.find(definition => definition.name === 'voiceSamples')!.validator };
+const storyboardMigration = '006-storyboard-generation';
+const storyboardChecksum = hash(BSON.EJSON.stringify(storyboardDefinitions, { relaxed: false }));
+const storyboardUpgrade = storyboardDefinitions.map((definition, index) => ({
+  ...definition, ...(index < 2 ? { previousValidator: ideaDefinitions[index].validator } : {})
+}));
+const paidMigration = '007-storyboard-paid-settlement';
+const paidChecksum = hash(BSON.EJSON.stringify(paidStoryboardDefinition, { relaxed: false }));
+
+export async function setupPaidStoryboardSettlement(db: Db) {
+  if (!await storyboardsReady(db)) throw new DatabaseError('STORYBOARD_SETUP_REQUIRED', 'Run storyboard migration 006 first.');
+  return runMigration(db, paidMigration, paidChecksum, [paidStoryboardDefinition]);
+}
+
+export async function paidStoryboardSettlementReady(db: Db, session?: ClientSession) {
+  return Boolean(await db.collection<MigrationRecord>('schemaMigrations').findOne({
+    _id: paidMigration, checksum: paidChecksum, state: 'completed'
+  }, { session }));
+}
 
 async function verifyIdeaSchema(db: Db) {
   const current = await db.collection<MigrationRecord>('schemaMigrations').findOne({ _id: voiceMigration, checksum: voiceChecksum, state: 'completed' });
   if (current) await runMigration(db, voiceMigration, voiceChecksum, [voiceUpgrade]);
-  const definitions = current ? upgradedDefinitions.map(definition => definition.name === 'voiceSamples' ? voiceUpgrade : definition) : upgradedDefinitions;
+  const hasStoryboards = await db.collection<MigrationRecord>('schemaMigrations').findOne({
+    _id: storyboardMigration, checksum: storyboardChecksum, state: 'completed'
+  });
+  if (hasStoryboards) await runMigration(db, storyboardMigration, storyboardChecksum, storyboardUpgrade);
+  const definitions = upgradedDefinitions.map((definition, index) =>
+    hasStoryboards && index < 2 ? storyboardUpgrade[index] : current && definition.name === 'voiceSamples' ? voiceUpgrade : definition);
   return runMigration(db, ideaMigration, ideaChecksum, definitions);
 }
 
@@ -40,6 +63,17 @@ export async function setupIdeas(db: Db) {
 export async function setupVoiceCatalog(db: Db) {
   await assertIdeasReady(db);
   return runMigration(db, voiceMigration, voiceChecksum, [voiceUpgrade]);
+}
+
+export async function setupStoryboards(db: Db) {
+  await assertIdeasReady(db);
+  return runMigration(db, storyboardMigration, storyboardChecksum, storyboardUpgrade);
+}
+
+export async function storyboardsReady(db: Db, session?: ClientSession) {
+  return Boolean(await db.collection<MigrationRecord>('schemaMigrations').findOne({
+    _id: storyboardMigration, checksum: storyboardChecksum, state: 'completed'
+  }, { session }));
 }
 
 export async function assertVoiceCatalogWritable(db: Db) {

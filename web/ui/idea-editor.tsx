@@ -128,6 +128,9 @@ export function IdeaEditor({ project, ownerId }: { project: ProjectView; ownerId
           }}>Try again</Button>}
       </> : <p role="status">Loading draft…</p>}
     </Card> : <IdeaForm config={state.local} edit={changes => controller.current?.edit(changes)} errors={state.fieldErrors}
+      storyboardAction={<ButtonLink href={`/projects/${project.id}/storyboard`} onNavigate={event => navigate(`/projects/${project.id}/storyboard`, event)}>
+        Continue to storyboard
+      </ButtonLink>}
       voicePreviews={<VoicePreviews />}
       assistant={<Brainstorm projectId={project.id} conversationId={project.conversationId} ownerId={ownerId} topic={state.local.topic} canApply={state.status === 'saved'} activeJobId={project.activeJobId}
         saveDraft={async () => { const current = controller.current; return current && await current.flushBeforeLeaving() ? current.snapshot().saved.revision : null; }}

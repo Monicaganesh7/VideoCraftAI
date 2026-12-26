@@ -66,7 +66,7 @@ export async function getCleanupJob(db: Db, ownerId: string, jobId: string) {
   };
 }
 
-const laterDependencies = ['messages', 'storyboards', 'approvals', 'videos', 'assets', 'mediaGrants', 'publishIntents'];
+const laterDependencies = ['approvals', 'videos', 'assets', 'mediaGrants', 'publishIntents'];
 
 export async function finishLocalCleanup(connection: DatabaseConnection, ownerId: string, projectId: string, jobId: string) {
   const { db, client } = connection;
@@ -81,15 +81,14 @@ export async function finishLocalCleanup(connection: DatabaseConnection, ownerId
     const target = { _id: projectId, ownerId, deletedAt: { $type: 'date' as const } };
     const tombstone = await projects.findOne(target, { session });
     if (!tombstone) throw new DatabaseError('DB_REFERENCE_MISMATCH', 'Cleanup requires a tombstoned project.');
-    // Cancel a pending brainstorm after tombstoning. A request already sent to
-    // Gemini cannot be repeated or assumed cancelled; retain its unknown evidence.
-    const ideaJobs = db.collection<{ _id: string; ownerId: string; projectId: string; type: string; state: string }>('jobs');
+    // Retain the evidence of any planning request already sent to a provider.
+    const planningJobs = db.collection<{ _id: string; ownerId: string; projectId: string; type: string; state: string }>('jobs');
     if (tombstone.activeJobId) {
-      const active = await ideaJobs.findOne({ ...scope, _id: tombstone.activeJobId, type: 'brainstorm', state: { $in: ['queued', 'running'] } }, { session });
+      const active = await planningJobs.findOne({ ...scope, _id: tombstone.activeJobId, type: { $in: ['brainstorm', 'storyboard'] }, state: { $in: ['queued', 'running'] } }, { session });
       if (!active) return;
       const error = { code: active.state === 'running' ? 'PROVIDER_OUTCOME_UNKNOWN' : 'PROJECT_DELETED',
         message: active.state === 'running' ? 'The project was deleted while the request was running.' : 'The project was deleted before dispatch.', retryable: false, correlationId: active._id };
-      await ideaJobs.updateOne({ ...scope, _id: active._id, state: active.state }, { $set: { state: 'cancelled', stage: 'finalize', error, finishedAt: updatedAt, updatedAt },
+      await planningJobs.updateOne({ ...scope, _id: active._id, state: active.state }, { $set: { state: 'cancelled', stage: 'finalize', error, finishedAt: updatedAt, updatedAt },
         $unset: { activeSlot: '' }, $inc: { revision: 1 } }, { session });
       await projects.updateOne(target, { $unset: { activeJobId: '' }, $set: { 'flags.generating': false }, $inc: { contentRevision: Long.ONE } }, { session });
       await db.collection('jobStages').updateOne({ ...scope, jobId: active._id, state: 'request_started' }, { $set: { state: 'outcome_unknown', error, updatedAt }, $unset: { lease: '' } }, { session });
@@ -98,25 +97,34 @@ export async function finishLocalCleanup(connection: DatabaseConnection, ownerId
       if (active.state === 'running') return;
     }
     // Preserve dependencies belonging to later milestones or uncertain requests.
-    if (tombstone.currentStoryboardId || tombstone.latestReadyVideoId || tombstone.selectedVideoId ||
-        await ideaJobs.findOne({ ...scope, type: { $nin: ['cleanup', 'brainstorm'] } }, { session })) return;
-    const completedIdeas = await ideaJobs.find({ ...scope, type: 'brainstorm' }, { session }).toArray();
-    if (completedIdeas.some(job => !['succeeded', 'failed', 'needs_input', 'cancelled'].includes(job.state)) ||
+    if (tombstone.latestReadyVideoId || tombstone.selectedVideoId ||
+        await planningJobs.findOne({ ...scope, type: { $nin: ['cleanup', 'brainstorm', 'storyboard'] } }, { session })) return;
+    const completedPlanning = await planningJobs.find({ ...scope, type: { $in: ['brainstorm', 'storyboard'] } }, { session }).toArray();
+    if (completedPlanning.some(job => !['succeeded', 'failed', 'needs_input', 'cancelled'].includes(job.state)) ||
         await db.collection('stageAttempts').findOne({ ...scope, state: { $in: ['request_started', 'outcome_unknown'] } }, { session })) return;
-    const ideaIds = completedIdeas.map(job => job._id);
-    for (const name of laterDependencies.filter(name => name !== 'messages')) {
+    const planningIds = completedPlanning.map(job => job._id);
+    for (const name of laterDependencies) {
       if (await db.collection(name).findOne(scope, { session, projection: { _id: 1 } })) return;
     }
-    if (ideaIds.length) {
-      if (await db.collection('messages').findOne({ ...scope, jobId: { $nin: ideaIds } }, { session })) return;
-      await db.collection('messages').deleteMany({ ...scope, jobId: { $in: ideaIds } }, { session });
-      await db.collection('jobStages').deleteMany({ ...scope, jobId: { $in: ideaIds } }, { session });
-      await db.collection('stageAttempts').deleteMany({ ...scope, jobId: { $in: ideaIds } }, { session });
-      await db.collection('outbox').deleteMany({ ...scope, eventType: 'brainstorm.requested', aggregateId: { $in: ideaIds } }, { session });
-      await ideaJobs.deleteMany({ ...scope, type: 'brainstorm', _id: { $in: ideaIds } }, { session });
-      await db.collection<CommandRecord>('commands').updateMany({ ...scope, scope: `POST /api/projects/${projectId}/brainstorm` }, { $set: { responseBody: {}, updatedAt } }, { session });
+    const storyboards = db.collection<{ _id: string; ownerId: string; projectId: string; state: string; createdByJobId: string }>('storyboards');
+    const storyboardIds = completedPlanning.filter(job => job.type === 'storyboard').map(job => job._id);
+    const disposable = { ...scope, state: 'review_ready', createdByJobId: { $in: storyboardIds } };
+    if (tombstone.currentStoryboardId && !await storyboards.findOne({ ...disposable, _id: tombstone.currentStoryboardId }, { session })) return;
+    if (await storyboards.findOne({ ...scope, $or: [{ state: { $ne: 'review_ready' } }, { createdByJobId: { $nin: storyboardIds } }] }, { session })) return;
+    if (await db.collection('messages').findOne({ ...scope, jobId: { $nin: planningIds } }, { session })) return;
+    if (planningIds.length) {
+      await db.collection('messages').deleteMany({ ...scope, jobId: { $in: planningIds } }, { session });
+      await db.collection('jobStages').deleteMany({ ...scope, jobId: { $in: planningIds } }, { session });
+      await db.collection('stageAttempts').deleteMany({ ...scope, jobId: { $in: planningIds } }, { session });
+      await db.collection('outbox').deleteMany({ ...scope, eventType: { $in: ['brainstorm.requested', 'storyboard.requested'] }, aggregateId: { $in: planningIds } }, { session });
+      await planningJobs.deleteMany({ ...scope, type: { $in: ['brainstorm', 'storyboard'] }, _id: { $in: planningIds } }, { session });
+      await db.collection<CommandRecord>('commands').updateMany({ ...scope, scope: { $in: ['/brainstorm', '/storyboards', '/draft/apply'].map(path =>
+        `POST /api/projects/${projectId}${path}`) } }, { $set: { responseBody: {}, updatedAt } }, { session });
     }
-    if (await db.collection('messages').findOne(scope, { session, projection: { _id: 1 } })) return;
+    if (storyboardIds.length) {
+      await db.collection('storyboardApplications').deleteMany(scope, { session });
+      await storyboards.deleteMany(disposable, { session });
+    }
     await db.collection('drafts').deleteOne(scope, { session });
     await db.collection('conversations').deleteOne({ ...scope, kind: 'project' }, { session });
     // Keep the key and target as a tombstone for create-command authorization
@@ -124,7 +132,7 @@ export async function finishLocalCleanup(connection: DatabaseConnection, ownerId
     await db.collection<CommandRecord>('commands').updateMany({ ...scope, scope: projectCreateScope }, {
       $set: { responseBody: {}, updatedAt }
     }, { session });
-    await projects.updateOne(target, { $set: { title: 'Deleted project', flags: emptyProjectFlags } }, { session });
+    await projects.updateOne(target, { $set: { title: 'Deleted project', flags: emptyProjectFlags }, $unset: { currentStoryboardId: '' } }, { session });
     await jobs.updateOne({ ...scope, _id: jobId, state: 'queued' }, {
       $set: { state: 'succeeded', stage: 'cleanup', updatedAt, finishedAt: updatedAt,
         result: { kind: 'cleanup', externalOutcomePending: false } },

@@ -14,11 +14,15 @@ import { ideaService } from '../ideas/service.ts';
 import { brainstormRequest, selectRequest } from '../ideas/model.ts';
 import { voiceCatalog, grantVoiceSample } from '../ideas/voices.ts';
 import { DatabaseError } from '../db/config.ts';
+import { storyboardService } from '../storyboards/service.ts';
+import { applyRequest, generateRequest, listStoryboards } from '../storyboards/model.ts';
 
-type ProjectAction = 'list' | 'create' | 'read' | 'patch' | 'delete' | 'cleanup-status' | 'draft-read' | 'draft-patch' | 'messages' | 'brainstorm' | 'idea-select' | 'voices' | 'voice-grant';
+type ProjectAction = 'list' | 'create' | 'read' | 'patch' | 'delete' | 'cleanup-status' | 'draft-read' | 'draft-patch' | 'messages' | 'brainstorm' | 'idea-select' | 'voices' | 'voice-grant'
+  | 'storyboard-generate' | 'storyboard-list' | 'storyboard-read' | 'storyboard-apply';
 const methods = {
   list: 'GET', create: 'POST', read: 'GET', patch: 'PATCH', delete: 'DELETE', 'cleanup-status': 'GET',
-  'draft-read': 'GET', 'draft-patch': 'PATCH', messages: 'GET', brainstorm: 'POST', 'idea-select': 'POST', voices: 'GET', 'voice-grant': 'POST'
+  'draft-read': 'GET', 'draft-patch': 'PATCH', messages: 'GET', brainstorm: 'POST', 'idea-select': 'POST', voices: 'GET', 'voice-grant': 'POST',
+  'storyboard-generate': 'POST', 'storyboard-list': 'GET', 'storyboard-read': 'GET', 'storyboard-apply': 'POST'
 };
 const invalidQuery = () => new HttpFailure(400, 'INVALID_QUERY', 'Check the request query.');
 const invalidBody = () => new HttpFailure(422, 'VALIDATION_FAILED', 'Review the request fields and required preconditions.');
@@ -48,6 +52,7 @@ export async function handleProject(request: Request, action: ProjectAction, id?
 
     const service = projectService(dependencies.connection, ownerId, dependencies.config.secret);
     const ideas = ideaService(dependencies.connection, ownerId, dependencies.config.secret);
+    const storyboards = storyboardService(dependencies.connection, ownerId, dependencies.config.secret);
     const query = new URL(request.url).searchParams;
     if (action === 'list') {
       if (query.size !== new Set(query.keys()).size) throw invalidQuery();
@@ -62,6 +67,12 @@ export async function handleProject(request: Request, action: ProjectAction, id?
       for (const row of result.data) if (row.job?.state === 'queued') schedule(() => ideas.dispatch(row.job!.id));
       return Response.json({ ...result, meta }, { headers });
     }
+    if (action === 'storyboard-list') {
+      if (query.size !== new Set(query.keys()).size) throw invalidQuery();
+      const target = validate(opaqueId, id, projectNotFound);
+      const input = validate(listStoryboards, Object.fromEntries(query), invalidQuery);
+      return Response.json({ ...await storyboards.list(target, input.limit, input.cursor), meta }, { headers });
+    }
     if (query.size) throw invalidQuery();
     if (action === 'voices') return reply(await voiceCatalog(dependencies.connection.db));
     if (action === 'create') {
@@ -73,6 +84,23 @@ export async function handleProject(request: Request, action: ProjectAction, id?
       return reply(result.data, 201);
     }
     const target = validate(opaqueId, id, projectNotFound);
+    if (action === 'storyboard-read') return reply(await storyboards.read(target));
+    if (action === 'storyboard-generate') {
+      const body = validate(generateRequest, await readJsonBody(request), invalidBody);
+      const key = validate(idempotencyKey, request.headers.get('idempotency-key'), invalidBody);
+      const result = await storyboards.accept(target, body, key);
+      headers.set('Location', result.data.statusUrl);
+      if (result.replayed) headers.set('Idempotency-Replayed', 'true');
+      schedule(() => storyboards.dispatch(result.data.jobId));
+      return reply(result.data, 202);
+    }
+    if (action === 'storyboard-apply') {
+      const body = validate(applyRequest, await readJsonBody(request), invalidBody);
+      const key = validate(idempotencyKey, request.headers.get('idempotency-key'), invalidBody);
+      const result = await storyboards.apply(target, body, key);
+      if (result.replayed) headers.set('Idempotency-Replayed', 'true');
+      return reply(result.data);
+    }
     if (action === 'brainstorm') {
       const body = validate(brainstormRequest, await readJsonBody(request), invalidBody);
       const key = validate(idempotencyKey, request.headers.get('idempotency-key'), invalidBody);
@@ -98,6 +126,11 @@ export async function handleProject(request: Request, action: ProjectAction, id?
       if (brainstorm) {
         if (brainstorm.state === 'queued') schedule(() => ideas.dispatch(target));
         return reply(brainstorm);
+      }
+      const storyboard = await storyboards.job(target);
+      if (storyboard) {
+        if (storyboard.state === 'queued') schedule(() => storyboards.dispatch(target));
+        return reply(storyboard);
       }
       const job = await getCleanupJob(dependencies.connection.db, ownerId, target);
       if (!job) throw projectNotFound();

@@ -8,7 +8,7 @@ import { key } from '../pipeline/hash.ts';
 import { configSchema, draftPath, type DraftPatch } from './draft-model.ts';
 import { projectNotFound } from './service.ts';
 
-function draftView(draft: DraftRecord) {
+export function draftView(draft: DraftRecord) {
   return {
     projectId: draft.projectId, revision: draft.revision, config: draft.config, editablePlan: draft.editablePlan,
     sourceStoryboardId: draft.sourceStoryboardId ?? null, contentHash: draft.contentHash, stale: draft.stale,

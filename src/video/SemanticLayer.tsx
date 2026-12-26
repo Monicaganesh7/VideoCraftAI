@@ -48,6 +48,7 @@ export function SemanticLayer({scene,track,frame,palette}:{scene:Scene;track:Tra
      const labels=o.label?labelLines(o.label):[];
      const labelFont=semanticLabelFont(labels);
      return <g key={o.id} opacity={state.opacity*motion.opacity*(o.opacity??1)}>
+       {motion.emphasis>0 && <circle cx={x} cy={y} r={pos.size*.49} fill={p.mist} opacity={motion.emphasis*.24}/>}
        <g transform={`translate(${x} ${y}) rotate(${(o.rotate??0)+state.rotation})`}>
          <svg x={-size/2} y={-size/2} width={size} height={size} overflow="visible"><SemanticArt object={o} palette={p} activation={motion.active}/></svg>
        </g>

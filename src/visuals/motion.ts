@@ -65,6 +65,10 @@ export function motionAt(id: string, beats: MotionBeat[], frame: number) {
       emphasis = Math.max(emphasis, smooth(time/.2)*(1-smooth((time-.8)/.2)));
     } else if (beat.preset === 'activate') {
       active = Math.max(active,progress);
+      // Every subject responds, including illustrations without a built-in state change.
+      const pulse = Math.sin(Math.PI * progress) ** 2;
+      scale *= 1 + pulse * .08;
+      emphasis = Math.max(emphasis, pulse);
     } else if (beat.preset === 'stagger') {
       opacity *= progress;
       y += 22 * (1 - progress);

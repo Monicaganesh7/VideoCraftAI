@@ -13,6 +13,7 @@ import { HttpFailure } from '../http/request.ts';
 import { key } from '../pipeline/hash.ts';
 import { digest } from '../contracts/common.ts';
 import { isAdmitted } from '../auth/engine.ts';
+import { expirePlanningSlot, recordPlanningFinish, recordPlanningStart } from '../projects/planning-journal.ts';
 import { acceptedIdeas, brainstormRequest, selectRequest, ideasResult, operationError, suggestionsResponse } from './model.ts';
 import { brainstormProvider, describeBrainstormFailure, type BrainstormInput, type BrainstormProvider, type ContextMessage } from './provider.ts';
 import { reserveIdeaRate } from './rate.ts';
@@ -84,15 +85,7 @@ export function ideaService(connection: DatabaseConnection, ownerId: string, sec
     const result = success ? { result: outcome.result } : { error: outcome.error };
     await jobs.updateOne({ _id: job._id, ...scope(job.projectId), state: job.state }, { $set: { ...result, state: outcome.state,
       stage: 'finalize', updatedAt: at, finishedAt: at }, $inc: { revision: 1 }, $unset: { activeSlot: '' } }, { session });
-    await parents.updateOne({ _id: job.projectId, ownerId, activeJobId: job._id }, { $unset: { activeJobId: '' },
-      $set: { 'flags.generating': false }, $inc: { contentRevision: Long.ONE }, $max: { updatedAt: at } }, { session });
-    const stageState = success ? 'succeeded' : outcome.error.code === 'PROVIDER_OUTCOME_UNKNOWN' ? 'outcome_unknown' : outcome.state === 'cancelled' ? 'cancelled' : 'failed';
-    const stageUpdate = { state: stageState, updatedAt: at, ...(!success ? { error: outcome.error } : {}) };
-    await db.collection('jobStages').updateOne({ ...scope(job.projectId), jobId: job._id, stageKey: 'plan', state: 'request_started' },
-      { $set: stageUpdate, $unset: { lease: '' } }, { session });
-    await db.collection('stageAttempts').updateOne({ ...scope(job.projectId), jobId: job._id, state: 'request_started' },
-      { $set: { ...stageUpdate, finishedAt: at, ...(success && outcome.usage ? { usage: outcome.usage } : {}) } }, { session });
-    await db.collection('outbox').updateOne({ ...scope(job.projectId), aggregateId: job._id, state: 'pending' }, { $set: { state: 'sent', sentAt: at, updatedAt: at } }, { session });
+    await recordPlanningFinish(db, job, session, at, outcome);
     if (success) {
       const text = outcome.result.suggestions.map((idea, index) => `${index + 1}. ${idea.topic}\nHook: ${idea.hook}\nAngle: ${idea.angle}\nTakeaway: ${idea.takeaway}`).join('\n\n');
       await append(job.projectId, job.inputSnapshot.conversationId, 'assistant', [...text].slice(0, 12000).join(''), job._id, session, at);
@@ -117,10 +110,8 @@ export function ideaService(connection: DatabaseConnection, ownerId: string, sec
           if (previous.requestHash !== requestHash) throw new HttpFailure(409, 'IDEMPOTENCY_KEY_REUSED', 'Use a different key for a different request.');
           return { data: acceptedIdeas.parse(previous.responseBody), replayed: true };
         }
-        if (parent.activeJobId) {
-          const active = await findJob(parent.activeJobId, session);
-          if (!active || isActive(await expire(active, session))) throw new HttpFailure(409, 'PROJECT_BUSY', 'A content operation is already running.');
-        }
+        if (parent.activeJobId && !await expirePlanningSlot(db, ownerId, projectId, parent.activeJobId, session))
+          throw new HttpFailure(409, 'PROJECT_BUSY', 'A content operation is already running.');
         const draft = await readProjectDraft(connection, ownerId, projectId, session);
         if (!draft) throw projectNotFound();
         if (draft.revision !== input.expectedDraftRevision) throw new HttpFailure(409, 'REVISION_CONFLICT', 'Save or reload the current draft.', { currentRevision: draft.revision, reloadUrl: draftPath(projectId) });
@@ -170,16 +161,12 @@ export function ideaService(connection: DatabaseConnection, ownerId: string, sec
         // pinned model and mode prevents a queued job crossing providers after a switch.
         try { provider = getProvider(); if (provider.model !== job.inputSnapshot.model || provider.mode !== job.inputSnapshot.mode) throw Error(); }
         catch { await finish(job, session, { state: 'failed', error: safeError(jobId, 'AI_NOT_CONFIGURED', 'The approved provider configuration changed.') }); return null; }
-        const at = new Date(), stageId = newId('stage'), attemptId = newId('attempt');
+        const at = new Date();
         // Fence against deletion and persist request-started before any network effect.
         const fenced = await parents.updateOne({ _id: job.projectId, ownerId, deletedAt: null, activeJobId: jobId }, { $inc: { contentRevision: Long.ONE } }, { session });
         if (!fenced.matchedCount) return null;
         await jobs.updateOne({ _id: jobId, ...scope(job.projectId), state: 'queued' }, { $set: { state: 'running', stage: 'planning', updatedAt: at }, $inc: { revision: 1 } }, { session });
-        await db.collection<Document & { _id: string }>('jobStages').insertOne({ ...common(ownerId, job.projectId, at), _id: stageId, jobId, stageKey: 'plan', state: 'request_started',
-          fingerprint: job.inputHash, currentAttemptId: attemptId, fence: Long.ONE, lease: { holder: attemptId, until: job.deadlineAt, fence: Long.ONE }, artifactIds: [] }, { session });
-        await db.collection<Document & { _id: string }>('stageAttempts').insertOne({ ...common(ownerId, job.projectId, at), _id: attemptId, jobId, stageId, attemptNumber: 1, fence: Long.ONE,
-          fingerprint: job.inputHash, state: 'request_started', outputKeys: [], artifactIds: [], startedAt: at }, { session });
-        await db.collection('outbox').updateOne({ ...scope(job.projectId), aggregateId: jobId, state: 'pending' }, { $set: { state: 'sent', sentAt: at, updatedAt: at }, $inc: { attempts: 1 } }, { session });
+        await recordPlanningStart(db, job, session, at);
         return { job, provider };
       });
       if (!claim) return;

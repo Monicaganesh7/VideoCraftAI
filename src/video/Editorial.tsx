@@ -39,6 +39,9 @@ export function EditorialScene({ scene, track, frame, title, children }: {
   const camera = composition.camera === 'push' ? progress : 0;
   const serif = scene.artDirection !== 'signal';
   const titleLine = composition.headline.join(' ');
+  const kicker = composition.layout === 'hook' || scene.purpose.length > 48 ? title : scene.purpose;
+  // Keep the optional line inside the two-line space above the headline.
+  const compact = kicker.length > 32;
   return <AbsoluteFill style={{
     overflow: 'hidden',
     background: light
@@ -51,11 +54,12 @@ export function EditorialScene({ scene, track, frame, title, children }: {
       transform: `translateY(${-14 * camera}px) scale(${1 + .035 * camera})`,
       maskImage: composition.arrangement || composition.layout === 'split' ? undefined : 'linear-gradient(black 90%, transparent)'
     }}>{children}</div>
-    <div style={{
-      position: 'absolute', left: layout.headlineLeft, top: composition.arrangement ? 112 : 133, right: 93,
-      font: '700 26px Arial, sans-serif', letterSpacing: 4, textTransform: 'uppercase',
-      whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis'
-    }}>{composition.layout === 'hook' || scene.purpose.length > 48 ? title : scene.purpose === titleLine ? null : scene.purpose}</div>
+    {kicker !== titleLine && kicker.length <= 100 && <div style={{
+      position: 'absolute', left: layout.headlineLeft, top: composition.arrangement ? 102 : 111, right: 93,
+      height: 56, alignContent: 'center', font: compact ? '700 23px/1.1 Arial, sans-serif' : '700 26px/1.1 Arial, sans-serif',
+      letterSpacing: compact ? 3 : 4, textTransform: 'uppercase', textWrap: 'balance', overflowWrap: 'anywhere',
+      ...(kicker.length > 48 ? { fontSize: Math.min(23, 1600 / kicker.length), letterSpacing: 1 } : {})
+    }}>{kicker}</div>}
     <h1 aria-label={titleLine} style={{
       position: 'absolute', top: layout.headlineTop, left: layout.headlineLeft, width: layout.headlineWidth,
       margin: 0, fontFamily: serif ? 'Georgia, serif' : 'Arial, sans-serif',

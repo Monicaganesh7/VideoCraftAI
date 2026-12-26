@@ -217,3 +217,69 @@ export const ideaDefinitions: CollectionDefinition[] = [
   define('mediaGrants', obj({ ...owned, assetId: id, tokenHash: hash, purpose: choice('voice_sample'), expiresAt: date, revokedAt: date
   }, ['revokedAt']), [index('grant_token', { tokenHash: 1 }, { unique: true }), index('grant_expiry', { expiresAt: 1 }, { expireAfterSeconds: 0 }), index('grant_revoke', { ownerId: 1, revokedAt: 1 })])
 ];
+
+const storyboardSnapshot = obj({
+  sourceDraftRevision: int(1), config, context: list(obj({ role: choice('user', 'assistant'), text: str(12000, 1) }), 8),
+  model: str(100, 1), mode: choice('live', 'fixture'), promptVersion: choice('storyboard-v1'),
+  registryVersion: choice('semantic-v1'), permitHash: hash, parentId: id
+}, ['permitHash', 'parentId']);
+const storyboardJob = define('jobs', obj({
+  ...projectOwned, type: choice('storyboard'), state: choice('queued', 'running', 'succeeded', 'failed', 'needs_input', 'cancelled'),
+  revision: int(1), stage: choice('queued', 'planning', 'finalize'), executionAttempt: int(1, 1), activeSlot: choice(true),
+  inputSnapshot: storyboardSnapshot, inputHash: hash, deadlineAt: date, progress: { bsonType: 'object', maxProperties: 0 },
+  result: obj({ kind: choice('storyboard'), storyboardId: id, requiresApply: choice(true) }), error: safeError, finishedAt: date
+}, ['activeSlot', 'result', 'error', 'finishedAt']), [], [
+  { $expr: { $lte: [{ $bsonSize: '$inputSnapshot' }, 128 * 1024] } },
+  { $or: [
+    { state: 'queued', stage: 'queued', activeSlot: true, finishedAt: { $exists: false }, result: { $exists: false }, error: { $exists: false } },
+    { state: 'running', stage: 'planning', activeSlot: true, finishedAt: { $exists: false }, result: { $exists: false }, error: { $exists: false } },
+    { state: 'succeeded', stage: 'finalize', activeSlot: { $exists: false }, finishedAt: { $type: 'date' }, result: { $type: 'object' }, error: { $exists: false } },
+    { state: { $in: ['failed', 'needs_input', 'cancelled'] }, stage: 'finalize', activeSlot: { $exists: false }, finishedAt: { $type: 'date' }, result: { $exists: false }, error: { $type: 'object' } }
+  ] }
+]);
+const storyboardEvent = define('outbox', obj({
+  ...projectOwned, eventId: id, aggregateId: id, eventType: choice('storyboard.requested'),
+  payloadIds: obj({ jobId: id, projectId: id }), state: choice('pending', 'sent'), attempts: int(), availableAt: date, sentAt: date
+}, ['sentAt']), [], [
+  { $expr: { $and: [{ $eq: ['$aggregateId', '$payloadIds.jobId'] }, { $eq: ['$projectId', '$payloadIds.projectId'] }] } },
+  { $or: [{ state: 'pending', sentAt: { $exists: false } }, { state: 'sent', sentAt: { $type: 'date' } }] }
+]);
+export const storyboardDefinitions: CollectionDefinition[] = [
+  { ...ideaDefinitions[0], validator: { $or: [ideaDefinitions[0].validator, storyboardJob.validator] }, indexes: [
+    ...ideaDefinitions[0].indexes, index('job_project_type', { ownerId: 1, projectId: 1, type: 1, createdAt: -1, _id: -1 })
+  ] },
+  { ...ideaDefinitions[1], validator: { $or: [ideaDefinitions[1].validator, storyboardEvent.validator] } },
+  define('storyboards', obj({
+    ...projectOwned, parentId: id, sourceDraftRevision: int(1), content: engineContent, contentHash: hash, storyHash: hash,
+    canonicalizationVersion: int(1, 1), state: choice('review_ready', 'approved'),
+    estimatedDurationSeconds: { bsonType: ['int', 'double'], minimum: 1, maximum: 90 },
+    warnings: list(issue, 30), changeSummary: str(2000), changedSceneIds: list(id, 12),
+    plannerConfig: obj({ provider: choice('openrouter', 'fixture'), model: str(100, 1), promptVersion: choice('storyboard-v1'),
+      registryVersion: choice('semantic-v1') }),
+    createdByJobId: id, approvalId: id
+  }, ['parentId', 'changeSummary', 'approvalId']), [
+    index('storyboard_history', { ownerId: 1, projectId: 1, createdAt: -1, _id: -1 }),
+    index('storyboard_job', { createdByJobId: 1 }, { unique: true })
+  ]),
+  define('storyboardApplications', obj({
+    ...projectOwned, storyboardId: id, revision: int(1), config, contentHash: hash, stale: bool,
+    validation: obj({ valid: bool, issues: list(issue, 100) }), draftUpdatedAt: date
+  }), [index('storyboard_application_project', { ownerId: 1, projectId: 1 })])
+];
+
+export const paidStoryboardDefinition = define('storyboardPaidHolds', obj({
+  ...base, model: choice('openai/gpt-6.1-terra', 'openai/gpt-6.2-sol'), requestHash: hash,
+  estimateMicros: int(1, 100_000), source: choice('dispatch', 'legacy'), attemptId: id, startedAt: date, finishedAt: date,
+  observed: obj({ generationId: { ...str(124, 5), pattern: '^gen-[A-Za-z0-9-]+$' }, keyHash: hash,
+    costMicros: int(0, 100_000), inputTokens: int(), outputTokens: int() }),
+  settledAt: date, actualMicros: int(0, 100_000)
+}, ['attemptId', 'startedAt', 'finishedAt', 'observed', 'settledAt', 'actualMicros']), [
+  index('paid_attempt_unique', { attemptId: 1 }, { unique: true, partialFilterExpression: { attemptId: { $exists: true } } }),
+  index('paid_generation_unique', { 'observed.generationId': 1 }, { unique: true,
+    partialFilterExpression: { 'observed.generationId': { $exists: true } } })
+], [
+  { $or: [{ observed: { $exists: false } }, { attemptId: { $exists: true }, startedAt: { $exists: true }, finishedAt: { $exists: true } }] },
+  { $or: [{ settledAt: { $exists: false }, actualMicros: { $exists: false } },
+    { settledAt: { $exists: true }, actualMicros: { $exists: true }, observed: { $exists: true },
+      $expr: { $and: [{ $eq: ['$actualMicros', '$observed.costMicros'] }, { $lte: ['$actualMicros', '$estimateMicros'] }] } }] }
+]);

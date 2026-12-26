@@ -7,14 +7,21 @@ import { issueInvitation, newInvitation, disableAccess } from '../../src/auth/ad
 import { createAuth } from '../../src/auth/engine.ts';
 import { handleSession, type AuthDependencies } from '../../src/auth/http.ts';
 import { setupAuth } from '../../src/auth/setup.ts';
-import { createDatabaseConnection } from '../../src/db/client.ts';
+import { createDatabaseConnection, inTransaction } from '../../src/db/client.ts';
 import { preferenceRepository, readProjectDraft, replaceProjectDraft } from '../../src/db/repositories.ts';
-import type { CommandRecord, ProjectRecord } from '../../src/db/records.ts';
+import type { CommandRecord, MigrationRecord, ProjectRecord } from '../../src/db/records.ts';
 import { key } from '../../src/pipeline/hash.ts';
 import { fixture } from '../../src/pipeline/fixture.ts';
 import { encodeProjectCursor } from '../../src/projects/cursor.ts';
 import { handleProject } from '../../src/projects/http.ts';
-import { setupProjectCleanup, setupIdeas, setupVoiceCatalog } from '../../src/projects/setup.ts';
+import { setupProjectCleanup, setupIdeas, setupPaidStoryboardSettlement, setupStoryboards, setupVoiceCatalog } from '../../src/projects/setup.ts';
+import { saveIdeaDraft } from '../../src/projects/drafts.ts';
+import { storyboardService } from '../../src/storyboards/service.ts';
+import { storyboardProvider, StoryboardProviderError } from '../../src/storyboards/provider.ts';
+import { paidModelIds, paidRequest } from '../../src/storyboards/paid.ts';
+import { reservePaidStoryboard } from '../../src/storyboards/paid-budget.ts';
+import { storyboardDailyLimit } from '../../src/storyboards/limits.ts';
+import { brief, metadata, output, pilotEnv, providerOutput } from './storyboard-fixture.ts';
 import { ideaService } from '../../src/ideas/service.ts';
 import { brainstormProvider, type BrainstormInput, type BrainstormProvider } from '../../src/ideas/provider.ts';
 import { registerVoiceSample, grantVoiceSample, readVoiceSample } from '../../src/ideas/voices.ts';
@@ -64,7 +71,8 @@ after(async () => { await pool?.close(); await replica?.stop(); });
 type Action = Parameters<typeof handleProject>[1];
 const methods = {
   list: 'GET', create: 'POST', read: 'GET', patch: 'PATCH', delete: 'DELETE', 'cleanup-status': 'GET',
-  'draft-read': 'GET', 'draft-patch': 'PATCH', messages: 'GET', brainstorm: 'POST', 'idea-select': 'POST', voices: 'GET', 'voice-grant': 'POST'
+  'draft-read': 'GET', 'draft-patch': 'PATCH', messages: 'GET', brainstorm: 'POST', 'idea-select': 'POST', voices: 'GET', 'voice-grant': 'POST',
+  'storyboard-generate': 'POST', 'storyboard-list': 'GET', 'storyboard-read': 'GET', 'storyboard-apply': 'POST'
 };
 function call(action: Action, owner?: Owner, options: {
   id?: string; query?: string; body?: object | string; idempotencyKey?: string; origin?: string; contentType?: string;
@@ -649,4 +657,282 @@ test('expired or disabled sessions cannot read projects or replay commands', asy
   assert.equal(await database().collection('stageAttempts').countDocuments({ projectId: id }), 0);
   await database().collection('session').updateMany({ userId: second.id }, { $set: { expiresAt: new Date(0) } });
   await expectError(await call('list', second), 401, 'SESSION_EXPIRED');
+});
+
+test('F09 migration preserves F08 receipts and persists owner-scoped candidates without touching the working draft', async () => {
+  const owner = await register('f09-owner@example.test');
+  const outsider = await register('f09-foreign@example.test');
+  const earlier = () => database().collection<MigrationRecord>('schemaMigrations').find({
+    _id: { $in: ['004-idea-assistant', '005-voice-catalog-accent'] }
+  }).sort({ _id: 1 }).toArray();
+  const before = await earlier();
+  assert.equal(before.length, 2);
+  assert.equal((await setupStoryboards(database())).state, 'completed');
+  assert.equal((await setupStoryboards(database())).state, 'verified');
+  assert.equal((await setupPaidStoryboardSettlement(database())).state, 'completed');
+  assert.equal((await setupPaidStoryboardSettlement(database())).state, 'verified');
+  assert.equal((await setupIdeas(database())).state, 'verified');
+  assert.deepEqual(await earlier(), before);
+
+  const project = await create(owner, 'f09-brief', { title: 'Storyboard fixture' });
+  const other = await create(owner, 'f09-other', { title: 'Other project' });
+  const seed = await saveIdeaDraft(dependencies.connection, owner.id, project.id, {
+    expectedRevision: project.draftRevision, changes: { config: { topic: brief.topic } }
+  });
+  const idea = ideaService(dependencies.connection, owner.id, config.secret, () => brainstormProvider({ VIDEOCRAFT_BRAINSTORM_MODE: 'fixture' }));
+  const brainstorming = await idea.accept(project.id, { expectedDraftRevision: seed.revision, prompt: 'Follow one water droplet.' }, testKey('f09-context'));
+  let calls = 0;
+  const service = storyboardService(dependencies.connection, owner.id, config.secret, () => ({
+    mode: 'fixture', model: 'test-water-cycle', async run(input, context) {
+      calls++;
+      assert.equal(input.topic, brief.topic);
+      assert.ok(context.some(message => message.text === 'Follow one water droplet.'));
+      return { output };
+    }
+  }));
+  const body = { expectedDraftRevision: seed.revision };
+  await assert.rejects(service.accept(project.id, body, testKey('f09-generate')), { code: 'PROJECT_BUSY' });
+  await idea.dispatch(brainstorming.data.jobId);
+
+  const [firstAccept, replayed] = await Promise.all([
+    service.accept(project.id, body, testKey('f09-generate')),
+    service.accept(project.id, body, testKey('f09-generate'))
+  ]);
+  assert.deepEqual(firstAccept.data, replayed.data);
+  assert.notEqual(firstAccept.replayed, replayed.replayed);
+  const { jobId } = firstAccept.data;
+  await service.accept(project.id, { expectedDraftRevision: seed.revision + 1 }, testKey('f09-generate'))
+    .then(() => assert.fail('changed request replayed'), error => assert.equal(error.code, 'IDEMPOTENCY_KEY_REUSED'));
+  const queued = await call('cleanup-status', owner, { id: jobId });
+  assert.equal((await queued.json()).data.state, 'queued');
+  await expectError(await call('cleanup-status', outsider, { id: jobId }), 404, 'NOT_FOUND');
+
+  const changed = await saveIdeaDraft(dependencies.connection, owner.id, project.id, {
+    expectedRevision: seed.revision, changes: { config: { notes: '€'.repeat(15000), topic: 'A more recent Idea' } }
+  });
+  await Promise.all([service.dispatch(jobId), service.dispatch(jobId)]);
+  assert.equal(calls, 1);
+  assert.equal(await database().collection('stageAttempts').countDocuments({ jobId, state: 'succeeded' }), 1);
+  const completed = await service.job(jobId);
+  assert.equal(completed!.state, 'succeeded');
+  assert.equal(completed!.result!.requiresApply, true);
+  assert.deepEqual((await service.status(project.id)).job, completed);
+  const id = completed!.result!.storyboardId;
+  const read = await call('storyboard-read', owner, { id });
+  const { data: saved } = await read.json();
+  assert.equal(saved.sourceDraftRevision, seed.revision);
+  assert.equal(saved.content.title, output.title);
+  assert.equal(saved.estimatedDurationSeconds, 27);
+  assert.equal(saved.mode, 'fixture');
+  assert.equal((await readProjectDraft(dependencies.connection, owner.id, project.id))!.editablePlan, null);
+  await expectError(await call('storyboard-read', outsider, { id }), 404, 'NOT_FOUND');
+  await expectError(await call('storyboard-list', outsider, { id: project.id }), 404, 'NOT_FOUND');
+  assert.equal((await (await call('storyboard-list', owner, { id: project.id, query: '?limit=1' })).json()).data[0].id, id);
+
+  const apply = { expectedDraftRevision: changed.revision, storyboardId: id, expectedContentHash: saved.contentHash };
+  await expectError(await call('storyboard-apply', owner, { id: other.id, body: apply, idempotencyKey: testKey('f09-other-apply') }), 404, 'NOT_FOUND');
+  await expectError(await call('storyboard-apply', owner, { id: project.id, body: { ...apply, expectedContentHash: '0'.repeat(64) },
+    idempotencyKey: testKey('f09-wrong-hash') }), 409, 'CONTENT_HASH_CHANGED');
+  await expectError(await call('storyboard-apply', owner, { id: project.id, body: { ...apply, expectedDraftRevision: seed.revision },
+    idempotencyKey: testKey('f09-stale-rev') }), 409, 'REVISION_CONFLICT');
+  const applied = await call('storyboard-apply', owner, { id: project.id, body: apply, idempotencyKey: testKey('f09-apply') });
+  assert.equal(applied.status, 200);
+  const { data: snapshot } = await applied.json();
+  assert.equal(snapshot.sourceStoryboardId, id);
+  assert.equal(snapshot.config.topic, 'A more recent Idea');
+  assert.equal(snapshot.stale, true);
+  assert.equal(snapshot.editablePlan.input.topic, brief.topic);
+  await saveIdeaDraft(dependencies.connection, owner.id, project.id, { expectedRevision: snapshot.revision,
+    changes: { config: { topic: 'A third Idea' } } });
+  const replay = await call('storyboard-apply', owner, { id: project.id, body: apply, idempotencyKey: testKey('f09-apply') });
+  assert.equal(replay.headers.get('Idempotency-Replayed'), 'true');
+  assert.deepEqual((await replay.json()).data, snapshot);
+  assert.equal((await projects().findOne({ _id: project.id }))!.currentStoryboardId, id);
+
+  const deletion = await call('delete', owner, { id: project.id, body: { confirm: true, expectedRevision: project.revision },
+    idempotencyKey: testKey('f09-delete') });
+  assert.equal(deletion.status, 202);
+  const deletionId = (await deletion.json()).data.jobId;
+  assert.equal((await (await call('cleanup-status', owner, { id: deletionId })).json()).data.state, 'succeeded');
+  assert.equal(await database().collection('storyboards').countDocuments({ projectId: project.id }), 0);
+  assert.equal(await database().collection('storyboardApplications').countDocuments({ projectId: project.id }), 0);
+  await expectError(await call('storyboard-read', owner, { id }), 404, 'NOT_FOUND');
+});
+
+test('F09 uses one approval, rejects invalid output, and retains unknown attempts without retry', async () => {
+  const pilotOwner = await register('f09-pilot@example.test');
+  const project = await create(pilotOwner, 'f09-pilot', { title: 'Public pilot' });
+  const draft = await saveIdeaDraft(dependencies.connection, pilotOwner.id, project.id, {
+    expectedRevision: project.draftRevision, changes: { config: { topic: brief.topic } }
+  });
+  const requests: string[] = [];
+  const provider = storyboardProvider({ ...pilotEnv, VIDEOCRAFT_STORYBOARD_PILOT_OWNER_ID: pilotOwner.id,
+    VIDEOCRAFT_STORYBOARD_PILOT_PROJECT_ID: project.id }, async (_url, init) => {
+    requests.push(init?.method ?? 'GET');
+    return init?.method === 'POST' ? Response.json({}, { status: 503 }) : Response.json(metadata);
+  });
+  const service = storyboardService(dependencies.connection, pilotOwner.id, config.secret, () => provider);
+  const input = { expectedDraftRevision: draft.revision };
+  const key = testKey('f09-live-mocked');
+  const { data } = await service.accept(project.id, input, key);
+  await Promise.all([service.dispatch(data.jobId), service.dispatch(data.jobId)]);
+  assert.deepEqual(requests, ['GET', 'POST']);
+  const job = await service.job(data.jobId);
+  assert.equal(job!.error!.code, 'PROVIDER_OUTCOME_UNKNOWN');
+  assert.match(job!.error!.message, /HTTP 503/);
+  const state = await database().collection('stageAttempts').findOne({ jobId: data.jobId });
+  assert.equal(state!.state, 'outcome_unknown');
+  assert.deepEqual((await service.accept(project.id, input, key)).data, data);
+  await assert.rejects(service.accept(project.id, input, testKey('f09-repeat')), { code: 'PILOT_PERMIT_USED' });
+  assert.equal(await database().collection('storyboards').countDocuments({ projectId: project.id }), 0);
+
+  const invalid = storyboardService(dependencies.connection, pilotOwner.id, config.secret, () => ({
+    mode: 'fixture', model: 'invalid-model-fixture', async run() { return { output: { scenes: [] } }; }
+  }));
+  const failed = await invalid.accept(project.id, input, testKey('f09-invalid'));
+  await invalid.dispatch(failed.data.jobId);
+  const rejected = await invalid.job(failed.data.jobId);
+  assert.equal(rejected!.state, 'needs_input');
+  assert.equal(rejected!.error!.code, 'PROVIDER_RESPONSE_INVALID');
+  assert.match(rejected!.error!.message, /Planner schema rejected/);
+  const rejectedAttempt = await database().collection('stageAttempts').findOne({ jobId: failed.data.jobId });
+  assert.deepEqual(rejectedAttempt!.error, rejected!.error);
+  assert.equal(await database().collection('storyboards').countDocuments({ projectId: project.id }), 0);
+  assert.equal((await projects().findOne({ _id: project.id }))!.activeJobId, undefined);
+  const malformed = storyboardProvider(pilotEnv, async (_url, init) => init?.method === 'POST'
+    ? Response.json(providerOutput('{"title":"private incomplete tool arguments"')) : Response.json(metadata));
+  const diagnosticFixture = storyboardService(dependencies.connection, pilotOwner.id, config.secret, () => ({
+    mode: 'fixture', model: 'diagnostic-model-fixture', run: malformed.run
+  }));
+  const diagnostic = await diagnosticFixture.accept(project.id, input, testKey('f09-response-diagnostic'));
+  await diagnosticFixture.dispatch(diagnostic.data.jobId);
+  const diagnosticJob = await diagnosticFixture.job(diagnostic.data.jobId);
+  const attempt = await database().collection('stageAttempts').findOne({ jobId: diagnostic.data.jobId });
+  const stage = await database().collection('jobStages').findOne({ jobId: diagnostic.data.jobId });
+  assert.equal(diagnosticJob!.state, 'needs_input');
+  assert.match(diagnosticJob!.error!.message, /tool arguments are not valid JSON.*Finish: tool_calls/);
+  assert.doesNotMatch(diagnosticJob!.error!.message, /private incomplete/);
+  assert.deepEqual(attempt!.error, diagnosticJob!.error);
+  assert.deepEqual(stage!.error, diagnosticJob!.error);
+  assert.deepEqual(attempt!.usage, { inputTokens: 1000, outputTokens: 600, totalTokens: 1600 });
+  assert.equal(await database().collection('storyboards').countDocuments({ projectId: project.id }), 0);
+  await expectError(await call('storyboard-generate', undefined, { id: project.id, body: input, idempotencyKey: key }), 401, 'UNAUTHENTICATED');
+  await expectError(await call('storyboard-generate', pilotOwner, { id: project.id, body: { ...input, model: 'client-override' },
+    idempotencyKey: key }), 422, 'VALIDATION_FAILED');
+});
+
+test('F09 free and paid pilots keep independent daily reservations and paid charges remain reserved after uncertainty', async () => {
+  const paidOwner = await register('f09-paid@example.test');
+  const project = await create(paidOwner, 'f09-paid', { title: 'Paid public evaluation' });
+  const draft = await saveIdeaDraft(dependencies.connection, paidOwner.id, project.id, {
+    expectedRevision: project.draftRevision, changes: { config: { topic: brief.topic } }
+  });
+  const model = paidModelIds[0], quote = paidRequest(model, draft.config);
+  let dispatches = 0;
+  function paidService(permit: string) { return storyboardService(dependencies.connection, paidOwner.id, config.secret, () => ({
+    mode: 'live', model, pilot: { ownerId: paidOwner.id, projectId: project.id, permit },
+    paidQuote: input => paidRequest(model, input),
+    async run() {
+      dispatches++;
+      throw new StoryboardProviderError('PROVIDER_OUTCOME_UNKNOWN', 'The fixture timed out after dispatch.');
+    }
+  })); }
+  const service = paidService('9b27fa49-a2f4-4d48-85d7-adc2315825fd');
+  const body = { expectedDraftRevision: draft.revision }, command = testKey('f09-paid-reserve');
+  const budget = () => database().collection('rateLimitBuckets').findOne({ action: 'storyboard-paid-evaluation-v1' });
+  const day = new Date(Math.floor(Date.now() / 86400000) * 86400000);
+  const daily = (action: string) => database().collection('rateLimitBuckets').findOne({ action, windowStart: day });
+  const existingFree = await daily('storyboard-live-day');
+  assert.equal(existingFree?.count, 1);
+  assert.equal(await daily('storyboard-paid-day'), null);
+  await assert.rejects(service.accept(project.id, body, command), { code: 'PAID_QUOTE_REQUIRED' });
+  await assert.rejects(service.accept(project.id, { ...body, paidQuoteHash: '0'.repeat(64) }, command), { code: 'PAID_QUOTE_REQUIRED' });
+  assert.equal(await budget(), null);
+  const approved = { ...body, paidQuoteHash: quote.requestHash };
+  const accepted = await service.accept(project.id, approved, command);
+  assert.equal((await service.accept(project.id, approved, command)).replayed, true);
+  assert.equal((await budget())?.count, quote.estimateMicros);
+  await Promise.all([service.dispatch(accepted.data.jobId), service.dispatch(accepted.data.jobId)]);
+  assert.equal(dispatches, 1);
+  assert.equal((await service.job(accepted.data.jobId))?.error?.code, 'PROVIDER_OUTCOME_UNKNOWN');
+  assert.equal((await budget())?.count, quote.estimateMicros);
+  await assert.rejects(service.accept(project.id, approved, testKey('f09-new-paid-key')), { code: 'PILOT_PERMIT_USED' });
+  await assert.rejects(paidService('40d29c0f-56ef-40b0-8ee7-525bd7902d32').accept(project.id, approved, testKey('f09-paid-second-permit')), { code: 'RATE_LIMITED' });
+  const newFree = storyboardService(dependencies.connection, paidOwner.id, config.secret, () => storyboardProvider({
+    ...pilotEnv, VIDEOCRAFT_STORYBOARD_PILOT_OWNER_ID: paidOwner.id, VIDEOCRAFT_STORYBOARD_PILOT_PROJECT_ID: project.id,
+    VIDEOCRAFT_STORYBOARD_PILOT_PERMIT: '30d29c0f-56ef-40b0-8ee7-525bd7902d31'
+  }, async () => assert.fail('a denied free request reached the provider')));
+  await assert.rejects(newFree.accept(project.id, body, testKey('f09-free-slot-still-used')), { code: 'RATE_LIMITED' });
+  assert.equal((await daily('storyboard-paid-day'))?.count, 1);
+  assert.deepEqual(await daily('storyboard-live-day'), existingFree);
+  assert.equal((await budget())?.count, quote.estimateMicros);
+  const client = dependencies.connection.client;
+  await assert.rejects(inTransaction(client, session =>
+    reservePaidStoryboard(database(), session, 100_001 - quote.estimateMicros)), { code: 'PAID_BUDGET_EXHAUSTED' });
+});
+
+test('F09 development daily limits are explicit and fail closed outside local development', () => {
+  const local = { NODE_ENV: 'development', VIDEOCRAFT_STORYBOARD_FREE_DAILY_LIMIT: '5', VIDEOCRAFT_STORYBOARD_PAID_DAILY_LIMIT: '5' };
+  for (const kind of ['free', 'paid'] as const) {
+    assert.equal(storyboardDailyLimit(kind, local), 5);
+    for (const NODE_ENV of ['production', 'test', 'staging', undefined])
+      assert.equal(storyboardDailyLimit(kind, { ...local, NODE_ENV }), 1);
+    for (const value of [undefined, '', '0', '6', '5.0', 'invalid'])
+      assert.equal(storyboardDailyLimit(kind, { ...local, [kind === 'free' ? 'VIDEOCRAFT_STORYBOARD_FREE_DAILY_LIMIT' : 'VIDEOCRAFT_STORYBOARD_PAID_DAILY_LIMIT']: value }), 1);
+  }
+});
+
+test('F09 development admits up to five per daily bucket without changing existing reservations or the paid cap', async () => {
+  const local = { NODE_ENV: 'development', VIDEOCRAFT_STORYBOARD_FREE_DAILY_LIMIT: '5', VIDEOCRAFT_STORYBOARD_PAID_DAILY_LIMIT: '5' };
+  const saved = Object.entries(local).map(([name]) => [name, process.env[name]] as const);
+  Object.assign(process.env, local);
+  try {
+    const day = new Date(Math.floor(Date.now() / 86_400_000) * 86_400_000);
+    const buckets = database().collection('rateLimitBuckets');
+    const daily = (kind: 'paid' | 'live') => buckets.findOne({ action: `storyboard-${kind}-day`, windowStart: day });
+    const budget = () => buckets.findOne({ action: 'storyboard-paid-evaluation-v1' });
+    const original = { paid: await daily('paid'), live: await daily('live') };
+    assert.equal(original.paid?.count, 1);
+    assert.equal(original.live?.count, 1);
+    const model = paidModelIds[0], realQuote = paidRequest(model, brief);
+    let reserved = (await budget())!.count;
+    for (const kind of ['paid', 'live'] as const) {
+      for (let number = 2; number <= 6; number++) {
+        const owner = await register(`f09-${kind}-limit-${number}@example.test`);
+        const project = await create(owner, `f09-${kind}-limit-${number}`);
+        const draft = await saveIdeaDraft(dependencies.connection, owner.id, project.id, {
+          expectedRevision: project.draftRevision, changes: { config: { topic: brief.topic } }
+        });
+        // Use the Terra quote for the second slot. Small mock quotes expose the daily boundary independently of the spend cap.
+        const quote = kind === 'paid' ? { ...realQuote, estimateMicros: number === 2 ? realQuote.estimateMicros : 1 } : undefined;
+        const service = storyboardService(dependencies.connection, owner.id, config.secret, () => ({
+          mode: 'live', model, pilot: { ownerId: owner.id, projectId: project.id, permit: testKey(`f09-${kind}-permit-${number}`) },
+          ...(quote ? { paidQuote: () => quote } : {}), async run() { return { output }; }
+        }));
+        const input = { expectedDraftRevision: draft.revision, ...(quote ? { paidQuoteHash: quote.requestHash } : {}) };
+        const accept = () => service.accept(project.id, input, testKey(`f09-${kind}-limit-${number}`));
+        if (number === 6) await assert.rejects(accept(), { code: 'RATE_LIMITED' });
+        else {
+          const { data } = await accept();
+          assert.equal((await accept()).replayed, true);
+          await service.dispatch(data.jobId);
+          assert.equal((await service.job(data.jobId))?.state, 'succeeded');
+          reserved += quote?.estimateMicros ?? 0;
+        }
+        assert.equal((await daily(kind))?.count, Math.min(number, 5));
+        assert.equal((await daily(kind))?._id, original[kind]?._id);
+        assert.equal((await budget())?.count, reserved);
+      }
+    }
+    const client = dependencies.connection.client;
+    await assert.rejects(inTransaction(client, session =>
+      reservePaidStoryboard(database(), session, realQuote.estimateMicros)), { code: 'PAID_BUDGET_EXHAUSTED' });
+    await inTransaction(client, session => reservePaidStoryboard(database(), session, 100_000 - reserved));
+    assert.equal((await budget())?.count, 100_000);
+  } finally {
+    for (const [name, value] of saved) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
 });

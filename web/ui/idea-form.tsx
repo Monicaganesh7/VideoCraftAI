@@ -44,10 +44,10 @@ function ChoiceGroup<T extends string | number>({ name, options, value, select }
   </fieldset>;
 }
 
-export function IdeaForm({ config, edit, feedback, actions, errors, assistant, voicePreviews }: {
+export function IdeaForm({ config, edit, feedback, actions, errors, assistant, voicePreviews, storyboardAction }: {
   config?: DraftConfig; edit?: (changes: Partial<DraftConfig>) => void; feedback?: ReactNode; actions?: ReactNode;
   errors?: Partial<Record<keyof DraftConfig, string>>;
-  assistant?: ReactNode; voicePreviews?: ReactNode;
+  assistant?: ReactNode; voicePreviews?: ReactNode; storyboardAction?: ReactNode;
 }) {
   const [panel, setPanel] = useState<'setup' | 'assistant'>('setup');
   return <div className={`workspace-grid ${assistant ? 'interactive-workspace panel-' + panel : ''}`}>
@@ -78,7 +78,7 @@ export function IdeaForm({ config, edit, feedback, actions, errors, assistant, v
         <ChoiceGroup<DraftConfig['captionPreset']> name="captionPreset" options={captions} value={config?.captionPreset} select={edit && (captionPreset => edit({ captionPreset }))} />
         <div className="action-row">
           {actions ?? <small>Settings are temporary in this preview.</small>}
-          <Button disabled><Sparkles size={18} aria-hidden="true" /> Generate storyboard</Button>
+          {storyboardAction ?? <Button disabled><Sparkles size={18} aria-hidden="true" /> Generate storyboard</Button>}
         </div>
       </div>
     </Card>

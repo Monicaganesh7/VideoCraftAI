@@ -1,0 +1,78 @@
+﻿# F09 — Storyboard generation and persistence
+
+**26 December 2026 · dev · Uncommitted.** F09 is functionally implemented and verified. The evaluation phase is closed. Automatic visual quality acceptance remains pending for final integration. F10 is planned and awaits owner direction in a new chat.
+
+## Settlement complete · 26 December 2026
+
+The owner approved settlement of the latest Terra charge. Fresh Atlas verification matched the job, single attempt and outbox dispatch, quote hash, configured key, generation, observation and three prior settled holds. Two preliminary read-only checks failed because the prior-hold query used an empty ID filter. The corrected query confirmed the open ledger at $0.065089 committed. The operator command verified fresh provider metadata and settled once.
+
+The command completed successfully.
+
+```powershell
+npm.cmd run storyboards:settle -- job_f964934e-d4dc-43ac-bf1e-819f0ca68e05
+```
+
+The $0.034809 hold settled at $0.009941, releasing $0.024868. The $0.10 ledger now has **$0.040221 committed and $0.059779 available**. All four Terra holds are settled. Preserve any uncertain reservations. Paid mode stays disabled and the permit and daily slot remain consumed. No generation, new permit, experiment or F10 implementation occurred.
+
+## Future storyboard reliability
+
+See D117 and the tutorial review in PROJECT_STATUS.md. Use the same validated target/action rules for diagnostics and future repair guidance. Preserve stable IDs, premium visuals and full validation. The production design permits at most one budgeted schema repair. The evaluation remains closed. This session changed only the three project records. The settlement command and `git diff --check` passed.
+
+## Next milestone
+
+F10 can begin offline after owner direction. Reuse the existing review screen and explicit Apply. Implement manual editing through P07 with stable IDs, revision checks, autosave and shared validation. See the F10 readiness review in PROJECT_STATUS.md and D116. Preserve the pending visual checks for integration. No further experiment, commit or push is authorized.
+
+## Final Terra evaluation · 26 December 2026
+
+Atlas showed five storyboard jobs and three settled paid holds before the new request. The timing release of $0.023660 supersedes the historical balance below. No revised prompt request existed. Owner approved one $0.034809 evaluation on Water Cycle Test revision 7. The permit and daily paid slot were consumed. No further live use or settlement is authorized.
+
+The one dispatch completed with HTTP 200 and stop. Usage confirmed $0.009941. Before settlement the ledger held $0.065089 with $0.034911 available. Total verified charges are $0.040221. The last recorded $1 key balance was $0.959779. Paid mode remains disabled.
+
+The saved response fails scene 4 validation. The ProcessFlow arrow uses trace where a label requires focus. The full silent preview is blocked. No candidate was saved. Keep the earlier candidate and hold Apply. The updated prompt has an offline quote of $0.035037, above the available balance. No retry. See D115.
+
+The nine-frame review in `runs/f09-diagnostic-review.png` showed a visible heat trace, vapor and droplet focus, readable captions and intact headings. The vapor label has low contrast. The evaporation diagram still reads downward as a sequence of states. Scene 4 remains unrendered.
+
+Final verification passed with `npm.cmd test` (61), `npm.cmd run test:db` (54), `npm.cmd run test:auth` (9), `npm.cmd run typecheck`, `npm.cmd run build` and `git diff --check`. The production UI check used the earlier saved candidate. Changes this session were the planner prompt, paid prompt assertions and three handoff documents. Private evidence and diagnostic scripts are under ignored runs. No commit, push, merge or F10 work.
+
+The closure check `node --conditions=react-server --test tests/db/storyboards-settlement.test.ts` passed 3/3 on disposable MongoDB. Offline receipt comparison and `git diff --check` passed. Only CURRENT_TASK.md, PROJECT_STATUS.md and DECISIONS.md changed in this review.
+
+## Historical checkpoint
+
+- Local December 23 run evidence supersedes the earlier pending-settlement checkpoint. The legacy settlement receipt records both releases. The subsequent timing pilot checked Atlas 006 and 007 readiness, recorded the reduced balance and saved a review-ready Water Cycle Test candidate. Atlas state was not queried during this offline review.
+- Two free Nemotron pilots failed in the adapter at $0. Two Terra pilots failed local validation. The second ended Scene 2 beat 2 at frame 215 against a limit of 210. The revised prompt and spoken-word estimates preserve strict cue bounds. Offline replay rejected that original response and validated the later four-scene, 28-second candidate.
+- The ignored audit batch `runs/f09-terra-legacy-entries.json` contains both LegacyPaidEntry records. Job and generation IDs, one-shot dispatch counts, attempt usage, quotes and charges were checked against the approved and development pilot captures, usage lookups and `runs/f09-terra-legacy-settlement-evidence.json`. Keep the batch for audit only.
+
+## Spending and approvals
+
+| Terra pilot | Quote | Provider charge | Recorded release | Amount held or charged |
+| --- | ---: | ---: | ---: | ---: |
+| Approved | $0.033677 | $0.010321 | $0.023356 | $0.010321 |
+| Development | $0.033677 | $0.009626 | $0.024051 | $0.009626 |
+| Timing | $0.033993 | $0.010333 | $0.023660 | $0.010333 |
+| Final | $0.034809 | $0.009941 | $0.024868 | $0.009941 |
+
+The first two releases totaled $0.047407. The timing pilot initially raised committed spend to $0.053940. Its release reduced that amount to $0.030280 before the final pilot. The four settled charges total $0.040221.
+
+Paid mode is disabled locally. Prior permits were used. No new live calls, metadata checks, migrations, settlements or permits were authorized or performed in this review. Preserve the $1 key cap, independent UTC daily limits (configured development 5 per mode, otherwise 1), owner minute limit, exact quote, pinned route, no BYOK, single-use permit, sticky spend lock and no automatic retry or fallback.
+
+## Offline preview and review
+
+- `runs/f09-terra-preview/a-puddles-journey.mp4` is the silent Remotion review of the exact saved candidate. Native replay with the saved highlighted captions reproduced both hashes. Full decode passed for one H.264 stream, 1080 x 1920, 30 fps, 840 frames, 28 seconds. Timing uses synthetic word estimates. The 65-word narration is accurate for a simplified water cycle and runs at 137-146 words per minute across four seven-second scenes.
+- All five cues resolved within bounds. Frame review confirmed the four traces. At 11.37 seconds the evaporation trace goes down. At 21.40 seconds rainfall travels up. The water asset depicts vapor as a liquid drop in scenes 2 and 3. At 23.03 seconds the collection activation has no visible effect because the water illustration ignores activation. Purpose lines in scenes 3 and 4 truncate. Hold visual approval.
+- Production Storyboard verification used `node --conditions=react-server runs/f09-terra-ui.mjs` with the stored candidate in disposable MongoDB. The service and API preserved both hashes and the complete content under local project scope. All four scene previews, cue labels, narration, history, refresh, disabled generation, Apply availability, owner isolation and 320/390 px layouts passed. No Apply occurred. Standalone browser launches failed and the Remotion browser launcher passed. No Atlas query was made.
+
+## Visual investigation
+
+- The original Terra response and saved content reproduced both hashes and the exact synthetic timeline. The two-subject journey layout places the first item above the second. The renderer follows the declared connector endpoints. The model's ordering causes downward evaporation and upward rainfall. It also selected a liquid-drop illustration for vapor. These planning issues remain in the original candidate.
+- Updated the shared prompt to explain subject order, direction, icon meaning, labeled process diagrams and short display text. The recalculated offline Terra estimate for the saved brief is $0.034809. The historical reservation and all spending restrictions still apply.
+- Fixed general rendering defects. Activation now gives all semantic subjects a brief 8% pulse and subtle highlight, alongside existing asset-specific state changes. The top text can wrap in the reserved space above the headline. The two clipped purpose lines now fit. No validation changes or candidate edits.
+- Compare `runs/f09-terra-comparison/comparison.html` with the original preview above. The revised renderer shows the collection response at frame 703. The API fixture stills at frames 287, 298 and 308 show the pulse and the existing database state change.
+- Revised silent MP4 at `runs/f09-terra-comparison/a-puddles-journey.mp4` passed full decode and matched the original 28 seconds, 840 frames, 30 fps and 1080 x 1920 profile.
+
+## Verification
+
+`node --test tests/components.test.ts tests/semantic.test.ts tests/editorial.test.ts tests/motion.test.ts` passed 20/20. `node --conditions=react-server --test tests/db/storyboards-provider.test.ts tests/db/storyboards-paid.test.ts` passed 12/12. `npm.cmd run typecheck` and `git diff --check` passed. The earlier 122-test run, production build and browser verification predate these edits. Repeat full verification before milestone acceptance.
+
+## Previous F09 action
+
+Owner review of the comparison and remaining planning issues. Hold Apply and visual approval. The new guidance has only been verified offline. Any new live evaluation or settlement needs separate approval. No new API use, Atlas writes, dependencies, commits, pushes or F10 work. See D114 and the final F09 sections of PROJECT_STATUS.md.

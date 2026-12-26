@@ -64,3 +64,31 @@ test('all trusted semantic assets produce SVG artwork without remote resources',
   assert.doesNotMatch(markup,/https?:\/\/|<script|<image/);
  }
 });
+
+test('activation visibly changes a static illustration only during its cue',async()=>{
+ const {Diagram}=await import('../src/video/Film.tsx');
+ const plan=await fixture('api-premium');
+ const scene=plan.scenes[1],track=compileSynthetic(plan).scenes[1];
+ const beat=track.beats!.find(item=>item.preset==='activate')!;
+ const staticSubject=sceneSchema.parse({...scene,visual:{...scene.visual,objects:scene.visual.objects.map(object=>
+   object.id===beat.targetId?{...object,asset:'book',state:'idle'}:object)}});
+ const draw=(frame:number)=>{
+   const html=renderToStaticMarkup(createElement(Diagram,{scene:staticSubject,track,frame}));
+   const width=html.match(/<svg [^>]*width="([\d.]+)"[^>]*><svg [^>]*aria-label="book"/);
+   assert.ok(width);
+   return Number(width[1]);
+ };
+ const before=draw(beat.start-1);
+ assert.ok(draw(Math.floor((beat.start+beat.end)/2))>before);
+ assert.equal(draw(beat.end),before);
+});
+
+test('editorial purpose has room to wrap above the headline without ellipsis',async()=>{
+ const {EditorialScene}=await import('../src/video/Editorial.tsx');
+ const plan=await fixture('api-premium'),track=compileSynthetic(plan).scenes[1];
+ const scene={...plan.scenes[1],purpose:'Follow the request through the remote service'};
+ const html=renderToStaticMarkup(createElement(EditorialScene,{scene,track,frame:track.start,title:plan.title,children:null}));
+ assert.match(html,/Follow the request through the remote service/);
+ assert.match(html,/text-wrap:balance/);
+ assert.doesNotMatch(html,/text-overflow:ellipsis/);
+});
