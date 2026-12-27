@@ -5,6 +5,7 @@ import { DatabaseError } from '../db/config.ts';
 import { initializeDatabase, runMigration } from '../db/migrations.ts';
 import { projectCleanupDefinitions, ideaDefinitions, narrationSampleDefinition, storyboardDefinitions, reviewDefinitions, paidStoryboardDefinition } from '../db/schema.ts';
 import type { MigrationRecord } from '../db/records.ts';
+import { mediaDefinitions } from '../db/schema.ts';
 
 const migrationName = '003-project-cleanup';
 const checksum = hash(BSON.EJSON.stringify(projectCleanupDefinitions, { relaxed: false }));
@@ -48,7 +49,22 @@ export async function setupReviews(db: Db) {
   return runMigration(db, reviewMigration, reviewChecksum, reviewDefinitions);
 }
 
+const mediaMigration = '009-private-media';
+const mediaChecksum = hash(BSON.EJSON.stringify(mediaDefinitions, { relaxed: false }));
+export async function mediaReady(db: Db) {
+  return Boolean(await db.collection<MigrationRecord>('schemaMigrations').findOne({
+    _id: mediaMigration, checksum: mediaChecksum, state: 'completed'
+  }));
+}
+
+export async function setupMedia(db: Db) {
+  await assertIdeasReady(db);
+  return runMigration(db, mediaMigration, mediaChecksum, mediaDefinitions);
+}
+
 async function verifyIdeaSchema(db: Db) {
+  const media = await mediaReady(db);
+  if (media) await setupMedia(db);
   const current = await db.collection<MigrationRecord>('schemaMigrations').findOne({ _id: voiceMigration, checksum: voiceChecksum, state: 'completed' });
   if (current) await runMigration(db, voiceMigration, voiceChecksum, [voiceUpgrade]);
   const hasStoryboards = await db.collection<MigrationRecord>('schemaMigrations').findOne({
@@ -58,6 +74,7 @@ async function verifyIdeaSchema(db: Db) {
   const currentPlanning = reviews ? reviewDefinitions : storyboardUpgrade;
   if (hasStoryboards) await setupStoryboards(db);
   const definitions = upgradedDefinitions.map((definition, index) =>
+    media && definition.name === 'mediaGrants' ? mediaDefinitions[1] :
     hasStoryboards && index < 2 ? currentPlanning[index] : current && definition.name === 'voiceSamples' ? voiceUpgrade : definition);
   return runMigration(db, ideaMigration, ideaChecksum, definitions);
 }

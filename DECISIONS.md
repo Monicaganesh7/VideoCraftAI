@@ -250,3 +250,6 @@ Implemented on feature/p0-foundation and pending owner review. Evidence is recor
 
 | D120 | Use S09 with a pinned source version and the existing content-job slot. | Keep the offline planner isolated from generation providers. Persist bounded conversation context and explicit candidate review. Require an approved Gemini integration before production AI revisions. |
 | D121 | Record storyboard approval independently of preview preparation. | Bind the exact draft revision and hash to immutable content and story hashes. Freeze manual edits as a child version. Require explicit review for every new snapshot and retain visual inheritance only for identical story hashes. Use migration 008 to preserve earlier checksums. |
+
+| D122 | Record F11 owner acceptance of scene and global revisions, restoration, approval persistence and reapproval. | Production free-form AI revisions remain pending. |
+| D123 | Use migration 009 and private conditional R2 writes with verified recovery. | Keep uncertain storage reservations. Require signed, replay-protected Worker authorization and live session checks for every request. Retain the local voice catalog. Use conservative lifetime deployment ceilings until account quotas are verified. |

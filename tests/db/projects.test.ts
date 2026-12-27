@@ -28,6 +28,12 @@ import { brainstormProvider, type BrainstormInput, type BrainstormProvider } fro
 import { registerVoiceSample, grantVoiceSample, readVoiceSample } from '../../src/ideas/voices.ts';
 import { execFileSync } from 'node:child_process';
 import { mediaBin } from '../../src/validation/audio.ts';
+import { setupMedia } from '../../src/projects/setup.ts';
+import { uploadAsset, recoverAsset } from '../../src/storage/assets.ts';
+import { authorizeMedia } from '../../src/storage/authorize.ts';
+import { authorizeAsset } from '../../src/storage/grants.ts';
+import { deliver } from '../../workers/media/index.ts';
+import { r2Store } from '../../src/storage/r2.ts';
 
 const origin = 'https://projects.example.test';
 const config = { origin, secure: true, secret: 'disposable-project-tests-'.repeat(3) };
@@ -342,6 +348,9 @@ test('cleanup retains dependent content and resumes by replaying the accepted co
   await expectError(await call('read', first, { id }), 404, 'NOT_FOUND');
   assert.equal((await (await call('cleanup-status', first, { id: data.jobId })).json()).data.state, 'queued');
   await assets.deleteOne({ _id: 'dependent_asset' });
+  // This test created a schemaless stand-in before the private media migration.
+  assert.equal(await assets.countDocuments(), 0);
+  await assets.drop();
   const replay = await call('delete', first, { id, body, idempotencyKey });
   assert.equal(replay.headers.get('Idempotency-Replayed'), 'true');
   assert.deepEqual((await replay.json()).data, data);
@@ -874,11 +883,11 @@ test('F11 pins scoped revisions and approves exact immutable snapshots', async (
   const outside = structuredClone(version.content);
   outside.scenes[0].composition!.tone = 'light';
   assert.throws(() => validateRevision(outside, version.content, request.sceneId), /exceeded the requested scope/);
-  const global = revisionFixture(version.content, { source: request.source, instruction: 'Use light tone' });
+  const global = revisionFixture(version.content, { source: request.source, instruction: 'Use light tone' }, []);
   assert.deepEqual(validateRevision(global, version.content).changedSceneIds, version.content.scenes.map(scene => scene.id));
   const broken = revisionFixture(version.content, {
     source: request.source, instruction: 'Replace "moist air rises" with "warm air rises" in narration'
-  });
+  }, []);
   assert.throws(() => validateRevision(broken, version.content), /cue phrases/);
   assert.equal((await service.list(id, 10)).data.length, 2);
   const next = (await service.apply(id, { expectedDraftRevision: applied.revision, storyboardId: revised.id,
@@ -1076,4 +1085,102 @@ test('F09 development admits up to five per daily bucket without changing existi
       else process.env[name] = value;
     }
   }
+});
+test('F12 verifies immutable storage and authorizes each private range', async () => {
+  const db = database();
+  await setupIdeas(db);
+  await setupMedia(db);
+  assert.equal((await setupMedia(db)).state, 'verified');
+  await setupIdeas(db);
+  const owner = await register('media@example.test');
+  const stranger = await register('media-other@example.test');
+  const project = await create(owner, 'private-media');
+  const manifest = { _id: 'asset_demo', ownerId: owner.id, projectId: project.id, versionId: 'v1',
+    originJobId: 'job1', originAttemptId: 'attempt1', kind: 'audio' as const,
+    producerFingerprint: key('demo'), metadata: { rightsConfigurationVersion: 'fixture' } };
+  const data = Buffer.from('abcdef');
+  let writes = 0;
+  const store = { async put() { writes++; throw Error('uncertain'); }, async read() { return data; } };
+  const upload = () => uploadAsset(dependencies.connection, store, manifest, data);
+  await assert.rejects(upload(), /uncertain/);
+  await assert.rejects(upload());
+  assert.equal(writes, 1);
+  const access = (user: Owner, purpose = 'preview') => call('voice-grant', user, { id: manifest._id, body: { purpose } });
+  assert.equal((await access(owner)).status, 404);
+  const recover = () => recoverAsset(dependencies.connection, store, manifest);
+  data[0] = 0;
+  await assert.rejects(recover(), /integrity/);
+  data[0] = 97;
+  const asset = await recover();
+  assert.equal((await access(stranger)).status, 404);
+  assert.equal((await access(owner, 'download')).status, 404);
+  const response = await access(owner);
+  assert.equal(response.status, 200);
+  const { data: grant } = await response.json();
+  const token = grant.url.split('/').pop();
+  assert.equal(await authorizeAsset(db, stranger.id, token), null);
+  const info = { size: data.length, customMetadata: { sha256: asset.sha256 }, httpMetadata: { contentType: asset.contentType } };
+  const env = { APP_ORIGIN: origin, MEDIA_GATEWAY_SECRET: config.secret, MEDIA: {
+    async head() { return info; },
+    async get(path: string, { range }: { range: { offset: number; length: number } }) {
+      assert.equal(path, asset.objectKey);
+      return { ...info, body: new Response(data.subarray(range.offset, range.offset + range.length)).body! };
+    }
+  } };
+  const play = (range = 'bytes=1-3', method = 'GET') => deliver(new Request(origin + grant.url, {
+    method, headers: { cookie: owner.cookie, range }
+  }), env, async (url, init) => {
+    const request = new Request(url, init);
+    const replay = request.clone();
+    const result = await authorizeMedia(request, deps, config.secret);
+    assert.equal((await authorizeMedia(replay, deps, config.secret)).status, 404);
+    return result;
+  });
+  const partial = await play();
+  assert.equal(partial.status, 206);
+  assert.equal(await partial.text(), 'bcd');
+  assert.equal((await play('bytes=-2', 'HEAD')).headers.get('content-range'), 'bytes 4-5/6');
+  assert.equal((await play('bytes=0-1,2-3')).status, 416);
+  const video = await uploadAsset(dependencies.connection, { ...store, async put() {} }, {
+    ...manifest, _id: 'asset_video', kind: 'video', originVideoId: 'video1'
+  }, data);
+  const download = () => call('voice-grant', owner, { id: video._id, body: { purpose: 'download' } });
+  assert.equal((await download()).status, 404);
+  await db.collection<{ _id: string; [key: string]: unknown }>('videos').insertOne({
+    _id: 'video1', ownerId: owner.id, projectId: project.id, outputHash: video.sha256, outputAssetId: video._id,
+    state: 'ready_for_review', renderSpecHash: key('spec'), qa: { passed: true }
+  });
+  const result = await download();
+  assert.equal(result.status, 200);
+  const downloadToken = (await result.json()).data.url.split('/').pop();
+  assert.equal((await authorizeAsset(db, owner.id, downloadToken))?.disposition, 'attachment');
+  await db.collection('mediaGrants').updateOne({ assetId: video._id }, { $set: { revokedAt: new Date() } });
+  assert.equal(await authorizeAsset(db, owner.id, downloadToken), null);
+  await projects().updateOne({ _id: project.id }, { $set: { deletedAt: new Date() } });
+  assert.equal((await play()).status, 404);
+});
+
+test('F12 R2 adapter uses conditional writes and verifies readback independently', async () => {
+  const data = Buffer.from('fixture');
+  const ref = { objectKey: 'owners/a/projects/b/versions/c/attempts/d/e.mp3', bytes: data.length,
+    sha256: (await import('../../src/pipeline/hash.ts')).hash(data), contentType: 'audio/mpeg' };
+  const env = { R2_ACCOUNT_ID: 'a'.repeat(32), R2_BUCKET: 'fixture', R2_ACCESS_KEY_ID: 'b'.repeat(32),
+    R2_SECRET_ACCESS_KEY: 'disposable' };
+  assert.throws(() => r2Store(env));
+  const store = r2Store({ ...env, R2_ENABLED: 'true' }, async (url, options) => {
+    assert.equal(String(url), 'https://' + env.R2_ACCOUNT_ID + '.r2.cloudflarestorage.com/fixture/' + ref.objectKey);
+    const headers = new Headers(options?.headers);
+    assert.match(headers.get('authorization')!, /^AWS4-HMAC-SHA256 /);
+    if (options?.method === 'PUT') {
+      assert.equal(headers.get('if-none-match'), '*');
+      return new Response(null, { status: 412 });
+    }
+    return new Response(data, { headers: { 'Content-Length': String(data.length), 'Content-Type': ref.contentType,
+      'x-amz-meta-sha256': ref.sha256 } });
+  });
+  await store.put(ref, data);
+  assert.deepEqual(await store.read(ref), data);
+  data[0] = 0;
+  await assert.rejects(store.read(ref), /integrity/);
+  await assert.rejects(store.read({ ...ref, objectKey: '../unsafe' }));
 });

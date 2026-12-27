@@ -218,6 +218,27 @@ export const ideaDefinitions: CollectionDefinition[] = [
   }, ['revokedAt']), [index('grant_token', { tokenHash: 1 }, { unique: true }), index('grant_expiry', { expiresAt: 1 }, { expireAfterSeconds: 0 }), index('grant_revoke', { ownerId: 1, revokedAt: 1 })])
 ];
 
+const oldGrants = ideaDefinitions.find(definition => definition.name === 'mediaGrants')!;
+export const mediaDefinitions = [
+  define('assets', obj({ ...projectOwned, kind: choice('audio','alignment','timeline','captions','thumbnail','preview','video','qa','provider_response'),
+    originVideoId: id, originJobId: id, originAttemptId: id, versionId: id, objectKey: str(1024, 1),
+    state: choice('staging','ready','deleting','deleted'), sha256: hash, bytes: positiveLong,
+    contentType: choice('audio/mpeg','application/json','image/png','video/mp4'), producerFingerprint: hash,
+    metadata: { bsonType: 'object', additionalProperties: false, properties: { rightsConfigurationVersion: str(100, 1) } }, readyAt: date
+  }, ['originVideoId','readyAt']), [
+    index('asset_key', { objectKey: 1 }, { unique: true }),
+    index('asset_reuse', { ownerId: 1, projectId: 1, kind: 1, producerFingerprint: 1, state: 1 }),
+    index('asset_cleanup', { ownerId: 1, projectId: 1, state: 1, _id: 1 })
+  ], [{ $or: [{ state: { $ne: 'ready' } }, { readyAt: { $exists: true } }] }]),
+  { ...define('mediaGrants', obj({ ...owned, projectId: id, assetId: id, tokenHash: hash,
+    purpose: choice('voice_sample','preview','download'), expiresAt: date, revokedAt: date
+  }, ['revokedAt','projectId']), [...oldGrants.indexes, index('grant_project', { ownerId: 1, projectId: 1, revokedAt: 1 })],
+  [{ $or: [{ purpose: 'voice_sample', projectId: { $exists: false } }, { purpose: { $ne: 'voice_sample' }, projectId: { $exists: true } }] }]),
+    previousValidator: oldGrants.validator },
+  define('mediaNonces', obj({ ...base, expiresAt: date }), [index('nonce_expiry', { expiresAt: 1 }, { expireAfterSeconds: 0 })]),
+  define('mediaUsage', obj({ ...base, bytes: int(), writes: int(), reads: int() }), [index('media_usage_updated', { updatedAt: 1 })])
+];
+
 const storyboardSnapshot = obj({
   sourceDraftRevision: int(1), config, context: list(obj({ role: choice('user', 'assistant'), text: str(12000, 1) }), 8),
   model: str(100, 1), mode: choice('live', 'fixture'), promptVersion: choice('storyboard-v1'),

@@ -183,8 +183,8 @@ F00 preserves the completed local prototype engineering capabilities and histori
 | F08 — Creation workspace, AI brainstorming and voice previews | Owner-accepted, committed and pushed on dev (`79bcb53`) |
 | F09 — Storyboard generation and persistence | Functionally implemented and verified on dev. Evaluation closed. Automatic visual quality acceptance pending. Paid mode disabled. All four Terra charges settled. |
 | F10 — Storyboard review and manual scene editing | Committed on dev (249fd63). Review fixes verified offline. Final sign-off pending. |
-| F11 — AI revisions, version management and storyboard approval | Offline implementation on dev. Owner review and production Gemini revisions pending |
-| F12 — Private R2 storage and media access | Planned |
+| F11 — AI revisions, version management and storyboard approval | Owner accepted scene and global revisions, restoration, approval persistence and reapproval. Live free-form Gemini revisions pending |
+| F12 — Private R2 storage and media access | Offline implementation on dev. Owner review and hosted verification pending |
 | F13 — Inngest background job orchestration | Planned |
 | F14 — Video production and hosted rendering integration | Planned |
 | F15 — Interactive preview, final approval and MP4 download | Planned |
@@ -838,3 +838,15 @@ Final UI refinement should keep the scene preview visible while scrolling throug
 Added revision jobs and conversation messages, source-bound candidate review, explicit replacement and version restoration. Approval freezes edited content and binds the exact saved draft, actor and story hashes. Migration 008 passed setup and verification on disposable MongoDB. The fixture handles scoped and global tone and exact narration replacements. Production Gemini free-form revision support remains pending.
 
 The full suites passed 63 application, 56 database and 9 auth tests. Type checks, production build, F11 browser review and F10 browser regression passed. Owner review is next. No live writes or additional spending.
+
+# F12 — Private storage and media access
+
+27 December 2026 · dev · Uncommitted. The owner accepted F11 scene and global revisions, restoration, approval persistence and reapproval. Live free-form AI revisions remain pending. F12 is ready for offline owner review. Preserve the earlier F09 and F10 review gaps.
+
+Migration 009 adds private assets, scoped grants, replay protection and usage counters. The server stages immutable attempt keys, uses conditional R2 writes and verifies readback before readiness. Recover uncertain uploads by reading the same attempt. V05 keeps local voice samples and issues ten-minute project grants. The Worker checks session, grant, live parent, rights and purpose on each range through signed internal authorization. Final download requires matching reviewed output, render spec hash and passing QA. The future video producer must supply these fields. Storage uses a 128 MiB object limit and conservative deployment ceilings of 1 GiB, 10,000 writes and 100,000 reads. Uncertain operations retain reservations.
+
+Changes cover .env.example, scripts/ideas-setup.ts, src/db/schema.ts, src/projects/{setup,http}.ts, src/storage/{assets,r2,grants,gateway,authorize}.ts, app/api/internal/media-authorize/route.ts, workers/media/index.ts and tests/db/projects.test.ts. The F11 fixture calls now pass empty context arrays. The full suite needed an isolated cleanup fixture and a fresh foreign owner. Corrected optional MongoDB metadata and added a usage index.
+
+Passed node --conditions=react-server --test --test-name-pattern=F12 tests/db/projects.test.ts (2/2), npm.cmd test (63/63), npm.cmd run test:db (58/58), npm.cmd run test:auth (9/9), npm.cmd run typecheck, npm.cmd run build and git diff --check.
+
+Next action is owner review. Hosted verification requires separate authorization, account quota and cost checks, private bucket and Worker bindings, same-origin routing and secret configuration. Use npm.cmd run ideas:setup -- --media only on approved data. Check actual signed uploads, range streaming, voice forwarding and revocation before enabling. Production media cleanup and video producer integration remain pending. No paid calls, live writes, dependencies, deployment, F13, commits or pushes. Ledger remains $0.040221 committed and $0.059779 available with no new reservation.

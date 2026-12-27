@@ -13,6 +13,7 @@ import { getIdeaDraft, saveIdeaDraft } from './drafts.ts';
 import { ideaService } from '../ideas/service.ts';
 import { brainstormRequest, selectRequest } from '../ideas/model.ts';
 import { voiceCatalog, grantVoiceSample } from '../ideas/voices.ts';
+import { grantAsset } from '../storage/grants.ts';
 import { DatabaseError } from '../db/config.ts';
 import { storyboardService } from '../storyboards/service.ts';
 import { approvalRequest, revisionRequest, applyRequest, generateRequest, listStoryboards } from '../storyboards/model.ts';
@@ -121,8 +122,10 @@ export async function handleProject(request: Request, action: ProjectAction, id?
     }
     if (action === 'idea-select') return reply(await ideas.select(target, validate(selectRequest, await readJsonBody(request), invalidBody)));
     if (action === 'voice-grant') {
-      validate(z.object({ purpose: z.literal('preview') }).strict(), await readJsonBody(request), invalidBody);
-      return reply(await grantVoiceSample(dependencies.connection, ownerId, target, dependencies.config.secret));
+      const { purpose } = validate(z.object({ purpose: z.enum(['preview','download']) }).strict(), await readJsonBody(request), invalidBody);
+      if (purpose === 'preview' && target.startsWith('sample_'))
+        return reply(await grantVoiceSample(dependencies.connection, ownerId, target, dependencies.config.secret));
+      return reply(await grantAsset(dependencies.connection, ownerId, target, purpose, dependencies.config.secret));
     }
     if (action === 'draft-read') return reply(await getIdeaDraft(dependencies.connection, ownerId, target));
     if (action === 'draft-patch') {
