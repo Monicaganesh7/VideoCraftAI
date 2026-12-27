@@ -267,6 +267,42 @@ export const storyboardDefinitions: CollectionDefinition[] = [
   }), [index('storyboard_application_project', { ownerId: 1, projectId: 1 })])
 ];
 
+// Extend the migration 006 validators without changing its checksum.
+const revisionJob = structuredClone(storyboardJob.validator);
+const revisionFields = revisionJob.$and[0].$jsonSchema.properties;
+revisionFields.type = choice('revision');
+revisionFields.inputSnapshot = obj({
+  ...storyboardSnapshot.properties, mode: choice('fixture'),
+  revision: obj({ source: obj({ kind: choice('storyboard'), id, hash }), instruction: str(4000, 1), sceneId: id }, ['sceneId'])
+}, ['permitHash']);
+const revisionEvent = structuredClone(storyboardEvent.validator);
+revisionEvent.$and[0].$jsonSchema.properties.eventType = choice('revision.requested');
+const manualVersion = structuredClone(storyboardDefinitions[2].validator);
+const manualFields = manualVersion.$and[0].$jsonSchema;
+manualFields.required = manualFields.required.filter((field: string) => field !== 'createdByJobId');
+delete manualFields.properties.createdByJobId;
+manualFields.properties.state = choice('approved');
+manualFields.required.push('approvalId', 'parentId');
+export const reviewDefinitions = [
+  ...storyboardDefinitions.slice(0, 2).map((definition, index) => ({
+    ...definition, previousValidator: definition.validator,
+    validator: { $or: [...definition.validator.$or, index === 0 ? revisionJob : revisionEvent] }
+  })),
+  {
+    ...storyboardDefinitions[2], replacedIndex: storyboardDefinitions[2].indexes[1], previousValidator: storyboardDefinitions[2].validator,
+    validator: { $or: [storyboardDefinitions[2].validator, manualVersion] },
+    indexes: [storyboardDefinitions[2].indexes[0],
+      index('storyboard_generation_job', { createdByJobId: 1 }, { unique: true, partialFilterExpression: { createdByJobId: { $exists: true } } })]
+  },
+  define('approvals', obj({
+    ...projectOwned, kind: choice('story'), subjectId: id, subjectHash: hash, reviewedContentHash: hash,
+    reviewedDraftRevision: int(1), reviewedDraftHash: hash, approvedBy: id, approvedAt: date,
+    reason: choice('explicit', 'visual_inheritance'), inheritedFromApprovalId: id
+  }, ['inheritedFromApprovalId']), [
+    index('story_review', { ownerId: 1, projectId: 1, reviewedDraftRevision: 1 }, { unique: true })
+  ])
+];
+
 export const paidStoryboardDefinition = define('storyboardPaidHolds', obj({
   ...base, model: choice('openai/gpt-6.1-terra', 'openai/gpt-6.2-sol'), requestHash: hash,
   estimateMicros: int(1, 100_000), source: choice('dispatch', 'legacy'), attemptId: id, startedAt: date, finishedAt: date,

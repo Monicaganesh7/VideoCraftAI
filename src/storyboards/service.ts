@@ -8,6 +8,8 @@ import { inTransaction, type DatabaseConnection } from '../db/client.ts';
 import { base, draftRecordSchema, engineContentSchema, int, opaqueId, toEngineInput, validateRecord, type ProjectRecord } from '../db/records.ts';
 import { commandRepository, projectRepository, readProjectDraft, replaceProjectDraft } from '../db/repositories.ts';
 import { HttpFailure } from '../http/request.ts';
+import { ideaService } from '../ideas/service.ts';
+import { changedScenes, revisionFixture, validateRevision, type RevisionPlanner } from './revisions.ts';
 import { operationError } from '../ideas/model.ts';
 import { reserveIdeaRate } from '../ideas/rate.ts';
 import { key } from '../pipeline/hash.ts';
@@ -16,9 +18,9 @@ import { configSchema, draftPath } from '../projects/draft-model.ts';
 import { draftView } from '../projects/drafts.ts';
 import { expirePlanningSlot, newPlanningId, planningError, recordPlanningFinish, recordPlanningStart } from '../projects/planning-journal.ts';
 import { projectNotFound } from '../projects/service.ts';
-import { paidStoryboardSettlementReady, storyboardsReady } from '../projects/setup.ts';
-import { acceptedStoryboard, storyboardResult, storyboardSummary, type applyRequest, type generateRequest } from './model.ts';
-import { estimatedSeconds, promptVersion, readGeneratedStoryboard, registryVersion, storyboardHashes, StoryboardValidationError } from './planner.ts';
+import { paidStoryboardSettlementReady, reviewsReady, storyboardsReady } from '../projects/setup.ts';
+import { approvalView, revisionRequest, type approvalRequest, acceptedStoryboard, storyboardResult, storyboardSummary, type applyRequest, type generateRequest } from './model.ts';
+import { pacingIssues, estimatedSeconds, promptVersion, readGeneratedStoryboard, registryVersion, storyboardHashes, StoryboardValidationError } from './planner.ts';
 import { publicPilotBrief, storyboardProvider, StoryboardProviderError, type StoryboardProvider } from './provider.ts';
 import { bindPaidStoryboardAttempt, closePaidStoryboardBudget, holdPaidStoryboard, livePermitScope, observePaidStoryboard, paidHoldMatches } from './paid-budget.ts';
 import type { PaidObservation } from './paid-evidence.ts';
@@ -29,20 +31,26 @@ const contextMessage = z.object({ role: z.enum(['user', 'assistant']), text: z.s
 const snapshotSchema = z.object({
   sourceDraftRevision: int.min(1), config: configSchema, context: z.array(contextMessage).max(8), model: z.string().min(1).max(100),
   mode: z.enum(['live', 'fixture']), promptVersion: z.literal(promptVersion), registryVersion: z.literal(registryVersion),
-  permitHash: digest.optional(), parentId: opaqueId.optional()
+  revision: revisionRequest.omit({ expectedDraftRevision: true }).optional(), permitHash: digest.optional(), parentId: opaqueId.optional()
 }).strict();
 const jobSchema = recordBase.extend({
-  type: z.literal('storyboard'), state: z.enum(['queued', 'running', 'succeeded', 'failed', 'needs_input', 'cancelled']),
+  type: z.enum(['storyboard', 'revision']), state: z.enum(['queued', 'running', 'succeeded', 'failed', 'needs_input', 'cancelled']),
   revision: int.min(1), stage: z.enum(['queued', 'planning', 'finalize']), executionAttempt: z.literal(1), activeSlot: z.literal(true).optional(),
   inputSnapshot: snapshotSchema, inputHash: digest, deadlineAt: z.date(), progress: z.object({}).strict(),
   result: storyboardResult.optional(), error: operationError.optional(), finishedAt: z.date().optional()
-}).refine(job => key(job.inputSnapshot) === job.inputHash, 'Storyboard snapshot hash mismatch.');
+}).refine(job => {
+  const snapshot = job.inputSnapshot;
+  return key(snapshot) === job.inputHash && (job.type === 'revision'
+    ? snapshot.mode === 'fixture' && snapshot.model === 'revision-fixture-v1' && !snapshot.permitHash &&
+      snapshot.revision?.source.id === snapshot.parentId && Boolean(snapshot.revision)
+    : !snapshot.revision);
+}, 'Storyboard snapshot hash mismatch.');
 type Job = z.infer<typeof jobSchema>;
 const recordSchema = recordBase.extend({
   sourceDraftRevision: int.min(1), parentId: opaqueId.optional(), content: engineContentSchema, contentHash: digest, storyHash: digest,
   canonicalizationVersion: z.literal(1), state: storyboardSummary.shape.state, estimatedDurationSeconds: storyboardSummary.shape.estimatedDurationSeconds,
   warnings: storyboardSummary.shape.warnings, changedSceneIds: storyboardSummary.shape.changedSceneIds,
-  changeSummary: storyboardSummary.shape.changeSummary.unwrap().optional(), approvalId: opaqueId.optional(), createdByJobId: opaqueId,
+  changeSummary: storyboardSummary.shape.changeSummary.unwrap().optional(), approvalId: opaqueId.optional(), createdByJobId: opaqueId.optional(),
   plannerConfig: z.object({ provider: z.enum(['openrouter', 'fixture']), model: z.string().min(1).max(100),
     promptVersion: z.literal(promptVersion), registryVersion: z.literal(registryVersion) }).strict()
 }).refine(record => {
@@ -51,6 +59,20 @@ const recordSchema = recordBase.extend({
     estimatedSeconds(record.content) === record.estimatedDurationSeconds;
 }, 'Storyboard hash or duration mismatch.');
 type Storyboard = z.infer<typeof recordSchema>;
+const approvalSchema = recordBase.extend({
+  kind: z.literal('story'), subjectId: opaqueId, subjectHash: digest, reviewedContentHash: digest,
+  reviewedDraftRevision: int.min(1), reviewedDraftHash: digest, approvedBy: opaqueId, approvedAt: z.date(),
+  reason: approvalView.shape.reason, inheritedFromApprovalId: opaqueId.optional()
+}).refine(record => record.approvedBy === record.ownerId &&
+  (record.reason === 'visual_inheritance') === Boolean(record.inheritedFromApprovalId));
+
+function reviewView(record: z.infer<typeof approvalSchema>) {
+  return approvalView.parse({
+    id: record._id, storyboardId: record.subjectId, reviewedDraftRevision: record.reviewedDraftRevision,
+    reviewedDraftHash: record.reviewedDraftHash, approvedAt: record.approvedAt.toISOString(), reason: record.reason
+  });
+}
+
 const applicationSchema = recordBase.extend({
   storyboardId: opaqueId, revision: int.min(1), config: configSchema, contentHash: digest, stale: z.boolean(),
   validation: draftRecordSchema.innerType().shape.validation, draftUpdatedAt: z.date()
@@ -82,9 +104,12 @@ function jobView(job: Job) {
 }
 
 export function storyboardService(connection: DatabaseConnection, ownerId: string, secret: string,
-  getProvider: () => StoryboardProvider = storyboardProvider) {
+  getProvider: () => StoryboardProvider = storyboardProvider, planRevision: RevisionPlanner = revisionFixture) {
   const { db, client } = connection, projects = projectRepository(db, ownerId), commands = commandRepository(db, ownerId);
   const parents = db.collection<ProjectRecord>('projects'), jobs = db.collection<Job>('jobs'), candidates = db.collection<Storyboard>('storyboards');
+  const messages = ideaService(connection, ownerId, secret);
+  const fixture = { model: 'revision-fixture-v1', mode: 'fixture' } as const;
+  const approvals = db.collection<z.infer<typeof approvalSchema>>('approvals');
   const applications = db.collection<z.infer<typeof applicationSchema>>('storyboardApplications');
   const scope = (projectId: string) => ({ ownerId, projectId });
   const common = (projectId: string, at: Date) => ({ ...scope(projectId), schemaVersion: 1 as const, createdAt: at, updatedAt: at });
@@ -96,8 +121,17 @@ export function storyboardService(connection: DatabaseConnection, ownerId: strin
     return parent;
   }
   async function findJob(jobId: string, session: ClientSession) {
-    const row = await jobs.findOne({ _id: jobId, ownerId, type: 'storyboard' }, { session });
+    const row = await jobs.findOne({ _id: jobId, ownerId, type: { $in: ['storyboard', 'revision'] } }, { session });
     return row && validateRecord(jobSchema, row);
+  }
+  async function sourceVersion(projectId: string, id: string, session: ClientSession) {
+    const row = await candidates.findOne({ ...scope(projectId), _id: id }, { session });
+    if (!row) throw projectNotFound();
+    return validateRecord(recordSchema, row);
+  }
+  async function requireReviews(session: ClientSession) {
+    if (!await reviewsReady(db, session))
+      throw new HttpFailure(503, 'STORYBOARD_SETUP_REQUIRED', 'Ask the operator to complete storyboard review setup.');
   }
   async function requireSetup(session: ClientSession) {
     if (!await storyboardsReady(db, session))
@@ -147,8 +181,8 @@ export function storyboardService(connection: DatabaseConnection, ownerId: strin
     });
     return draft;
   }
-  async function recentContext(projectId: string, conversationId: string, session: ClientSession) {
-    const rows = await db.collection('messages').find({ ...scope(projectId), conversationId }, {
+  async function recentContext(projectId: string, conversationId: string, session: ClientSession, sourceStoryboardId?: string) {
+    const rows = await db.collection('messages').find({ ...scope(projectId), conversationId, ...(sourceStoryboardId ? { sourceStoryboardId } : {}) }, {
       session, projection: { _id: 0, role: 1, text: 1 }
     }).sort({ sequence: -1 }).limit(8).toArray();
     const context: z.infer<typeof contextMessage>[] = [];
@@ -162,11 +196,15 @@ export function storyboardService(connection: DatabaseConnection, ownerId: strin
     return context;
   }
   return {
-    async accept(projectId: string, input: z.infer<typeof generateRequest>, idempotencyKey: string) {
+    async accept(projectId: string, input: z.infer<typeof generateRequest> | z.infer<typeof revisionRequest>, idempotencyKey: string) {
       return inTransaction(client, async session => {
         const parent = await live(projectId, session);
         await requireSetup(session);
-        const action = `POST /api/projects/${projectId}/storyboards`, requestHash = key(input);
+        const revision = 'source' in input ? revisionRequest.omit({ expectedDraftRevision: true }).parse({
+          source: input.source, instruction: input.instruction, ...(input.sceneId ? { sceneId: input.sceneId } : {})
+        }) : undefined;
+        const type = revision ? 'revision' : 'storyboard';
+        const action = `POST /api/projects/${projectId}/${revision ? 'revisions' : 'storyboards'}`, requestHash = key(input);
         const previous = await replay(projectId, action, idempotencyKey, requestHash, session);
         if (previous) return { data: acceptedStoryboard.parse(previous), replayed: true };
         if (parent.activeJobId && !await expirePlanningSlot(db, ownerId, projectId, parent.activeJobId, session))
@@ -176,38 +214,50 @@ export function storyboardService(connection: DatabaseConnection, ownerId: strin
           throw new HttpFailure(422, 'STORYBOARD_BRIEF_REQUIRED', 'Save a topic or script in Idea before generating a storyboard.');
         try { toEngineInput(draft.config); }
         catch { throw new HttpFailure(422, 'STORYBOARD_BRIEF_REQUIRED', 'Shorten the saved Idea fields to fit the storyboard engine limits.'); }
-        const provider = approvedProvider(projectId), pilot = provider.pilot;
+        if (revision) {
+          await requireReviews(session);
+          const source = await sourceVersion(projectId, revision.source.id, session);
+          if (source.contentHash !== revision.source.hash || key(toEngineInput(draft.config)) !== key(source.content.input))
+            throw new HttpFailure(409, 'CONTENT_HASH_CHANGED', 'Review the source version and current Idea settings.');
+          if (revision.sceneId && !source.content.scenes.some(scene => scene.id === revision.sceneId))
+            throw new HttpFailure(422, 'VALIDATION_FAILED', 'Select a scene in the source version.');
+        }
+        const provider = revision ? null : approvedProvider(projectId);
+        const pilot = provider?.pilot;
         if (pilot && !publicPilotBrief(draft.config))
           throw new HttpFailure(422, 'PILOT_BRIEF_REQUIRED', 'Use the predefined public 30-second brief to evaluate this provider.');
         if (pilot && await commands.find(livePermitScope, pilot.permit, session))
           throw new HttpFailure(409, 'PILOT_PERMIT_USED', 'This one-request approval has already been used.');
-        const paidQuote = provider.paidQuote?.(draft.config);
-        if (input.paidQuoteHash !== paidQuote?.requestHash)
+        const paidQuote = provider?.paidQuote?.(draft.config);
+        if (('paidQuoteHash' in input ? input.paidQuoteHash : undefined) !== paidQuote?.requestHash)
           throw new HttpFailure(409, 'PAID_QUOTE_REQUIRED', 'Review and approve the current paid estimate before generating.');
         const jobId = newPlanningId('job');
-        if (paidQuote) await holdPaidStoryboard(db, session, jobId, provider.model, paidQuote);
+        if (paidQuote && provider) await holdPaidStoryboard(db, session, jobId, provider.model, paidQuote);
         await reserveIdeaRate(db, session, secret, ownerId, 'storyboard-minute', 3);
         // Keep the existing live bucket for free pilots so an already-used slot stays used.
-        const dailyAction = paidQuote ? 'storyboard-paid-day' : `storyboard-${provider.mode}-day`;
+        const { mode, model } = provider ?? fixture;
+        const dailyAction = paidQuote ? 'storyboard-paid-day' : `storyboard-${mode}-day`;
         await reserveIdeaRate(db, session, secret, 'global', dailyAction,
           pilot ? storyboardDailyLimit(paidQuote ? 'paid' : 'free') : 20, 86400000);
-        const context = provider.mode === 'fixture' ? await recentContext(projectId, parent.conversationId, session) : [];
+        const context = mode === 'fixture' ? await recentContext(projectId, parent.conversationId, session, revision?.source.id) : [];
         const inputSnapshot = snapshotSchema.parse({
-          sourceDraftRevision: draft.revision, config: draft.config, context, model: provider.model, mode: provider.mode,
+          sourceDraftRevision: draft.revision, config: draft.config, context, model, mode,
           promptVersion, registryVersion, ...(pilot ? { permitHash: key(pilot.permit) } : {}),
-          ...(parent.currentStoryboardId ? { parentId: parent.currentStoryboardId } : {})
+          ...(revision ? { revision, parentId: revision.source.id }
+            : parent.currentStoryboardId ? { parentId: parent.currentStoryboardId } : {})
         });
         const at = new Date(), eventId = newPlanningId('evt');
         const updated = await parents.updateOne({ _id: projectId, ownerId, deletedAt: null, activeJobId: { $exists: false }, draftRevision: draft.revision }, {
           $set: { activeJobId: jobId, 'flags.generating': true }, $inc: { contentRevision: Long.ONE }, $max: { updatedAt: at }
         }, { session });
         if (!updated.matchedCount) throw new HttpFailure(409, 'PROJECT_BUSY', 'A content operation is already running.');
-        const job = validateRecord(jobSchema, { ...common(projectId, at), _id: jobId, type: 'storyboard', state: 'queued', revision: 1,
+        const job = validateRecord(jobSchema, { ...common(projectId, at), _id: jobId, type, state: 'queued', revision: 1,
           stage: 'queued', executionAttempt: 1, activeSlot: true, inputSnapshot, inputHash: key(inputSnapshot),
           deadlineAt: new Date(at.getTime() + 150_000), progress: {} });
         await jobs.insertOne(job, { session });
+        if (revision) await messages.append(projectId, parent.conversationId, 'user', revision.instruction, jobId, session, at, revision.source.id);
         await db.collection<Document & { _id: string }>('outbox').insertOne({
-          ...common(projectId, at), _id: eventId, eventId, aggregateId: jobId, eventType: 'storyboard.requested',
+          ...common(projectId, at), _id: eventId, eventId, aggregateId: jobId, eventType: type + '.requested',
           payloadIds: { jobId, projectId }, state: 'pending', attempts: 0, availableAt: at
         }, { session });
         const data = acceptedStoryboard.parse({ jobId, resource: null, state: 'queued', statusUrl: jobPath(jobId) });
@@ -228,12 +278,12 @@ export function storyboardService(connection: DatabaseConnection, ownerId: strin
           await finish(job, session, { state: 'cancelled', error: planningError(jobId, 'ACCESS_DISABLED', 'The project or account is unavailable.') });
           return null;
         }
-        let provider: StoryboardProvider;
+        let provider: StoryboardProvider | null;
         try {
-          provider = approvedProvider(job.projectId);
-          if (provider.model !== job.inputSnapshot.model || provider.mode !== job.inputSnapshot.mode ||
-              (provider.pilot ? key(provider.pilot.permit) : undefined) !== job.inputSnapshot.permitHash) throw Error();
-          if (provider.paidQuote) {
+          provider = job.type === 'revision' ? null : approvedProvider(job.projectId);
+          if ((provider ?? fixture).model !== job.inputSnapshot.model || (provider ?? fixture).mode !== job.inputSnapshot.mode ||
+              (provider?.pilot ? key(provider.pilot.permit) : undefined) !== job.inputSnapshot.permitHash) throw Error();
+          if (provider?.paidQuote) {
             const quote = provider.paidQuote(job.inputSnapshot.config);
             const receipt = provider.pilot && await commands.find(livePermitScope, provider.pilot.permit, session);
             if (!receipt || receipt.projectId !== job.projectId || !receipt.resourceIds.includes(jobId) ||
@@ -251,11 +301,12 @@ export function storyboardService(connection: DatabaseConnection, ownerId: strin
         await jobs.updateOne({ _id: jobId, ...scope(job.projectId), state: 'queued' },
           { $set: { state: 'running', stage: 'planning', updatedAt: at }, $inc: { revision: 1 } }, { session });
         const attemptId = await recordPlanningStart(db, job, session, at);
-        if (provider.paidQuote) await bindPaidStoryboardAttempt(db, session, jobId, attemptId, at);
-        return { job, provider, attemptId };
+        if (provider?.paidQuote) await bindPaidStoryboardAttempt(db, session, jobId, attemptId, at);
+        const source = job.inputSnapshot.revision && await sourceVersion(job.projectId, job.inputSnapshot.revision.source.id, session);
+        return { job, provider, attemptId, source };
       });
       if (!claim) return;
-      const { job, provider, attemptId } = claim, snapshot = job.inputSnapshot;
+      const { job, provider, attemptId, source } = claim, snapshot = job.inputSnapshot;
       let outcome: Outcome;
       let candidate: Storyboard | undefined;
       let paidObservation: PaidObservation | undefined;
@@ -263,15 +314,24 @@ export function storyboardService(connection: DatabaseConnection, ownerId: strin
         const canSend = async () => await isAdmitted(db, ownerId) && (await projects.find(job.projectId))?.activeJobId === jobId;
         if (!await canSend())
           throw new StoryboardProviderError('ACCESS_DISABLED', 'The project or account is unavailable.');
-        const { output, usage, paidObservation: observed } = await provider.run(snapshot.config, snapshot.context, job.deadlineAt.getTime(), canSend);
+        const { output, usage, paidObservation: observed } = provider
+          ? await provider.run(snapshot.config, snapshot.context, job.deadlineAt.getTime(), canSend)
+          : { output: null, usage: undefined, paidObservation: undefined };
         paidObservation = observed;
         try {
-          const content = readGeneratedStoryboard(output, snapshot.config), at = new Date(), id = newPlanningId('stb');
+          const revision = snapshot.revision;
+          if (revision && source?.contentHash !== revision.source.hash)
+            throw new StoryboardValidationError('The source version changed.');
+          const { content, changedSceneIds } = revision && source
+            ? validateRevision(await planRevision(structuredClone(source.content), revision, snapshot.context), source.content, revision.sceneId)
+            : { content: readGeneratedStoryboard(output, snapshot.config), changedSceneIds: [] };
+          const at = new Date(), id = newPlanningId('stb');
           candidate = validateRecord(recordSchema, {
             ...common(job.projectId, at), _id: id, ...(snapshot.parentId ? { parentId: snapshot.parentId } : {}),
             sourceDraftRevision: snapshot.sourceDraftRevision, content, ...storyboardHashes(content), canonicalizationVersion: 1,
             state: 'review_ready', estimatedDurationSeconds: estimatedSeconds(content), warnings: content.warnings.map(message =>
-              ({ path: 'content.warnings', code: 'PLANNER_NOTE', message })), changedSceneIds: [], createdByJobId: jobId,
+              ({ path: 'content.warnings', code: 'PLANNER_NOTE', message })), changedSceneIds, createdByJobId: jobId,
+            ...(revision ? { changeSummary: 'Revised ' + changedSceneIds.length + ' scene(s). Review before applying.' } : {}),
             plannerConfig: { provider: snapshot.mode === 'fixture' ? 'fixture' : 'openrouter', model: snapshot.model, promptVersion, registryVersion }
           });
           outcome = { state: 'succeeded', result: { kind: 'storyboard', storyboardId: id, requiresApply: true }, usage };
@@ -288,9 +348,9 @@ export function storyboardService(connection: DatabaseConnection, ownerId: strin
           error: planningError(jobId, safe.code, safe.message), usage: safe.usage };
       }
       await inTransaction(client, async session => {
-        if (provider.paidQuote && outcome.state === 'failed' && outcome.error.code === 'PAID_ESTIMATE_EXCEEDED')
+        if (provider?.paidQuote && outcome.state === 'failed' && outcome.error.code === 'PAID_ESTIMATE_EXCEEDED')
           await closePaidStoryboardBudget(db, session);
-        if (provider.paidQuote && paidObservation) await observePaidStoryboard(db, session, jobId, attemptId, paidObservation);
+        if (provider?.paidQuote && paidObservation) await observePaidStoryboard(db, session, jobId, attemptId, paidObservation);
         const current = await findJob(jobId, session);
         if (!current || (await checkExpiry(current, session)).state !== 'running') return;
         const parent = await projects.find(current.projectId, session);
@@ -299,6 +359,9 @@ export function storyboardService(connection: DatabaseConnection, ownerId: strin
           return;
         }
         if (candidate) await candidates.insertOne(candidate, { session });
+        if (snapshot.revision) await messages.append(job.projectId, parent.conversationId, 'assistant',
+          candidate?.changeSummary ?? (outcome.state === 'succeeded' ? 'Revision saved.' : outcome.error.message),
+          jobId, session, new Date(), snapshot.revision.source.id);
         await finish(current, session, outcome);
       });
     },
@@ -317,7 +380,7 @@ export function storyboardService(connection: DatabaseConnection, ownerId: strin
       return inTransaction(client, async session => {
         const parent = await live(projectId, session);
         const ready = await storyboardsReady(db, session);
-        const row = ready ? await jobs.findOne({ ...scope(projectId), type: 'storyboard' }, {
+        const row = ready ? await jobs.findOne({ ...scope(projectId), type: { $in: ['storyboard', 'revision'] } }, {
           session, sort: { createdAt: -1, _id: -1 }
         }) : null;
         const job = row && await checkExpiry(validateRecord(jobSchema, row), session);
@@ -330,17 +393,28 @@ export function storyboardService(connection: DatabaseConnection, ownerId: strin
           try {
             const provider = approvedProvider(projectId);
             pilot = Boolean(provider.pilot);
-            if (provider.paidQuote && !await paidStoryboardSettlementReady(db, session))
+            if (provider?.paidQuote && !await paidStoryboardSettlementReady(db, session))
               unavailable = 'Ask the operator to complete paid storyboard settlement setup.';
-            else if (provider.paidQuote && publicPilotBrief(draft.config)) {
+            else if (provider?.paidQuote && publicPilotBrief(draft.config)) {
               const { estimateMicros, requestHash } = provider.paidQuote(draft.config);
               paidQuote = { model: provider.model, estimateMicros, requestHash };
-            } else if (provider.paidQuote) unavailable = 'Save the public 30-second evaluation brief to review the paid estimate.';
+            } else if (provider?.paidQuote) unavailable = 'Save the public 30-second evaluation brief to review the paid estimate.';
             if (provider.pilot && await commands.find(livePermitScope, provider.pilot.permit, session))
               unavailable = 'The single approved evaluation request has been used.';
           } catch { unavailable = 'Storyboard generation is awaiting owner approval.'; }
         }
-        return { draft: draftView(draft), revision: draft.revision, stale: draft.stale, currentStoryboardId: parent.currentStoryboardId ?? null,
+        const reviewEnabled = ready && await reviewsReady(db, session);
+        const revisionLog = reviewEnabled ? await db.collection('messages').find({
+          ...scope(projectId), conversationId: parent.conversationId, sourceStoryboardId: { $exists: true }
+        }, { session, projection: { _id: 1, role: 1, text: 1, sourceStoryboardId: 1 } })
+          .sort({ sequence: -1 }).limit(8).toArray() : [];
+        const reviewed = reviewEnabled && await approvals.findOne({
+          ...scope(projectId), reviewedDraftRevision: draft.revision, reviewedDraftHash: draft.contentHash
+        }, { session });
+        return { reviewEnabled, revisionLog: revisionLog.reverse().map(row => ({
+          id: opaqueId.parse(row._id), source: opaqueId.parse(row.sourceStoryboardId), ...contextMessage.parse({ role: row.role, text: row.text })
+        })), approval: reviewed ? reviewView(validateRecord(approvalSchema, reviewed)) : null,
+          draft: draftView(draft), revision: draft.revision, stale: draft.stale, currentStoryboardId: parent.currentStoryboardId ?? null,
           busy: Boolean(parent.activeJobId && parent.activeJobId !== job?._id), job: job ? jobView(job) : null,
           unavailable, pilot, paidQuote, hasBrief: Boolean(draft.config.topic.trim() || draft.config.script.trim()) };
       });
@@ -372,15 +446,70 @@ export function storyboardService(connection: DatabaseConnection, ownerId: strin
       });
     },
 
+    async approve(projectId: string, input: z.infer<typeof approvalRequest>, idempotencyKey: string) {
+      return inTransaction(client, async session => {
+        const parent = await live(projectId, session);
+        await requireReviews(session);
+        const action = `POST /api/projects/${projectId}/storyboard-approvals`, requestHash = key(input);
+        const previous = await replay(projectId, action, idempotencyKey, requestHash, session);
+        if (previous) return { data: approvalView.parse(previous), replayed: true };
+        const draft = await draftAt(projectId, input.expectedDraftRevision, session);
+        if (draft.contentHash !== input.expectedContentHash)
+          throw new HttpFailure(409, 'CONTENT_HASH_CHANGED', 'Review the saved draft again.');
+        if (parent.activeJobId) throw new HttpFailure(409, 'PROJECT_BUSY', 'Wait for the current job to finish.');
+        const parsed = engineContentSchema.safeParse(draft.editablePlan);
+        if (!input.approve || !draft.sourceStoryboardId || !parsed.success || draft.stale || !draft.validation.valid ||
+            key(toEngineInput(draft.config)) !== key(parsed.data.input) || pacingIssues(parsed.data).length)
+          throw new HttpFailure(422, 'VALIDATION_FAILED', 'Resolve all storyboard issues before approval.');
+        const content = parsed.data, hashes = storyboardHashes(content);
+        const source = await sourceVersion(projectId, draft.sourceStoryboardId, session);
+        const at = new Date();
+        const fence = await parents.updateOne({ ownerId, _id: projectId, deletedAt: null,
+          draftRevision: draft.revision, activeJobId: { $exists: false } }, { $inc: { contentRevision: Long.ONE } }, { session });
+        if (!fence.matchedCount) throw new HttpFailure(409, 'REVISION_CONFLICT', 'Review the saved draft again.');
+        let approval = await approvals.findOne({ ...scope(projectId), reviewedDraftRevision: draft.revision }, { session });
+        if (!approval) {
+          const approvalId = newPlanningId('approval');
+          const exact = source.contentHash === hashes.contentHash && source.state === 'review_ready';
+          const subjectId = exact ? source._id : newPlanningId('stb');
+          const prior = await approvals.findOne({ ...scope(projectId), subjectHash: hashes.storyHash,
+            reviewedContentHash: { $ne: hashes.contentHash } }, { session, sort: { reviewedDraftRevision: -1 } });
+          approval = validateRecord(approvalSchema, {
+            ...common(projectId, at), _id: approvalId, kind: 'story', subjectId, subjectHash: hashes.storyHash,
+            reviewedContentHash: hashes.contentHash, reviewedDraftRevision: draft.revision, reviewedDraftHash: draft.contentHash,
+            approvedBy: ownerId, approvedAt: at, reason: prior ? 'visual_inheritance' : 'explicit',
+            ...(prior ? { inheritedFromApprovalId: validateRecord(approvalSchema, prior)._id } : {})
+          });
+          if (exact) {
+            await candidates.updateOne({ ...scope(projectId), _id: source._id, state: 'review_ready' },
+              { $set: { state: 'approved', approvalId, updatedAt: at } }, { session });
+          } else {
+            const snapshot = validateRecord(recordSchema, {
+              ...common(projectId, at), _id: subjectId, parentId: source._id, sourceDraftRevision: draft.revision,
+              content, ...hashes, canonicalizationVersion: 1, state: 'approved', approvalId,
+              estimatedDurationSeconds: estimatedSeconds(content), warnings: source.warnings,
+              changedSceneIds: changedScenes(source.content, content), changeSummary: 'Approved working draft',
+              plannerConfig: source.plannerConfig
+            });
+            await candidates.insertOne(snapshot, { session });
+          }
+          await approvals.insertOne(approval, { session });
+        }
+        const data = reviewView(validateRecord(approvalSchema, approval));
+        if (data.reviewedDraftHash !== draft.contentHash) throw new HttpFailure(409, 'CONTENT_HASH_CHANGED', 'Review the saved draft again.');
+        await commands.insert({ ...common(projectId, at), _id: newPlanningId('cmd'), scope: action, idempotencyKey,
+          requestHash, state: 'accepted', responseStatus: 200, responseBody: data, resourceIds: [data.storyboardId, data.id] }, session);
+        return { data, replayed: false };
+      });
+    },
+
     async apply(projectId: string, input: z.infer<typeof applyRequest>, idempotencyKey: string) {
       return inTransaction(client, async session => {
         const parent = await live(projectId, session);
         await requireSetup(session);
         const action = `POST /api/projects/${projectId}/draft/apply`, requestHash = key(input);
         const previous = await replay(projectId, action, idempotencyKey, requestHash, session);
-        const row = await candidates.findOne({ ...scope(projectId), _id: input.storyboardId }, { session });
-        if (!row) throw projectNotFound();
-        const record = validateRecord(recordSchema, row);
+        const record = await sourceVersion(projectId, input.storyboardId, session);
         if (record.contentHash !== input.expectedContentHash)
           throw new HttpFailure(409, 'CONTENT_HASH_CHANGED', 'Reload the saved storyboard before applying it.');
         if (previous) {

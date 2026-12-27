@@ -45,7 +45,7 @@ export async function recordPlanningFinish(db: Db, job: JobIdentity, session: Cl
 
 export async function expirePlanningSlot(db: Db, ownerId: string, projectId: string, jobId: string, session: ClientSession) {
   const jobs = db.collection<JobIdentity & { type: string; state: string }>('jobs');
-  const job = await jobs.findOne({ _id: jobId, ownerId, projectId, type: { $in: ['brainstorm', 'storyboard'] },
+  const job = await jobs.findOne({ _id: jobId, ownerId, projectId, type: { $in: ['brainstorm', 'storyboard', 'revision'] },
     state: { $in: ['queued', 'running'] } }, { session });
   const at = new Date();
   if (!job || job.deadlineAt > at) return false;

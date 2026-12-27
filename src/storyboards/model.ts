@@ -7,11 +7,21 @@ import { projectId } from '../projects/model.ts';
 const revision = z.number().int().min(1).max(2147483647);
 const draftRevisionRequest = z.object({ expectedDraftRevision: revision }).strict();
 export const generateRequest = draftRevisionRequest.extend({ paidQuoteHash: digest.optional() });
+export const revisionRequest = draftRevisionRequest.extend({
+  source: z.object({ kind: z.literal('storyboard'), id: projectId, hash: digest }).strict(),
+  instruction: z.string().trim().min(1).max(4000),
+  sceneId: projectId.optional()
+});
+export const approvalRequest = draftRevisionRequest.extend({ expectedContentHash: digest, approve: z.literal(true) });
+export const approvalView = z.object({
+  id: projectId, storyboardId: projectId, reviewedDraftRevision: revision, reviewedDraftHash: digest,
+  approvedAt: timestamp, reason: z.enum(['explicit', 'visual_inheritance'])
+}).strict();
 export const applyRequest = draftRevisionRequest.extend({ storyboardId: projectId, expectedContentHash: digest });
 export const storyboardResult = z.object({ kind: z.literal('storyboard'), storyboardId: projectId, requiresApply: z.literal(true) }).strict();
 export const acceptedStoryboard = z.object({ jobId: projectId, resource: z.null(), state: z.literal('queued'), statusUrl: z.string() }).strict();
 export const storyboardJobView = z.object({
-  id: projectId, projectId, type: z.literal('storyboard'), state: z.enum(['queued', 'running', 'succeeded', 'needs_input', 'failed', 'cancelled']),
+  id: projectId, projectId, type: z.enum(['storyboard', 'revision']), state: z.enum(['queued', 'running', 'succeeded', 'needs_input', 'failed', 'cancelled']),
   result: storyboardResult.nullable(), error: operationError.nullable(), sourceDraftRevision: revision, mode: z.enum(['live', 'fixture'])
 });
 const fieldIssue = z.object({ path: z.string().max(300), code: z.string().max(80), message: z.string().max(500) }).strict();

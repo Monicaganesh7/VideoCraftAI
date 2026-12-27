@@ -14,8 +14,9 @@ import { key } from '../../src/pipeline/hash.ts';
 import { fixture } from '../../src/pipeline/fixture.ts';
 import { encodeProjectCursor } from '../../src/projects/cursor.ts';
 import { handleProject } from '../../src/projects/http.ts';
-import { setupProjectCleanup, setupIdeas, setupPaidStoryboardSettlement, setupStoryboards, setupVoiceCatalog } from '../../src/projects/setup.ts';
+import { setupProjectCleanup, setupIdeas, setupPaidStoryboardSettlement, setupReviews, setupStoryboards, setupVoiceCatalog } from '../../src/projects/setup.ts';
 import { saveIdeaDraft } from '../../src/projects/drafts.ts';
+import { validateRevision, revisionFixture } from '../../src/storyboards/revisions.ts';
 import { storyboardService } from '../../src/storyboards/service.ts';
 import { storyboardProvider, StoryboardProviderError } from '../../src/storyboards/provider.ts';
 import { paidModelIds, paidRequest } from '../../src/storyboards/paid.ts';
@@ -72,7 +73,7 @@ type Action = Parameters<typeof handleProject>[1];
 const methods = {
   list: 'GET', create: 'POST', read: 'GET', patch: 'PATCH', delete: 'DELETE', 'cleanup-status': 'GET',
   'draft-read': 'GET', 'draft-patch': 'PATCH', messages: 'GET', brainstorm: 'POST', 'idea-select': 'POST', voices: 'GET', 'voice-grant': 'POST',
-  'storyboard-generate': 'POST', 'storyboard-list': 'GET', 'storyboard-read': 'GET', 'storyboard-apply': 'POST'
+  'storyboard-generate': 'POST', 'storyboard-list': 'GET', 'storyboard-read': 'GET', 'storyboard-apply': 'POST', 'storyboard-approve': 'POST', 'storyboard-revise': 'POST'
 };
 function call(action: Action, owner?: Owner, options: {
   id?: string; query?: string; body?: object | string; idempotencyKey?: string; origin?: string; contentType?: string;
@@ -819,6 +820,84 @@ test('F10 saves only edits to an applied copy and fences concurrent changes', as
   assert.equal(cleared.sourceStoryboardId, null);
   assert.equal((await service.status(id)).currentStoryboardId, null);
   assert.deepEqual(await service.read(version.id), version);
+});
+
+test('F11 pins scoped revisions and approves exact immutable snapshots', async () => {
+  await setupIdeas(database());
+  await setupStoryboards(database());
+  await setupReviews(database());
+  await setupIdeas(database());
+  assert.equal((await setupReviews(database())).state, 'verified');
+  const owner = await register('f11-owner@example.test');
+  const outsider = await register('f11-foreign@example.test');
+  const project = await create(owner, 'f11-brief');
+  const id = project.id;
+  const seed = await saveIdeaDraft(dependencies.connection, owner.id, id, {
+    expectedRevision: project.draftRevision, changes: { config: brief }
+  });
+  const service = storyboardService(dependencies.connection, owner.id, config.secret, () => ({
+    mode: 'fixture', model: 'test-water-cycle', async run() { return { output }; }
+  }));
+  const { data: job } = await service.accept(id, { expectedDraftRevision: seed.revision }, testKey('f11-generate'));
+  await service.dispatch(job.jobId);
+  const version = await service.read((await service.job(job.jobId))!.result!.storyboardId);
+  const patch = (editablePlan: unknown, expectedRevision: number, user = owner) =>
+    call('draft-patch', user, { id, body: { expectedRevision, changes: { editablePlan } } });
+  const { data: applied } = await service.apply(id, {
+    expectedDraftRevision: seed.revision, storyboardId: version.id, expectedContentHash: version.contentHash
+  }, testKey('f11-apply'));
+  const approval = { expectedDraftRevision: applied.revision, expectedContentHash: applied.contentHash, approve: true as const };
+  const first = await service.approve(id, approval, testKey('approve-first'));
+  assert.equal(first.data.storyboardId, version.id);
+  assert.equal((await service.approve(id, approval, testKey('approve-first'))).replayed, true);
+  const request = {
+    expectedDraftRevision: applied.revision, source: { kind: 'storyboard' as const, id: version.id, hash: version.contentHash },
+    sceneId: version.content.scenes[1].id, instruction: 'Use light tone'
+  };
+  await expectError(await call('storyboard-revise', outsider, { id, body: request, idempotencyKey: testKey('foreign') }), 404, 'NOT_FOUND');
+  await expectError(await call('storyboard-revise', owner, { id, body: { ...request, source: { ...request.source, hash: '0'.repeat(64) } },
+    idempotencyKey: testKey('hash') }), 409, 'CONTENT_HASH_CHANGED');
+  const result = await service.accept(id, request, testKey('revise'));
+  assert.equal((await service.accept(id, request, testKey('revise'))).replayed, true);
+  await service.dispatch(result.data.jobId);
+  const revised = await service.read((await service.job(result.data.jobId))!.result!.storyboardId);
+  assert.deepEqual(revised.changedSceneIds, [request.sceneId]);
+  assert.equal(revised.storyHash, version.storyHash);
+  assert.equal(revised.parentId, version.id);
+  assert.deepEqual(revised.content.scenes[0], version.content.scenes[0]);
+  assert.equal(await database().collection('messages').countDocuments({ jobId: result.data.jobId }), 2);
+  assert.equal((await service.status(id)).draft.revision, applied.revision);
+  assert.deepEqual((await service.status(id)).revisionLog.map(item => item.role), ['user', 'assistant']);
+  const ambiguous = await service.accept(id, { ...request, instruction: 'Change it' }, testKey('ambiguous'));
+  await service.dispatch(ambiguous.data.jobId);
+  assert.equal((await service.job(ambiguous.data.jobId))?.state, 'needs_input');
+  const outside = structuredClone(version.content);
+  outside.scenes[0].composition!.tone = 'light';
+  assert.throws(() => validateRevision(outside, version.content, request.sceneId), /exceeded the requested scope/);
+  const global = revisionFixture(version.content, { source: request.source, instruction: 'Use light tone' });
+  assert.deepEqual(validateRevision(global, version.content).changedSceneIds, version.content.scenes.map(scene => scene.id));
+  const broken = revisionFixture(version.content, {
+    source: request.source, instruction: 'Replace "moist air rises" with "warm air rises" in narration'
+  });
+  assert.throws(() => validateRevision(broken, version.content), /cue phrases/);
+  assert.equal((await service.list(id, 10)).data.length, 2);
+  const next = (await service.apply(id, { expectedDraftRevision: applied.revision, storyboardId: revised.id,
+    expectedContentHash: revised.contentHash }, testKey('apply-next'))).data;
+  const confirm = (draft: typeof next) => ({ ...approval, expectedDraftRevision: draft.revision, expectedContentHash: draft.contentHash });
+  assert.equal((await service.approve(id, confirm(next), testKey('approve-next'))).data.reason, 'visual_inheritance');
+  const manual = structuredClone(revised.content);
+  manual.scenes[1].narration[0].text += ' It cools.';
+  const saved = (await (await patch(manual, next.revision)).json()).data;
+  assert.equal((await service.status(id)).approval, null);
+  await expectError(await call('storyboard-approve', owner, { id, body: confirm(next), idempotencyKey: testKey('stale') }), 409, 'REVISION_CONFLICT');
+  const approved = await service.approve(id, confirm(saved), testKey('approve-manual'));
+  assert.equal(approved.data.reason, 'explicit');
+  assert.deepEqual((await service.read(approved.data.storyboardId)).content, manual);
+  assert.deepEqual((await service.read(revised.id)).content, revised.content);
+  const restored = await service.apply(id, { expectedDraftRevision: saved.revision, storyboardId: version.id,
+    expectedContentHash: version.contentHash }, testKey('restore'));
+  assert.deepEqual(restored.data.editablePlan, version.content);
+  assert.equal((await service.status(id)).approval, null);
 });
 
 test('F09 uses one approval, rejects invalid output, and retains unknown attempts without retry', async () => {

@@ -71,13 +71,13 @@ export function ideaService(connection: DatabaseConnection, ownerId: string, sec
     const row = await jobs.findOne({ _id: jobId, ownerId, type: 'brainstorm' }, { session });
     return row && validateRecord(jobSchema, row);
   }
-  async function append(projectId: string, conversationId: string, role: 'user' | 'assistant', text: string, jobId: string, session: ClientSession, at: Date) {
+  async function append(projectId: string, conversationId: string, role: 'user' | 'assistant', text: string, jobId: string, session: ClientSession, at: Date, sourceStoryboardId?: string) {
     const conversation = await db.collection<ConversationRecord>('conversations').findOneAndUpdate({ ...scope(projectId), _id: conversationId, kind: 'project' }, {
       $inc: { nextSequence: Long.ONE }, $set: { updatedAt: at }
     }, { session, returnDocument: 'before' });
     if (!conversation) throw projectNotFound();
     await messages.insertOne(validateRecord(messageSchema, { ...common(ownerId, projectId, at), _id: newId('msg'), conversationId,
-      sequence: conversation.nextSequence, role, text, jobId, messageKey: role }), { session });
+      sequence: conversation.nextSequence, role, text, jobId, messageKey: role, ...(sourceStoryboardId ? { sourceStoryboardId } : {}) }), { session });
   }
   async function finish(job: Job, session: ClientSession, outcome: { state: 'succeeded'; result: z.infer<typeof ideasResult>; usage?: object } |
     { state: 'failed' | 'needs_input' | 'cancelled'; error: z.infer<typeof operationError> }) {
@@ -201,6 +201,7 @@ export function ideaService(connection: DatabaseConnection, ownerId: string, sec
         return jobView(await expire(job, session));
       });
     },
+    append,
     async list(projectId: string, conversationId: string, limit: number, position?: string) {
       return inTransaction(client, async session => {
         await assertIdeasReady(db, session);

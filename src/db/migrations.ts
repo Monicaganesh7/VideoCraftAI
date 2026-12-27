@@ -12,7 +12,7 @@ const same = (a: unknown, b: unknown) => canonical(BSON.EJSON.serialize(a)) === 
 const leaseMs = 300_000;
 
 type MigrationCollection = { name: string; validator?: CollectionDefinition["validator"]; indexes: IndexDescription[];
-  previousValidator?: CollectionDefinition['validator'] };
+  replacedIndex?: IndexDescription; previousValidator?: CollectionDefinition['validator'] };
 async function ensureCollection(db: Db, definition: MigrationCollection, create: boolean) {
   const { name, validator, indexes } = definition;
   if (create) {
@@ -48,6 +48,16 @@ async function ensureCollection(db: Db, definition: MigrationCollection, create:
         !same(actual.collation ?? null, expected.collation ?? null) ||
         !same(actual.partialFilterExpression ?? null, expected.partialFilterExpression ?? null))
       throw new DatabaseError('DB_INDEX_DRIFT', 'Index differs for ' + name + '/' + expected.name + '. Review an explicit migration.');
+  }
+  // Retire the old unique index only after verifying its replacement.
+  const old = definition.replacedIndex;
+  if (old) {
+    const actual = installed.find(i => i.name === old.name);
+    if (actual) {
+      if (!create || !actual.unique || !same(actual.key, old.key) || actual.partialFilterExpression)
+        throw new DatabaseError('DB_INDEX_DRIFT', 'Unexpected legacy index.');
+      await collection.dropIndex(old.name!);
+    }
   }
 }
 

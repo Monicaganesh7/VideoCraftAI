@@ -84,7 +84,7 @@ export async function finishLocalCleanup(connection: DatabaseConnection, ownerId
     // Retain the evidence of any planning request already sent to a provider.
     const planningJobs = db.collection<{ _id: string; ownerId: string; projectId: string; type: string; state: string }>('jobs');
     if (tombstone.activeJobId) {
-      const active = await planningJobs.findOne({ ...scope, _id: tombstone.activeJobId, type: { $in: ['brainstorm', 'storyboard'] }, state: { $in: ['queued', 'running'] } }, { session });
+      const active = await planningJobs.findOne({ ...scope, _id: tombstone.activeJobId, type: { $in: ['brainstorm', 'storyboard', 'revision'] }, state: { $in: ['queued', 'running'] } }, { session });
       if (!active) return;
       const error = { code: active.state === 'running' ? 'PROVIDER_OUTCOME_UNKNOWN' : 'PROJECT_DELETED',
         message: active.state === 'running' ? 'The project was deleted while the request was running.' : 'The project was deleted before dispatch.', retryable: false, correlationId: active._id };
@@ -98,8 +98,8 @@ export async function finishLocalCleanup(connection: DatabaseConnection, ownerId
     }
     // Preserve dependencies belonging to later milestones or uncertain requests.
     if (tombstone.latestReadyVideoId || tombstone.selectedVideoId ||
-        await planningJobs.findOne({ ...scope, type: { $nin: ['cleanup', 'brainstorm', 'storyboard'] } }, { session })) return;
-    const completedPlanning = await planningJobs.find({ ...scope, type: { $in: ['brainstorm', 'storyboard'] } }, { session }).toArray();
+        await planningJobs.findOne({ ...scope, type: { $nin: ['cleanup', 'brainstorm', 'storyboard', 'revision'] } }, { session })) return;
+    const completedPlanning = await planningJobs.find({ ...scope, type: { $in: ['brainstorm', 'storyboard', 'revision'] } }, { session }).toArray();
     if (completedPlanning.some(job => !['succeeded', 'failed', 'needs_input', 'cancelled'].includes(job.state)) ||
         await db.collection('stageAttempts').findOne({ ...scope, state: { $in: ['request_started', 'outcome_unknown'] } }, { session })) return;
     const planningIds = completedPlanning.map(job => job._id);
@@ -107,7 +107,7 @@ export async function finishLocalCleanup(connection: DatabaseConnection, ownerId
       if (await db.collection(name).findOne(scope, { session, projection: { _id: 1 } })) return;
     }
     const storyboards = db.collection<{ _id: string; ownerId: string; projectId: string; state: string; createdByJobId: string }>('storyboards');
-    const storyboardIds = completedPlanning.filter(job => job.type === 'storyboard').map(job => job._id);
+    const storyboardIds = completedPlanning.filter(job => job.type === 'storyboard' || job.type === 'revision').map(job => job._id);
     const disposable = { ...scope, state: 'review_ready', createdByJobId: { $in: storyboardIds } };
     if (tombstone.currentStoryboardId && !await storyboards.findOne({ ...disposable, _id: tombstone.currentStoryboardId }, { session })) return;
     if (await storyboards.findOne({ ...scope, $or: [{ state: { $ne: 'review_ready' } }, { createdByJobId: { $nin: storyboardIds } }] }, { session })) return;
@@ -116,9 +116,9 @@ export async function finishLocalCleanup(connection: DatabaseConnection, ownerId
       await db.collection('messages').deleteMany({ ...scope, jobId: { $in: planningIds } }, { session });
       await db.collection('jobStages').deleteMany({ ...scope, jobId: { $in: planningIds } }, { session });
       await db.collection('stageAttempts').deleteMany({ ...scope, jobId: { $in: planningIds } }, { session });
-      await db.collection('outbox').deleteMany({ ...scope, eventType: { $in: ['brainstorm.requested', 'storyboard.requested'] }, aggregateId: { $in: planningIds } }, { session });
-      await planningJobs.deleteMany({ ...scope, type: { $in: ['brainstorm', 'storyboard'] }, _id: { $in: planningIds } }, { session });
-      await db.collection<CommandRecord>('commands').updateMany({ ...scope, scope: { $in: ['/brainstorm', '/storyboards', '/draft/apply'].map(path =>
+      await db.collection('outbox').deleteMany({ ...scope, eventType: { $in: ['brainstorm.requested', 'storyboard.requested', 'revision.requested'] }, aggregateId: { $in: planningIds } }, { session });
+      await planningJobs.deleteMany({ ...scope, type: { $in: ['brainstorm', 'storyboard', 'revision'] }, _id: { $in: planningIds } }, { session });
+      await db.collection<CommandRecord>('commands').updateMany({ ...scope, scope: { $in: ['/brainstorm', '/storyboards', '/draft/apply', '/revisions'].map(path =>
         `POST /api/projects/${projectId}${path}`) } }, { $set: { responseBody: {}, updatedAt } }, { session });
     }
     if (storyboardIds.length) {

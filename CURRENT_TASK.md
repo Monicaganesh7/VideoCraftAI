@@ -1,4 +1,18 @@
-﻿# F10 — Storyboard review and manual scene editing
+# F11 — Storyboard revisions, history and approval
+
+**26 December 2026 · dev · Uncommitted.** Starting checkpoint 249fd63 matched origin/dev. F10 owner feedback led to single-line Delete and separate generation diagnostics. The recorded browser checks passed. Final owner sign-off, manual drag and keyboard focus order remain unconfirmed. F09 automatic visual acceptance remains pending.
+
+F11 adds S09 revision jobs, source-bound conversation history, candidate review and explicit Apply or Restore with replacement confirmation. The offline planner accepts light/dark tone and exact narration replacements by scene or across the storyboard. Ambiguous or invalid output requires clarification. The fixture exercises planner validation without a live Gemini integration. Production free-form AI revisions and live quality evaluation remain pending.
+
+The standalone storyboard-approvals endpoint binds explicit approval to the saved draft revision and hash, plan and story hashes, owner and time. It freezes edited content as an immutable version. Only matching story hashes allow visual inheritance. Approval does not start generation. Migration 008 upgrades validators and replaces the unique job index with a verified partial unique index for job-created versions. Run setupReviews only against disposable data until separate authorization for deployment.
+
+Owner review should cover scope, clarification, history, replacement cancellation, approval after edits and mobile layout. Stop here for review. No F12 work, paid calls, live writes, dependencies, commits or pushes authorized. Settled spending remains $0.040221 committed and $0.059779 available. No new reservation.
+
+﻿## F11 verification
+
+The focused database check used `node --conditions=react-server --test --test-name-pattern=F11 tests/db/projects.test.ts`. Corrected fixture setup, the project write fence and the optional permit field in the job validator. The expanded test exceeded the shared limit, so the scope and cue checks now exercise the validator directly. Final `npm.cmd test` passed 63/63, `npm.cmd run test:db` passed 56/56, `npm.cmd run test:auth` passed 9/9. `npm.cmd run typecheck`, `npm.cmd run build` and `git diff --check` passed. The production browser check `node --conditions=react-server runs/f11-ui.mjs` passed with disposable MongoDB and Edge at 1440, 390 and 320 px. The F10 production regression ran successfully with `node --conditions=react-server runs/f10-ui.mjs` on the same build.
+
+## Historical F10 handoff — Storyboard review and manual scene editing
 
 **26 December 2026 · dev · Uncommitted.** F10 implementation is ready for owner review. The starting checkpoint was F09 commit `957bbf4`. F09 automatic visual quality acceptance remains pending for final integration.
 

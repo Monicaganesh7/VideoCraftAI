@@ -15,14 +15,14 @@ import { brainstormRequest, selectRequest } from '../ideas/model.ts';
 import { voiceCatalog, grantVoiceSample } from '../ideas/voices.ts';
 import { DatabaseError } from '../db/config.ts';
 import { storyboardService } from '../storyboards/service.ts';
-import { applyRequest, generateRequest, listStoryboards } from '../storyboards/model.ts';
+import { approvalRequest, revisionRequest, applyRequest, generateRequest, listStoryboards } from '../storyboards/model.ts';
 
 type ProjectAction = 'list' | 'create' | 'read' | 'patch' | 'delete' | 'cleanup-status' | 'draft-read' | 'draft-patch' | 'messages' | 'brainstorm' | 'idea-select' | 'voices' | 'voice-grant'
-  | 'storyboard-generate' | 'storyboard-list' | 'storyboard-read' | 'storyboard-apply';
+  | 'storyboard-generate' | 'storyboard-list' | 'storyboard-read' | 'storyboard-apply' | 'storyboard-approve' | 'storyboard-revise';
 const methods = {
   list: 'GET', create: 'POST', read: 'GET', patch: 'PATCH', delete: 'DELETE', 'cleanup-status': 'GET',
   'draft-read': 'GET', 'draft-patch': 'PATCH', messages: 'GET', brainstorm: 'POST', 'idea-select': 'POST', voices: 'GET', 'voice-grant': 'POST',
-  'storyboard-generate': 'POST', 'storyboard-list': 'GET', 'storyboard-read': 'GET', 'storyboard-apply': 'POST'
+  'storyboard-generate': 'POST', 'storyboard-list': 'GET', 'storyboard-read': 'GET', 'storyboard-apply': 'POST', 'storyboard-approve': 'POST', 'storyboard-revise': 'POST'
 };
 const invalidQuery = () => new HttpFailure(400, 'INVALID_QUERY', 'Check the request query.');
 const invalidBody = () => new HttpFailure(422, 'VALIDATION_FAILED', 'Review the request fields and required preconditions.');
@@ -85,8 +85,17 @@ export async function handleProject(request: Request, action: ProjectAction, id?
     }
     const target = validate(opaqueId, id, projectNotFound);
     if (action === 'storyboard-read') return reply(await storyboards.read(target));
-    if (action === 'storyboard-generate') {
-      const body = validate(generateRequest, await readJsonBody(request), invalidBody);
+    if (action === 'storyboard-approve') {
+      const body = validate(approvalRequest, await readJsonBody(request), invalidBody);
+      const key = validate(idempotencyKey, request.headers.get('idempotency-key'), invalidBody);
+      const result = await storyboards.approve(target, body, key);
+      if (result.replayed) headers.set('Idempotency-Replayed', 'true');
+      return reply(result.data);
+    }
+    if (action === 'storyboard-generate' || action === 'storyboard-revise') {
+      const input = await readJsonBody(request);
+      const body = action === 'storyboard-revise' ? validate(revisionRequest, input, invalidBody)
+        : validate(generateRequest, input, invalidBody);
       const key = validate(idempotencyKey, request.headers.get('idempotency-key'), invalidBody);
       const result = await storyboards.accept(target, body, key);
       headers.set('Location', result.data.statusUrl);

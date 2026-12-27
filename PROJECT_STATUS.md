@@ -182,8 +182,8 @@ F00 preserves the completed local prototype engineering capabilities and histori
 | F07 — Idea draft API and autosave | In progress on dev |
 | F08 — Creation workspace, AI brainstorming and voice previews | Owner-accepted, committed and pushed on dev (`79bcb53`) |
 | F09 — Storyboard generation and persistence | Functionally implemented and verified on dev. Evaluation closed. Automatic visual quality acceptance pending. Paid mode disabled. All four Terra charges settled. |
-| F10 — Storyboard review and manual scene editing | Implemented and verified offline on dev. Awaiting owner review. |
-| F11 — AI revisions, version management and storyboard approval | Planned |
+| F10 — Storyboard review and manual scene editing | Committed on dev (249fd63). Review fixes verified offline. Final sign-off pending. |
+| F11 — AI revisions, version management and storyboard approval | Offline implementation on dev. Owner review and production Gemini revisions pending |
 | F12 — Private R2 storage and media access | Planned |
 | F13 — Inngest background job orchestration | Planned |
 | F14 — Video production and hosted rendering integration | Planned |
@@ -832,3 +832,9 @@ The first full database run used an expired session for the foreign-owner assert
 Kept Delete on a single line and let the scene heading wrap. Separated generation diagnostics from current draft validation. The latest failure remains accessible by revision through a disclosure in the toolbar. The working draft alert shows only current validation issues. The offline browser check passed at seven widths from 320 to 1440 px, including a long heading, reload and cue correction. Both focused autosave tests passed. Awaiting owner review.
 
 Final UI refinement should keep the scene preview visible while scrolling through a long editor and use beginner-friendly motion labels that explain the visible effect. These refinements remain pending.
+
+## F11 offline review · 26 December 2026
+
+Added revision jobs and conversation messages, source-bound candidate review, explicit replacement and version restoration. Approval freezes edited content and binds the exact saved draft, actor and story hashes. Migration 008 passed setup and verification on disposable MongoDB. The fixture handles scoped and global tone and exact narration replacements. Production Gemini free-form revision support remains pending.
+
+The full suites passed 63 application, 56 database and 9 auth tests. Type checks, production build, F11 browser review and F10 browser regression passed. Owner review is next. No live writes or additional spending.

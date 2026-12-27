@@ -210,6 +210,15 @@ textarea { resize: vertical; }
 .scene-recovery .scene-pair, .scene-recovery .button, .storyboard-history > .button { margin-top: 12px; }
 .scene-recovery details { min-width: 0; }
 .storyboard-history ul { margin-top: 12px; }
+.review-controls { display: grid; min-width: 0; gap: 12px; overflow-wrap: anywhere; }
+.review-controls label { display: grid; gap: 6px; font-weight: 600; }
+.review-controls textarea, .review-controls select {
+  width: 100%; min-width: 0; padding: 12px; font: inherit; font-weight: 400;
+  background: transparent; color: inherit; border: 1px solid var(--outline, #a7a7b5); border-radius: 12px;
+}
+.review-controls textarea { resize: vertical; }
+.review-controls > .button { justify-self: start; }
+.review-controls .storyboard-actions { flex-wrap: wrap; }
 @media (max-width: 850px) {
   .storyboard-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .storyboard-sequence { grid-column: 1 / -1; }

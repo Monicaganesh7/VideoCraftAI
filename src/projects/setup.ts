@@ -3,7 +3,7 @@ import { BSON, type ClientSession, type Db } from 'mongodb';
 import { hash } from '../pipeline/hash.ts';
 import { DatabaseError } from '../db/config.ts';
 import { initializeDatabase, runMigration } from '../db/migrations.ts';
-import { projectCleanupDefinitions, ideaDefinitions, narrationSampleDefinition, storyboardDefinitions, paidStoryboardDefinition } from '../db/schema.ts';
+import { projectCleanupDefinitions, ideaDefinitions, narrationSampleDefinition, storyboardDefinitions, reviewDefinitions, paidStoryboardDefinition } from '../db/schema.ts';
 import type { MigrationRecord } from '../db/records.ts';
 
 const migrationName = '003-project-cleanup';
@@ -34,15 +34,31 @@ export async function paidStoryboardSettlementReady(db: Db, session?: ClientSess
   }, { session }));
 }
 
+const reviewMigration = '008-storyboard-review';
+const reviewChecksum = hash(BSON.EJSON.stringify(reviewDefinitions, { relaxed: false }));
+
+export async function reviewsReady(db: Db, session?: ClientSession) {
+  return Boolean(await db.collection<MigrationRecord>('schemaMigrations').findOne({
+    _id: reviewMigration, checksum: reviewChecksum, state: 'completed'
+  }, { session }));
+}
+
+export async function setupReviews(db: Db) {
+  if (!await storyboardsReady(db)) throw new DatabaseError('STORYBOARD_SETUP_REQUIRED', 'Run storyboard migration 006 first.');
+  return runMigration(db, reviewMigration, reviewChecksum, reviewDefinitions);
+}
+
 async function verifyIdeaSchema(db: Db) {
   const current = await db.collection<MigrationRecord>('schemaMigrations').findOne({ _id: voiceMigration, checksum: voiceChecksum, state: 'completed' });
   if (current) await runMigration(db, voiceMigration, voiceChecksum, [voiceUpgrade]);
   const hasStoryboards = await db.collection<MigrationRecord>('schemaMigrations').findOne({
     _id: storyboardMigration, checksum: storyboardChecksum, state: 'completed'
   });
-  if (hasStoryboards) await runMigration(db, storyboardMigration, storyboardChecksum, storyboardUpgrade);
+  const reviews = hasStoryboards && await reviewsReady(db);
+  const currentPlanning = reviews ? reviewDefinitions : storyboardUpgrade;
+  if (hasStoryboards) await setupStoryboards(db);
   const definitions = upgradedDefinitions.map((definition, index) =>
-    hasStoryboards && index < 2 ? storyboardUpgrade[index] : current && definition.name === 'voiceSamples' ? voiceUpgrade : definition);
+    hasStoryboards && index < 2 ? currentPlanning[index] : current && definition.name === 'voiceSamples' ? voiceUpgrade : definition);
   return runMigration(db, ideaMigration, ideaChecksum, definitions);
 }
 
@@ -67,6 +83,10 @@ export async function setupVoiceCatalog(db: Db) {
 
 export async function setupStoryboards(db: Db) {
   await assertIdeasReady(db);
+  if (await reviewsReady(db)) {
+    await setupReviews(db);
+    return runMigration(db, storyboardMigration, storyboardChecksum, [...reviewDefinitions.slice(0, 3), ...storyboardUpgrade.slice(3)]);
+  }
   return runMigration(db, storyboardMigration, storyboardChecksum, storyboardUpgrade);
 }
 
